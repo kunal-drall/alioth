@@ -8,7 +8,10 @@
         "monochromeImage": "./assets/images/android-icon-monochrome.png"
       },
       "blockedPermissions": [
-        "android.permission.SYSTEM_ALERT_WINDOW"
+        "android.permission.SYSTEM_ALERT_WINDOW",
+        "android.permission.READ_EXTERNAL_STORAGE",
+        "android.permission.WRITE_EXTERNAL_STORAGE",
+        "android.permission.RECORD_AUDIO"
       ],
       "package": "com.aliothinvest.app",
       "predictiveBackGestureEnabled": false
@@ -43,11 +46,19 @@
         }
       ],
       "expo-status-bar",
-      "expo-font"
+      "expo-font",
+      [
+        "expo-camera",
+        {
+          "cameraPermission": "Alioth uses the camera to scan QR codes that contain token addresses.",
+          "recordAudioAndroid": false
+        }
+      ]
     ],
     "scheme": "alioth",
     "slug": "alioth",
     "userInterfaceStyle": "dark",
+    "version": "0.1.0",
     "web": {
       "favicon": "./assets/images/favicon.png",
       "output": "static"

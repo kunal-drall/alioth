@@ -55,7 +55,7 @@ The server caches responses briefly, between 20 seconds and 24 hours depending o
 
 ## Setup
 
-Requirements: Node 22+. Building the APK also needs JDK 17 and the Android SDK, or an EAS account. Testing on a device needs a phone or emulator with an MWA wallet installed. For an emulator, `npx solana-mobile@latest device install fakewallet` installs a test wallet.
+Requirements: Node 22+, and a free Expo account for EAS Build. Testing on a device needs a phone or emulator with an MWA wallet installed. For an emulator, `npx solana-mobile@latest device install fakewallet` installs a test wallet.
 
 ### 1. Server
 
@@ -64,7 +64,7 @@ cd server
 cp .env.example .env          # then fill in COINGECKO_API_KEY (never commit .env)
 npm install
 npm run sponsor:new           # writes a devnet fee-payer key into .env and prints its address
-# fund that address with devnet SOL at https://faucet.solana.com
+# fund it with devnet SOL: faucet.solana.com, `solana airdrop 1 <address> --url devnet`, or devnet-pow
 npm run dev                   # http://localhost:8790/health
 npm test
 ```
@@ -86,14 +86,36 @@ RATE_LIMIT_PER_MINUTE=240
 
 ### 2. App
 
+The APK is built in the cloud with Expo's EAS Build, so no local Android SDK is needed. You need a free Expo account.
+
 ```bash
 cd app
 cp .env.example .env          # EXPO_PUBLIC_ALIOTH_API_URL: your server URL (not a secret)
 npm install
-npm run android               # builds and installs the development build (MWA does not work in Expo Go)
+npx eas-cli@latest login
+npx eas-cli@latest init       # links the app to your Expo account (one time)
 ```
 
-On an emulator, `http://10.0.2.2:8790` reaches a server running on your computer. On a USB-connected phone, run `adb reverse tcp:8790 tcp:8790` and use `http://localhost:8790`.
+**Test on a phone or emulator: development build.** Mobile Wallet Adapter does not work in Expo Go.
+
+```bash
+npm run build:dev             # EAS builds a development APK; install it from the link EAS prints
+npx expo start --dev-client   # serves the JavaScript; open the app on the phone
+```
+
+The development build loads the server URL from `app/.env` each time Metro starts. On a phone on the same Wi-Fi, use your computer's LAN address, for example `http://192.168.1.20:8790`. On an emulator, use `http://10.0.2.2:8790`. On a USB-connected phone, run `adb reverse tcp:8790 tcp:8790` and use `http://localhost:8790`.
+
+**Release APK, for the GitHub release and the Solana dApp Store.**
+
+```bash
+npx eas-cli@latest env:create --environment production --name EXPO_PUBLIC_ALIOTH_API_URL \
+  --value https://YOUR-SERVER --visibility plaintext
+npm run build:apk             # profile "dapp-store": a signed release APK (the dApp Store rejects .aab)
+```
+
+The build stops early if the server URL is missing, is not `https`, or points at localhost (`app/scripts/check-build-env.js`). Release builds cannot reach plain-HTTP servers. EAS creates and stores the signing key. Every update to the dApp Store listing must be signed with that same key, so back it up with `eas credentials` and keep it out of the repository.
+
+With a local Android SDK (JDK 17), `npm run android` also builds and installs the development build directly.
 
 `app/.env.example`:
 
