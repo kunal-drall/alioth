@@ -1,0 +1,294 @@
+// Typed client for the Alioth server. Every market number in the app comes through here from CoinGecko.
+import { API_URL } from '@/features/alioth/config'
+
+export interface Attribution {
+  text: string
+  url: string
+}
+
+export class ApiError extends Error {
+  constructor(
+    message: string,
+    readonly status: number,
+  ) {
+    super(message)
+  }
+}
+
+export async function api<T>(
+  path: string,
+  init?: { method?: 'GET' | 'POST'; body?: unknown; signal?: AbortSignal },
+): Promise<T> {
+  let res: Response
+  try {
+    res = await fetch(API_URL + path, {
+      method: init?.method ?? 'GET',
+      headers: init?.body
+        ? { 'content-type': 'application/json', accept: 'application/json' }
+        : { accept: 'application/json' },
+      body: init?.body ? JSON.stringify(init.body) : undefined,
+      signal: init?.signal,
+    })
+  } catch {
+    throw new ApiError('Cannot reach Alioth right now. Check your connection.', 0)
+  }
+  const body = (await res.json().catch(() => null)) as (T & { error?: string }) | null
+  if (!res.ok) throw new ApiError(body?.error ?? `Request failed (${res.status})`, res.status)
+  return body as T
+}
+
+// ---------- Response types (mirror server/src) ----------
+
+export interface TokenSummary {
+  address: string
+  symbol: string
+  name: string
+  image: string | null
+  priceUsd: number | null
+  change24hPct: number | null
+  change1hPct: number | null
+  liquidityUsd: number | null
+  volume24hUsd: number | null
+  fdvUsd: number | null
+  marketCapUsd: number | null
+  poolCreatedAt: string | null
+  buys24h: number | null
+  sells24h: number | null
+}
+
+export interface TokenList {
+  tokens: TokenSummary[]
+  attribution: Attribution
+}
+
+export interface ScreenerList {
+  screeners: { id: string; title: string; description: string }[]
+}
+
+export interface ScreenerResult extends TokenList {
+  id: string
+  title: string
+  description: string
+}
+
+export interface TokenDetail {
+  token: {
+    address: string
+    symbol: string
+    name: string
+    decimals: number | null
+    image: string | null
+    priceUsd: number | null
+    change24hPct: number | null
+    liquidityUsd: number | null
+    volume24hUsd: number | null
+    fdvUsd: number | null
+    marketCapUsd: number | null
+    coingeckoId: string | null
+  }
+  about: {
+    verified: boolean
+    description: string | null
+    websites: string[]
+    twitter: string | null
+    categories: string[]
+    holderCount: number | null
+    gtScore: number | null
+  } | null
+  pools: {
+    address: string
+    name: string
+    liquidityUsd: number | null
+    volume24hUsd: number | null
+    createdAt: string | null
+  }[]
+  attribution: Attribution
+}
+
+export type FindingLevel = 'ok' | 'info' | 'warn' | 'risk'
+export interface CheckResult {
+  verdict: 'looks-standard' | 'be-careful' | 'high-risk'
+  headline: string
+  symbol: string
+  findings: { id: string; level: FindingLevel; title: string; detail: string }[]
+  attribution: Attribution
+}
+
+export type ChartRange = '1d' | '7d' | '30d' | '1y'
+export interface ChartData {
+  range: ChartRange
+  points: [number, number][]
+  attribution: Attribution
+}
+
+export interface WalletPortfolio {
+  totalValueUsd: number | null
+  realizedPnlUsd: number | null
+  unrealizedPnlUsd: number | null
+  holdings: {
+    address: string
+    symbol: string
+    name: string
+    native: boolean
+    amount: number
+    priceUsd: number | null
+    valueUsd: number | null
+    change24hPct: number | null
+    avgBuyPriceUsd: number | null
+    unrealizedPnlUsd: number | null
+    realizedPnlUsd: number | null
+  }[]
+  movers: { symbol: string; address: string; changeUsd: number; changePct: number }[]
+  attribution: Attribution
+}
+
+export interface PracticePortfolio {
+  cluster: 'devnet'
+  trades: {
+    signature: string
+    side: 'buy' | 'sell'
+    mint: string
+    symbol: string
+    quantity: number
+    priceUsd: number
+    blockTime: number | null
+  }[]
+  positions: {
+    mint: string
+    symbol: string
+    quantity: number
+    costUsd: number
+    realizedUsd: number
+    priceUsd: number | null
+    valueUsd: number | null
+    avgCostUsd: number | null
+    unrealizedUsd: number | null
+  }[]
+  totals: { valueUsd: number; unrealizedUsd: number; realizedUsd: number }
+  attribution: Attribution
+}
+
+export interface StockList {
+  stocks: {
+    id: string
+    symbol: string
+    name: string
+    image: string | null
+    priceUsd: number | null
+    change24hPct: number | null
+    tokenizedMarketCapUsd: number | null
+    volume24hUsd: number | null
+  }[]
+  attribution: Attribution
+}
+
+export interface StockDetail {
+  id: string
+  symbol: string
+  name: string
+  image: string | null
+  tokenizedAvgPriceUsd: number | null
+  change24hPct: number | null
+  tokens: {
+    mint: string
+    symbol: string
+    name: string
+    issuer: string | null
+    priceUsd: number | null
+    liquidityUsd: number | null
+    spreadVsAvgPct: number | null
+  }[]
+  otherChains: number
+  attribution: Attribution
+}
+
+export interface Quote {
+  quoteId: string
+  input: { mint: string; symbol: string; amount: number; usd: number | null; priceUsd: number | null }
+  output: {
+    mint: string
+    symbol: string
+    amount: number
+    minAmount: number
+    usdAtMarket: number | null
+    priceUsd: number | null
+    amountAtMarketPrice: number | null
+  }
+  costs: {
+    aliothFeeBps: number
+    aliothFeeUsd: number | null
+    executionCostUsd: number | null
+    executionCostPct: number | null
+    priceImpactPct: number
+    networkFeeMaxUsd: number | null
+    tokenAccountDepositUsd: number | null
+    tokenAccountDepositNote: string | null
+    totalMaxUsd: number | null
+  }
+  slippageBps: number
+  route: string[]
+  expiresInSeconds: number
+  attribution: Attribution
+}
+
+export interface SwapTx {
+  quoteId: string
+  transaction: string
+  lastValidBlockHeight: number
+}
+
+export interface ReceiptLine {
+  mint: string
+  symbol: string
+  amount: number
+  priceUsd: number | null
+  usd: number | null
+}
+
+export type Receipt =
+  | { signature: string; status: 'failed'; error: string; explorerUrl: string }
+  | {
+      signature: string
+      status: 'confirmed'
+      blockTime: number | null
+      sent: ReceiptLine[]
+      received: ReceiptLine[]
+      costs: {
+        aliothFeeUsd: number | null
+        aliothFeeBps: number
+        executionCostUsd: number | null
+        executionCostPct: number | null
+        networkFeeUsd: number | null
+        tokenAccountDepositUsd: number | null
+        totalUsd: number | null
+      }
+      vsQuote: { quotedAmount: number; filledAmount: number; differencePct: number } | null
+      priceSource: string
+      explorerUrl: string
+      attribution: Attribution
+    }
+
+export interface PracticeOrder {
+  orderId: string
+  cluster: 'devnet'
+  transaction: string
+  feePayer: string
+  summary: { side: 'buy' | 'sell'; symbol: string; mint: string; quantity: number; priceUsd: number; usdAmount: number }
+  memo: string
+  attribution: Attribution
+}
+
+export interface PracticeSubmitResult {
+  signature: string
+  status: 'confirmed' | 'submitted'
+  cluster: 'devnet'
+  explorerUrl: string
+  sponsoredBy: string
+}
+
+export interface Perks {
+  seekerGenesisToken: boolean
+  practiceDailyLimit: number
+  practiceUsedToday: number
+  aliothFeeBps: number
+}

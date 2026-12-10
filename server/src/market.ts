@@ -1,0 +1,489 @@
+// Market data for the app, assembled from CoinGecko and reshaped into small, app-friendly objects.
+import {
+  cg,
+  type IncludedToken,
+  type JsonApiItem,
+  type PoolAttributes,
+  type TokenAttributes,
+  type TokenInfoAttributes,
+  type TopHolder,
+  type TradeAttributes,
+} from './coingecko.js'
+import { runPreTradeCheck, type CheckResult } from './precheck.js'
+
+const NET = 'solana'
+export const ATTRIBUTION = { text: 'Data provided by CoinGecko API', url: 'https://www.coingecko.com/en/api' } as const
+
+const n = (v: string | number | null | undefined): number | null => {
+  if (v === null || v === undefined || v === '') return null
+  const x = Number(v)
+  return Number.isFinite(x) ? x : null
+}
+
+function relId(item: JsonApiItem<unknown>, key: string): string | null {
+  const d = item.relationships?.[key]?.data
+  if (!d) return null
+  return Array.isArray(d) ? (d[0]?.id ?? null) : d.id
+}
+
+export interface TokenSummary {
+  address: string
+  symbol: string
+  name: string
+  image: string | null
+  priceUsd: number | null
+  change24hPct: number | null
+  change1hPct: number | null
+  liquidityUsd: number | null
+  volume24hUsd: number | null
+  fdvUsd: number | null
+  marketCapUsd: number | null
+  poolAddress: string
+  poolName: string
+  poolCreatedAt: string | null
+  buys24h: number | null
+  sells24h: number | null
+}
+
+function poolToSummary(pool: JsonApiItem<PoolAttributes>, tokens: Map<string, IncludedToken['attributes']>): TokenSummary | null {
+  const baseId = relId(pool, 'base_token')
+  const base = baseId ? tokens.get(baseId) : undefined
+  if (!base) return null
+  const a = pool.attributes
+  return {
+    address: base.address,
+    symbol: base.symbol,
+    name: base.name,
+    image: base.image_url && !base.image_url.includes('missing') ? base.image_url : null,
+    priceUsd: n(a.base_token_price_usd),
+    change24hPct: n(a.price_change_percentage?.h24),
+    change1hPct: n(a.price_change_percentage?.h1),
+    liquidityUsd: n(a.reserve_in_usd),
+    volume24hUsd: n(a.volume_usd?.h24),
+    fdvUsd: n(a.fdv_usd),
+    marketCapUsd: n(a.market_cap_usd),
+    poolAddress: a.address,
+    poolName: a.name,
+    poolCreatedAt: a.pool_created_at,
+    buys24h: a.transactions?.h24?.buys ?? null,
+    sells24h: a.transactions?.h24?.sells ?? null,
+  }
+}
+
+function includedTokens(included: IncludedToken[] | undefined): Map<string, IncludedToken['attributes']> {
+  const map = new Map<string, IncludedToken['attributes']>()
+  for (const inc of included ?? []) if (inc.type === 'token') map.set(inc.id, inc.attributes)
+  return map
+}
+
+function poolsToSummaries(pools: JsonApiItem<PoolAttributes>[], included: IncludedToken[] | undefined): TokenSummary[] {
+  const tokens = includedTokens(included)
+  const seen = new Set<string>()
+  const out: TokenSummary[] = []
+  for (const p of pools) {
+    const s = poolToSummary(p, tokens)
+    if (s && !seen.has(s.address)) {
+      seen.add(s.address)
+      out.push(s)
+    }
+  }
+  return out
+}
+
+// ---------- Discover ----------
+
+export async function trending(duration: '5m' | '1h' | '6h' | '24h') {
+  const res = await cg<{ data: JsonApiItem<PoolAttributes>[]; included?: IncludedToken[] }>(
+    `/onchain/networks/${NET}/trending_pools`,
+    { include: 'base_token,quote_token', duration },
+    60_000,
+  )
+  return { tokens: poolsToSummaries(res.data, res.included), attribution: ATTRIBUTION }
+}
+
+/** Screener presets built on CoinGecko's pool megafilter (Analyst plan and above). */
+export const SCREENERS = {
+  'safer-movers': {
+    title: 'Safer movers',
+    description: 'Up the most today, with real liquidity, a good GT Score and no honeypot flag.',
+    params: { checks: 'no_honeypot,good_gt_score', reserve_in_usd_min: 250_000, h24_volume_usd_min: 100_000, sort: 'h24_price_change_percentage_desc' },
+  },
+  'new-and-liquid': {
+    title: 'New but liquid',
+    description: 'Pools under 3 days old that already hold $100K+ and pass the honeypot check.',
+    params: { checks: 'no_honeypot', pool_created_hour_max: 72, reserve_in_usd_min: 100_000, sort: 'h24_volume_usd_desc' },
+  },
+  'spread-out': {
+    title: 'Widely held',
+    description: 'Top 10 wallets hold under 30%, with 5,000+ holders and deep liquidity.',
+    params: { top_10_holders_percentage_max: 30, holder_count_min: 5_000, reserve_in_usd_min: 250_000, sort: 'h24_volume_usd_desc' },
+  },
+  'big-dips': {
+    title: 'Big dips',
+    description: 'Down 10%+ today with $500K+ liquidity and a good GT Score. Falling prices can keep falling.',
+    params: { checks: 'good_gt_score', price_change_percentage_max: -10, reserve_in_usd_min: 500_000, sort: 'h24_price_change_percentage_asc' },
+  },
+} as const
+
+export type ScreenerId = keyof typeof SCREENERS
+
+export async function screener(id: ScreenerId) {
+  const preset = SCREENERS[id]
+  const res = await cg<{ data: JsonApiItem<PoolAttributes>[]; included?: IncludedToken[] }>(
+    '/onchain/pools/megafilter',
+    { networks: NET, include: 'base_token', ...preset.params },
+    120_000,
+  )
+  return { id, title: preset.title, description: preset.description, tokens: poolsToSummaries(res.data, res.included), attribution: ATTRIBUTION }
+}
+
+export function screenerList() {
+  return Object.entries(SCREENERS).map(([id, s]) => ({ id, title: s.title, description: s.description }))
+}
+
+// ---------- Token detail ----------
+
+interface TokenDataResponse {
+  data: JsonApiItem<TokenAttributes>
+  included?: JsonApiItem<PoolAttributes>[]
+}
+
+function tokenData(address: string) {
+  return cg<TokenDataResponse>(`/onchain/networks/${NET}/tokens/${address}`, { include: 'top_pools' }, 30_000)
+}
+
+function tokenInfo(address: string) {
+  return cg<{ data: JsonApiItem<TokenInfoAttributes> }>(`/onchain/networks/${NET}/tokens/${address}/info`, {}, 10 * 60_000)
+}
+
+export async function token(address: string) {
+  const [data, info] = await Promise.all([tokenData(address), tokenInfo(address).catch(() => null)])
+  const t = data.data.attributes
+  const i = info?.data.attributes
+  const pools = (data.included ?? []).filter((x) => x.type === 'pool')
+  const topPool = pools[0]?.attributes
+  return {
+    token: {
+      address: t.address,
+      symbol: t.symbol,
+      name: t.name,
+      decimals: t.decimals,
+      image: t.image_url && !t.image_url.includes('missing') ? t.image_url : null,
+      priceUsd: n(t.price_usd),
+      change24hPct: n(topPool?.price_change_percentage?.h24),
+      liquidityUsd: n(t.total_reserve_in_usd),
+      volume24hUsd: n(t.volume_usd?.h24),
+      fdvUsd: n(t.fdv_usd),
+      marketCapUsd: n(t.market_cap_usd),
+      coingeckoId: t.coingecko_coin_id,
+    },
+    about: i
+      ? {
+          // CoinGecko marks community-submitted metadata as unvetted unless the token is GT Verified.
+          verified: Boolean(i.gt_verified),
+          description: i.gt_verified ? i.description : null,
+          websites: i.gt_verified ? (i.websites ?? []) : [],
+          twitter: i.gt_verified ? i.twitter_handle : null,
+          categories: i.categories ?? [],
+          holderCount: i.holders?.count ?? null,
+          gtScore: i.gt_score,
+        }
+      : null,
+    pools: pools.slice(0, 3).map((p) => ({
+      address: p.attributes.address,
+      name: p.attributes.name,
+      liquidityUsd: n(p.attributes.reserve_in_usd),
+      volume24hUsd: n(p.attributes.volume_usd?.h24),
+      createdAt: p.attributes.pool_created_at,
+    })),
+    attribution: ATTRIBUTION,
+  }
+}
+
+function describeWindow(firstIso: string, lastIso: string, count: number): string {
+  const ms = Math.abs(new Date(lastIso).getTime() - new Date(firstIso).getTime())
+  const minutes = Math.max(1, Math.round(ms / 60_000))
+  const span = minutes < 90 ? `${minutes} min` : minutes < 48 * 60 ? `${Math.round(minutes / 60)} h` : `${Math.round(minutes / 1440)} days`
+  return `the last ${count} trades (${span})`
+}
+
+export async function preTradeCheck(address: string): Promise<CheckResult & { symbol: string; attribution: typeof ATTRIBUTION }> {
+  const [data, info, holders, trades] = await Promise.all([
+    tokenData(address),
+    tokenInfo(address).catch(() => null),
+    cg<{ data: { attributes: { holders: TopHolder[] } } }>(`/onchain/networks/${NET}/tokens/${address}/top_holders`, { holders: 10 }, 10 * 60_000).catch(
+      () => null,
+    ),
+    cg<{ data: JsonApiItem<TradeAttributes>[] }>(`/onchain/networks/${NET}/tokens/${address}/trades`, { trading_period: '1d', per_page: 300 }, 60_000).catch(
+      () => null,
+    ),
+  ])
+
+  const t = data.data.attributes
+  const i = info?.data.attributes
+  const pools = (data.included ?? []).filter((x) => x.type === 'pool')
+  const created = pools.map((p) => p.attributes.pool_created_at).filter((x): x is string => Boolean(x))
+  const oldest = created.length ? created.reduce((a, b) => (a < b ? a : b)) : null
+
+  let recentFlow: { buysUsd: number; sellsUsd: number; window: string } | null = null
+  const list = (trades?.data ?? []).filter((tr) => !tr.attributes.is_anomalous)
+  if (list.length > 0) {
+    let buysUsd = 0
+    let sellsUsd = 0
+    for (const tr of list) {
+      const v = n(tr.attributes.volume_in_usd) ?? 0
+      if (tr.attributes.kind === 'buy') buysUsd += v
+      else sellsUsd += v
+    }
+    const times = list.map((tr) => tr.attributes.block_timestamp).sort()
+    recentFlow = { buysUsd, sellsUsd, window: describeWindow(times[0]!, times[times.length - 1]!, list.length) }
+  }
+
+  const top = holders?.data.attributes.holders?.[0]
+  const result = runPreTradeCheck({
+    symbol: t.symbol,
+    liquidityUsd: n(t.total_reserve_in_usd),
+    oldestPoolCreatedAt: oldest,
+    mintAuthority: i?.mint_authority ?? null,
+    freezeAuthority: i?.freeze_authority ?? null,
+    isHoneypot: i?.is_honeypot ?? null,
+    top10HolderPct: n(i?.holders?.distribution_percentage?.top_10),
+    holderCount: i?.holders?.count ?? null,
+    largestHolder: top ? { pct: n(top.percentage) ?? 0, label: top.label } : null,
+    developerHoldingPct: n(i?.developer_holding_percentage),
+    gtScore: i?.gt_score ?? null,
+    gtVerified: Boolean(i?.gt_verified),
+    categories: i?.categories ?? [],
+    launchpad: (i?.launchpad_details ?? t.launchpad_details)
+      ? { completed: (i?.launchpad_details ?? t.launchpad_details)?.completed ?? null, graduationPct: (i?.launchpad_details ?? t.launchpad_details)?.graduation_percentage ?? null }
+      : null,
+    recentFlow,
+  })
+  return { ...result, symbol: t.symbol, attribution: ATTRIBUTION }
+}
+
+// ---------- Charts ----------
+
+const CHART_RANGES = {
+  '1d': { timeframe: 'minute', aggregate: 15, limit: 96 },
+  '7d': { timeframe: 'hour', aggregate: 1, limit: 168 },
+  '30d': { timeframe: 'hour', aggregate: 4, limit: 180 },
+  '1y': { timeframe: 'day', aggregate: 1, limit: 365 },
+} as const
+export type ChartRange = keyof typeof CHART_RANGES
+export const CHART_RANGE_IDS = Object.keys(CHART_RANGES) as ChartRange[]
+
+export async function chart(address: string, range: ChartRange) {
+  const r = CHART_RANGES[range]
+  const res = await cg<{ data: { attributes: { ohlcv_list: [number, number, number, number, number, number][] } } }>(
+    `/onchain/networks/${NET}/tokens/${address}/ohlcv/${r.timeframe}`,
+    { aggregate: r.aggregate, limit: r.limit, currency: 'usd' },
+    range === '1d' ? 60_000 : 5 * 60_000,
+  )
+  // Oldest first, as [unixSeconds, close].
+  const points = res.data.attributes.ohlcv_list.map((c) => [c[0], c[4]] as [number, number]).sort((a, b) => a[0] - b[0])
+  return { range, points, attribution: ATTRIBUTION }
+}
+
+/** Close price of the candle that contains `unixSeconds`, from the token's most liquid pool. */
+export async function priceAt(address: string, unixSeconds: number): Promise<number | null> {
+  const res = await cg<{ data: { attributes: { ohlcv_list: [number, number, number, number, number, number][] } } }>(
+    `/onchain/networks/${NET}/tokens/${address}/ohlcv/minute`,
+    { aggregate: 1, limit: 1, before_timestamp: unixSeconds, currency: 'usd' },
+    24 * 3_600_000,
+  ).catch(() => null)
+  const candle = res?.data.attributes.ohlcv_list[0]
+  return candle ? candle[4] : null
+}
+
+// ---------- Prices ----------
+
+export async function prices(addresses: string[]) {
+  const res = await cg<{
+    data: { attributes: { token_prices: Record<string, string | null>; h24_price_change_percentage?: Record<string, string | null> } }
+  }>(`/onchain/simple/networks/${NET}/token_price/${addresses.join(',')}`, { include_24hr_price_change: true }, 20_000)
+  const out: Record<string, { usd: number | null; change24hPct: number | null }> = {}
+  for (const a of addresses) {
+    out[a] = { usd: n(res.data.attributes.token_prices[a]), change24hPct: n(res.data.attributes.h24_price_change_percentage?.[a]) }
+  }
+  return { prices: out, attribution: ATTRIBUTION }
+}
+
+/** Decimals and USD price for up to 30 tokens on Solana. */
+export async function tokensMeta(addresses: string[]) {
+  const res = await cg<{ data: JsonApiItem<TokenAttributes>[] }>(`/onchain/networks/${NET}/tokens/multi/${addresses.join(',')}`, {}, 30_000)
+  const out = new Map<
+    string,
+    { symbol: string; name: string; decimals: number | null; priceUsd: number | null; liquidityUsd: number | null; image: string | null }
+  >()
+  for (const d of res.data) {
+    const a = d.attributes
+    out.set(a.address, {
+      symbol: a.symbol,
+      name: a.name,
+      decimals: a.decimals,
+      priceUsd: n(a.price_usd),
+      liquidityUsd: n(a.total_reserve_in_usd),
+      image: a.image_url,
+    })
+  }
+  return out
+}
+
+// ---------- Wallet portfolio and PnL ----------
+
+interface Balance {
+  network: string
+  address: string
+  token_type: string
+  name: string
+  symbol: string
+  decimals: number
+  balance: string | null
+  balance_raw: string
+  price_usd: string | null
+  value_usd: string | null
+  h24_price_change_percentage: string | null
+  total_reserve_in_usd: string | null
+}
+
+interface PnlToken {
+  address: string
+  symbol: string
+  realized_pnl_usd: string | null
+  unrealized_pnl_usd: string | null
+  average_buy_price_usd: string | null
+  total_buy_usd: string | null
+  total_sell_usd: string | null
+}
+
+export async function walletPortfolio(address: string) {
+  const [balances, pnl] = await Promise.all([
+    cg<{ data: { attributes: { total_value_usd: string | null; balances: Balance[] } } }>(
+      `/onchain/wallets/${address}/balances`,
+      { networks: NET, per_page: 100 },
+      60_000,
+    ),
+    cg<{ data: { attributes: { total_realized_pnl_usd: string | null; total_unrealized_pnl_usd: string | null; token_stats: PnlToken[] } } }>(
+      `/onchain/wallets/${address}/pnl`,
+      { networks: NET, per_page: 100, sort: 'unrealized_pnl_usd_desc' },
+      5 * 60_000,
+    ).catch(() => null),
+  ])
+
+  const pnlByToken = new Map<string, PnlToken>()
+  for (const s of pnl?.data.attributes.token_stats ?? []) pnlByToken.set(s.address, s)
+
+  const holdings = balances.data.attributes.balances.map((b) => {
+    const amount = b.balance !== null ? Number(b.balance) : Number(b.balance_raw) / 10 ** b.decimals
+    const p = pnlByToken.get(b.address)
+    return {
+      address: b.address,
+      symbol: b.symbol,
+      name: b.name,
+      native: b.token_type === 'native',
+      amount,
+      priceUsd: n(b.price_usd),
+      valueUsd: n(b.value_usd),
+      change24hPct: n(b.h24_price_change_percentage),
+      liquidityUsd: n(b.total_reserve_in_usd),
+      avgBuyPriceUsd: n(p?.average_buy_price_usd),
+      unrealizedPnlUsd: n(p?.unrealized_pnl_usd),
+      realizedPnlUsd: n(p?.realized_pnl_usd),
+    }
+  })
+
+  // What moved the portfolio today: dollar change per holding over 24h.
+  const movers = holdings
+    .filter((h) => h.valueUsd !== null && h.change24hPct !== null)
+    .map((h) => {
+      const v = h.valueUsd as number
+      const pct = h.change24hPct as number
+      return { symbol: h.symbol, address: h.address, changeUsd: v - v / (1 + pct / 100), changePct: pct }
+    })
+    .sort((a, b) => Math.abs(b.changeUsd) - Math.abs(a.changeUsd))
+    .slice(0, 3)
+
+  return {
+    totalValueUsd: n(balances.data.attributes.total_value_usd),
+    realizedPnlUsd: n(pnl?.data.attributes.total_realized_pnl_usd),
+    unrealizedPnlUsd: n(pnl?.data.attributes.total_unrealized_pnl_usd),
+    holdings,
+    movers,
+    attribution: ATTRIBUTION,
+  }
+}
+
+// ---------- Tokenized stocks (RWA) ----------
+
+interface RwaMarket {
+  id: string
+  symbol: string
+  name: string
+  asset_type: string
+  image: string | { large?: string; small?: string; thumb?: string } | null
+  tokenized_market_data: {
+    current_price: number | null
+    market_cap: number | null
+    total_volume: number | null
+    price_change_percentage_24h: number | null
+  } | null
+}
+
+const imageOf = (img: RwaMarket['image']): string | null => (typeof img === 'string' ? img : (img?.large ?? img?.small ?? null))
+
+export async function stocks() {
+  const res = await cg<RwaMarket[]>('/rwas/markets', { asset_type: 'stock', order: 'market_cap_desc', per_page: 60 }, 5 * 60_000)
+  return {
+    stocks: res.map((r) => ({
+      id: r.id,
+      symbol: r.symbol.toUpperCase(),
+      name: r.name,
+      image: imageOf(r.image),
+      priceUsd: r.tokenized_market_data?.current_price ?? null,
+      change24hPct: r.tokenized_market_data?.price_change_percentage_24h ?? null,
+      tokenizedMarketCapUsd: r.tokenized_market_data?.market_cap ?? null,
+      volume24hUsd: r.tokenized_market_data?.total_volume ?? null,
+    })),
+    attribution: ATTRIBUTION,
+  }
+}
+
+interface RwaDetail extends RwaMarket {
+  tokens?: { id: string; symbol: string; name: string; platforms: Record<string, string>; issuer_details?: { id: string; name: string } | null }[]
+}
+
+export async function stock(id: string) {
+  const r = await cg<RwaDetail>(`/rwas/${id}`, { tokens: true, tokenized_market_data: true }, 5 * 60_000)
+  const reference = r.tokenized_market_data?.current_price ?? null
+  const onSolana = (r.tokens ?? []).filter((t) => typeof t.platforms?.solana === 'string' && t.platforms.solana.length > 0)
+  const meta: Awaited<ReturnType<typeof tokensMeta>> = onSolana.length
+    ? await tokensMeta(onSolana.slice(0, 30).map((t) => t.platforms.solana!)).catch(() => new Map())
+    : new Map()
+
+  return {
+    id: r.id,
+    symbol: r.symbol.toUpperCase(),
+    name: r.name,
+    image: imageOf(r.image),
+    // Average price across all tokenized versions of this stock (not the stock exchange price).
+    tokenizedAvgPriceUsd: reference,
+    change24hPct: r.tokenized_market_data?.price_change_percentage_24h ?? null,
+    tokens: onSolana.map((t) => {
+      const mint = t.platforms.solana!
+      const m = meta.get(mint)
+      const price = m?.priceUsd ?? null
+      return {
+        mint,
+        symbol: t.symbol.toUpperCase(),
+        name: t.name,
+        issuer: t.issuer_details?.name ?? null,
+        priceUsd: price,
+        liquidityUsd: m?.liquidityUsd ?? null,
+        spreadVsAvgPct: price !== null && reference ? (price / reference - 1) * 100 : null,
+      }
+    }),
+    otherChains: (r.tokens ?? []).length - onSolana.length,
+    attribution: ATTRIBUTION,
+  }
+}

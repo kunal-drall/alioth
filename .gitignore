@@ -1,0 +1,20 @@
+# dependencies and builds
+node_modules/
+dist/
+*.apk
+*.aab
+
+# secrets
+.env
+.env.*
+!.env.example
+*.jks
+*.keystore
+
+# macOS / exFAT AppleDouble files
+.DS_Store
+._*
+
+# Private planning documents (business plan). Remove these lines if you want them in the public repo.
+Alioth-MVP-Plan.md
+Alioth-MVP-Plan.docx

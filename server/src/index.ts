@@ -1,0 +1,143 @@
+import { serve } from '@hono/node-server'
+import { Hono, type Context } from 'hono'
+import { UpstreamError } from './coingecko.js'
+import { ConfigError, env } from './env.js'
+import { buildSwap, quote } from './jupiter.js'
+import * as market from './market.js'
+import * as practice from './practice.js'
+import { receipt } from './receipt.js'
+import * as v from './validate.js'
+
+const app = new Hono()
+
+// ---------- Per-IP rate limit (protects the CoinGecko quota) ----------
+const hits = new Map<string, { windowStart: number; count: number }>()
+app.use('/v1/*', async (c, next) => {
+  const ip = c.req.header('x-forwarded-for')?.split(',')[0]?.trim() || c.req.header('x-real-ip') || 'local'
+  const now = Date.now()
+  const h = hits.get(ip)
+  if (!h || now - h.windowStart > 60_000) hits.set(ip, { windowStart: now, count: 1 })
+  else if (++h.count > env.rateLimitPerMinute) return c.json({ error: 'Too many requests. Slow down a little.' }, 429)
+  if (hits.size > 50_000) hits.clear()
+  await next()
+})
+
+app.onError((err, c) => {
+  if (err instanceof v.BadRequest) return c.json({ error: err.message }, 400)
+  if (err instanceof ConfigError) return c.json({ error: err.message }, 503)
+  if (err instanceof UpstreamError) {
+    console.warn(`[upstream] ${err.message}`)
+    const status = err.status === 404 ? 404 : err.status === 429 ? 503 : err.status === 400 ? 400 : 502
+    const message =
+      err.source === 'coingecko'
+        ? err.status === 404
+          ? 'CoinGecko has no data for that yet.'
+          : 'Market data is temporarily unavailable.'
+        : err.message
+    return c.json({ error: message, source: err.source }, status)
+  }
+  console.error(err)
+  return c.json({ error: 'Something went wrong on our side.' }, 500)
+})
+
+app.get('/health', async (c) => {
+  let sponsorAddress: string | null = null
+  try {
+    sponsorAddress = env.solana.devnetSponsorSecretKey ? (await practice.sponsor()).address : null
+  } catch {
+    sponsorAddress = null
+  }
+  return c.json({
+    ok: true,
+    coingeckoConfigured: Boolean(env.coingecko.apiKey),
+    coingeckoPlan: env.coingecko.plan,
+    practiceSponsor: sponsorAddress,
+    aliothFeeBps: env.aliothFeeBps,
+  })
+})
+
+// ---------- Market data (CoinGecko) ----------
+app.get('/v1/discover/trending', async (c) =>
+  c.json(await market.trending(v.oneOf(c.req.query('duration'), ['5m', '1h', '6h', '24h'] as const, '24h'))),
+)
+app.get('/v1/screeners', (c) => c.json({ screeners: market.screenerList(), attribution: market.ATTRIBUTION }))
+app.get('/v1/screeners/:id', async (c) =>
+  c.json(await market.screener(v.oneOf(c.req.param('id'), Object.keys(market.SCREENERS) as market.ScreenerId[], 'safer-movers'))),
+)
+app.get('/v1/tokens/:address', async (c) => c.json(await market.token(v.solanaAddress(c.req.param('address')))))
+app.get('/v1/tokens/:address/check', async (c) => c.json(await market.preTradeCheck(v.solanaAddress(c.req.param('address')))))
+app.get('/v1/tokens/:address/chart', async (c) =>
+  c.json(await market.chart(v.solanaAddress(c.req.param('address')), v.oneOf(c.req.query('range'), market.CHART_RANGE_IDS, '7d'))),
+)
+app.get('/v1/prices', async (c) => c.json(await market.prices(v.solanaAddresses(c.req.query('addresses'), 100))))
+app.get('/v1/wallets/:address/portfolio', async (c) => c.json(await market.walletPortfolio(v.solanaAddress(c.req.param('address')))))
+app.get('/v1/stocks', async (c) => c.json(await market.stocks()))
+app.get('/v1/stocks/:id', async (c) => c.json(await market.stock(v.slug(c.req.param('id')))))
+
+// ---------- Trading (mainnet, Jupiter route, user signs in their wallet) ----------
+app.get('/v1/quote', async (c) => {
+  const amount = c.req.query('amount') ?? ''
+  if (!/^[1-9][0-9]{0,24}$/.test(amount)) throw new v.BadRequest('amount must be an integer in the token\'s smallest unit')
+  const wallet = c.req.query('wallet')
+  return c.json(
+    await quote({
+      inputMint: v.solanaAddress(c.req.query('inputMint'), 'inputMint'),
+      outputMint: v.solanaAddress(c.req.query('outputMint'), 'outputMint'),
+      amount,
+      slippageBps: Math.min(v.positiveInt(c.req.query('slippageBps') ?? 50, 'slippageBps'), 300),
+      wallet: wallet ? v.solanaAddress(wallet, 'wallet') : null,
+    }),
+  )
+})
+
+async function jsonBody(c: Context): Promise<Record<string, unknown>> {
+  try {
+    const body = await c.req.json()
+    if (body && typeof body === 'object') return body as Record<string, unknown>
+  } catch {
+    // fall through
+  }
+  throw new v.BadRequest('Expected a JSON body')
+}
+const str = (x: unknown) => (typeof x === 'string' ? x : undefined)
+
+app.post('/v1/swap', async (c) => {
+  const body = await jsonBody(c)
+  const quoteId = str(body.quoteId)
+  if (!quoteId || quoteId.length > 64) throw new v.BadRequest('quoteId is required')
+  return c.json(await buildSwap(quoteId, v.solanaAddress(str(body.wallet), 'wallet')))
+})
+
+app.get('/v1/receipts/:signature', async (c) =>
+  c.json(await receipt(v.signature(c.req.param('signature')), v.solanaAddress(c.req.query('wallet'), 'wallet'), c.req.query('quoteId'))),
+)
+
+// ---------- Practice mode (devnet, fees sponsored by Alioth) ----------
+app.post('/v1/practice/orders', async (c) => {
+  const body = await jsonBody(c)
+  return c.json(
+    await practice.buildOrder({
+      wallet: v.solanaAddress(str(body.wallet), 'wallet'),
+      mint: v.solanaAddress(str(body.mint), 'mint'),
+      side: v.oneOf(str(body.side), ['buy', 'sell'] as const, 'buy'),
+      usdAmount: v.positiveNumber(body.usdAmount, 'usdAmount', 100_000),
+    }),
+  )
+})
+app.post('/v1/practice/orders/:id/submit', async (c) => {
+  const body = await jsonBody(c)
+  const tx = str(body.transaction)
+  if (!tx || tx.length > 4_000) throw new v.BadRequest('transaction (base64) is required')
+  return c.json(await practice.submitOrder(c.req.param('id'), tx))
+})
+app.get('/v1/practice/:wallet', async (c) => c.json(await practice.portfolio(v.solanaAddress(c.req.param('wallet'), 'wallet'))))
+app.get('/v1/perks/:wallet', async (c) => c.json(await practice.perks(v.solanaAddress(c.req.param('wallet'), 'wallet'))))
+
+app.notFound((c) => c.json({ error: 'Not found' }, 404))
+
+serve({ fetch: app.fetch, port: env.port }, (info) => {
+  console.log(`Alioth server listening on http://localhost:${info.port}`)
+  if (!env.coingecko.apiKey) console.warn('COINGECKO_API_KEY is not set: market data routes will fail until it is.')
+})
+
+export { app }

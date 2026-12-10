@@ -1,0 +1,152 @@
+// Offline tests for Alioth's own logic. No network, no API key needed.
+process.env.COINGECKO_API_KEY ??= 'test-key-not-used'
+
+import assert from 'node:assert/strict'
+import { test } from 'node:test'
+import {
+  address,
+  blockhash,
+  createKeyPairSignerFromPrivateKeyBytes,
+  getBase64EncodedWireTransaction,
+  getSignatureFromTransaction,
+  partiallySignTransaction,
+} from '@solana/kit'
+import { runPreTradeCheck, type CheckInput } from '../src/precheck.js'
+import { computeDeltas } from '../src/receipt.js'
+import { buildPracticeTransaction, cosign, messageHash, parseMemo, positionsFrom } from '../src/practice.js'
+
+const base: CheckInput = {
+  symbol: 'TEST',
+  liquidityUsd: 2_000_000,
+  oldestPoolCreatedAt: '2024-01-01T00:00:00Z',
+  mintAuthority: 'no',
+  freezeAuthority: 'no',
+  isHoneypot: 'no',
+  top10HolderPct: 18,
+  holderCount: 40_000,
+  largestHolder: { pct: 6, label: null },
+  developerHoldingPct: 0,
+  gtScore: 80,
+  gtVerified: true,
+  categories: ['Meme'],
+  launchpad: null,
+  recentFlow: { buysUsd: 60_000, sellsUsd: 40_000, window: 'the last 300 trades (2 h)' },
+  now: new Date('2026-12-10T00:00:00Z'),
+}
+
+test('pre-trade check: established token looks standard', () => {
+  const r = runPreTradeCheck(base)
+  assert.equal(r.verdict, 'looks-standard')
+  assert.ok(r.findings.every((f) => f.level !== 'risk'))
+})
+
+test('pre-trade check: mint + freeze authority on an unverified token is high risk', () => {
+  const r = runPreTradeCheck({ ...base, mintAuthority: 'yes', freezeAuthority: 'yes', gtVerified: false })
+  assert.equal(r.verdict, 'high-risk')
+  assert.deepEqual(
+    r.findings.filter((f) => f.level === 'risk').map((f) => f.id).sort(),
+    ['freeze', 'mint'],
+  )
+  assert.equal(r.findings[0]?.level, 'risk', 'risks are sorted first')
+})
+
+test('pre-trade check: regulated issuer powers are explained, not flagged as scams', () => {
+  const r = runPreTradeCheck({ ...base, symbol: 'AAPLx', mintAuthority: 'yes', freezeAuthority: 'yes', categories: ['Tokenized Stock'] })
+  assert.equal(r.findings.find((f) => f.id === 'mint')?.level, 'info')
+  assert.equal(r.findings.find((f) => f.id === 'freeze')?.level, 'warn')
+  assert.notEqual(r.verdict, 'high-risk')
+})
+
+test('pre-trade check: new, thin, concentrated, sold-off token', () => {
+  const r = runPreTradeCheck({
+    ...base,
+    liquidityUsd: 20_000,
+    oldestPoolCreatedAt: '2026-12-09T18:00:00Z',
+    top10HolderPct: 71,
+    recentFlow: { buysUsd: 1_000, sellsUsd: 9_000, window: 'the last 120 trades (30 min)' },
+    launchpad: { completed: false, graduationPct: 42 },
+  })
+  assert.equal(r.verdict, 'high-risk')
+  const ids = r.findings.filter((f) => f.level === 'risk').map((f) => f.id)
+  for (const id of ['liquidity', 'age', 'holders', 'launchpad']) assert.ok(ids.includes(id), `expected ${id} risk`)
+  assert.equal(r.findings.find((f) => f.id === 'pressure')?.level, 'warn')
+  assert.match(r.findings.find((f) => f.id === 'pressure')!.detail, /30 min/)
+})
+
+const WALLET = 'Bx8ZgYgRu7Q7jVd5gN5rPTk1tLLbSLhQ2ZVgkqWmYkVR'
+const USDC = 'EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v'
+const BONK = 'DezXAZ8z7PnrnRJjz3wXBoRgixCa6xjnB7YaB1pPB263'
+
+test('receipt: USDC -> BONK with a new token account', () => {
+  const tx = {
+    blockTime: 1_797_000_000,
+    slot: 1,
+    meta: {
+      err: null,
+      fee: 15_000,
+      // index 0 = wallet, 1 = wallet's USDC account, 2 = new BONK account
+      preBalances: [100_000_000, 2_039_280, 0],
+      postBalances: [100_000_000 - 15_000 - 2_039_280, 2_039_280, 2_039_280],
+      preTokenBalances: [{ accountIndex: 1, mint: USDC, owner: WALLET, uiTokenAmount: { amount: '25000000', decimals: 6 } }],
+      postTokenBalances: [
+        { accountIndex: 1, mint: USDC, owner: WALLET, uiTokenAmount: { amount: '15000000', decimals: 6 } },
+        { accountIndex: 2, mint: BONK, owner: WALLET, uiTokenAmount: { amount: '50000000000', decimals: 5 } },
+      ],
+    },
+    transaction: { message: { accountKeys: [{ pubkey: WALLET, signer: true }, { pubkey: 'x1', signer: false }, { pubkey: 'x2', signer: false }] } },
+  }
+  const r = computeDeltas(tx, WALLET)
+  assert.equal(r.feeLamports, 15_000)
+  assert.equal(r.depositLamports, 2_039_280)
+  const byMint = Object.fromEntries(r.deltas.map((d) => [d.mint, d.amount]))
+  assert.equal(byMint[USDC], -10)
+  assert.equal(byMint[BONK], 500_000)
+  assert.equal(byMint['So11111111111111111111111111111111111111112'], undefined, 'fee and deposit are not counted as a SOL trade')
+})
+
+test('practice memo parsing and average-cost positions', () => {
+  const memo = '[171] Alioth practice: Buy $25.00 of BONK at $0.00002 (CoinGecko) | alioth:v1|buy|DezXAZ8z7PnrnRJjz3wXBoRgixCa6xjnB7YaB1pPB263|1250000|0.00002|BONK'
+  const p = parseMemo(memo)
+  assert.deepEqual(p, { side: 'buy', mint: BONK, quantity: 1_250_000, priceUsd: 0.00002, symbol: 'BONK' })
+  assert.equal(parseMemo('random memo'), null)
+  assert.equal(parseMemo('alioth:v1|buy|notanaddress|1|1|X'), null)
+
+  const positions = positionsFrom([
+    { signature: 'a', side: 'buy', mint: BONK, symbol: 'BONK', quantity: 100, priceUsd: 1, blockTime: 1 },
+    { signature: 'b', side: 'buy', mint: BONK, symbol: 'BONK', quantity: 100, priceUsd: 3, blockTime: 2 },
+    { signature: 'c', side: 'sell', mint: BONK, symbol: 'BONK', quantity: 50, priceUsd: 4, blockTime: 3 },
+  ])
+  assert.equal(positions[0]?.quantity, 150)
+  assert.equal(positions[0]?.costUsd, 300) // avg cost 2 * 150
+  assert.equal(positions[0]?.realizedUsd, 100) // 50 * (4 - 2)
+})
+
+test('practice transaction: wallet signs, server verifies and co-signs; tampering is rejected', async () => {
+  const seed = (n: number) => Uint8Array.from({ length: 32 }, (_, i) => (i * 7 + n) % 256)
+  const sponsor = await createKeyPairSignerFromPrivateKeyBytes(seed(1))
+  const user = await createKeyPairSignerFromPrivateKeyBytes(seed(2))
+  const lifetime = { blockhash: blockhash('EETubP5AKHgjPAhzPAFcb8BAY1hMH639CWCFTqi3hq1k'), lastValidBlockHeight: 100n }
+
+  const tx = buildPracticeTransaction({ feePayer: sponsor.address, wallet: user.address, memo: 'Alioth practice test', blockhash: lifetime })
+  const order = { wallet: user.address, messageHash: messageHash(tx) }
+
+  // Unsigned: rejected.
+  await assert.rejects(cosign(getBase64EncodedWireTransaction(tx), order, sponsor), /did not sign/)
+
+  // What the wallet does over Mobile Wallet Adapter: add the user's signature only.
+  const userSigned = await partiallySignTransaction([user.keyPair], tx)
+  const full = await cosign(getBase64EncodedWireTransaction(userSigned), order, sponsor)
+  assert.ok(getSignatureFromTransaction(full))
+  assert.ok(full.signatures[sponsor.address], 'sponsor signed')
+  assert.ok(full.signatures[address(user.address)], 'user signature kept')
+
+  // A different message (e.g. a swapped memo) must not get the sponsor's signature.
+  const other = buildPracticeTransaction({ feePayer: sponsor.address, wallet: user.address, memo: 'something else', blockhash: lifetime })
+  const otherSigned = await partiallySignTransaction([user.keyPair], other)
+  await assert.rejects(cosign(getBase64EncodedWireTransaction(otherSigned), order, sponsor), /does not match/)
+
+  // A signature from the wrong key in the user's slot is rejected before we spend any fee.
+  const impostor = await createKeyPairSignerFromPrivateKeyBytes(seed(3))
+  const forged = { ...userSigned, signatures: { ...userSigned.signatures, [user.address]: (await partiallySignTransaction([impostor.keyPair], buildPracticeTransaction({ feePayer: sponsor.address, wallet: impostor.address, memo: 'Alioth practice test', blockhash: lifetime }))).signatures[impostor.address] } }
+  await assert.rejects(cosign(getBase64EncodedWireTransaction(forged as typeof userSigned), order, sponsor), /invalid/)
+})

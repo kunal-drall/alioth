@@ -1,0 +1,30 @@
+{
+  "name": "alioth-server",
+  "private": true,
+  "version": "0.1.0",
+  "description": "Alioth backend: CoinGecko proxy (keeps the API key out of the APK), Jupiter quotes with an all-in fee breakdown, trade receipts, and sponsored devnet practice trades.",
+  "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "dev": "tsx watch src/index.ts",
+    "start": "node dist/index.js",
+    "build": "tsc -p tsconfig.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "tsx --test test/*.test.ts",
+    "sponsor:new": "tsx scripts/new-sponsor.ts"
+  },
+  "dependencies": {
+    "@hono/node-server": "^2.1.11",
+    "@solana-mobile/skr-genesis-token": "^1.0.1",
+    "@solana-program/memo": "^0.16.0",
+    "@solana/kit": "^8.6.0",
+    "hono": "^5.0.1"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.12",
+    "tsx": "^4.23.15",
+    "typescript": "^7.0.2"
+  }
+}
