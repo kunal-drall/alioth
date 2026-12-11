@@ -51,7 +51,9 @@
           "recordAudioAndroid": false
         }
       ],
-      "./plugins/with-check-from-anywhere"
+      "./plugins/with-check-from-anywhere",
+      "expo-background-task",
+      "expo-sharing"
     ],
     "scheme": "alioth",
     "slug": "alioth",

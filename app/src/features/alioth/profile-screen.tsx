@@ -84,6 +84,8 @@ export function ProfileScreen() {
         <SectionTitle>Tools</SectionTitle>
         <View className="overflow-hidden rounded-3xl border border-border bg-surface">
           <NavRow detail="Practice money, real prices" icon="trophy-outline" label="Weekly league" onPress={() => router.push('/league')} />
+          <NavRow detail="Hear when a price crosses your line" icon="notifications-outline" label="Price alerts" onPress={() => router.push('/alerts')} />
+          <NavRow detail="League place, movers and themes" icon="calendar-outline" label="Your week" onPress={() => router.push('/digest')} />
           <NavRow detail="Your address and QR code" icon="arrow-down-circle-outline" label="Receive" onPress={() => router.push('/receive')} />
           <NavRow detail="SOL, USDC or any token" icon="arrow-up-circle-outline" label="Send" onPress={() => router.push('/send')} />
         </View>

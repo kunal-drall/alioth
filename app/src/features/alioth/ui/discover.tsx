@@ -19,11 +19,12 @@ export function whySource(why: Why): string {
 }
 
 /** A token that is moving, with one line on why. */
-export function MoverRow({ token, onPress }: { token: DiscoverToken; onPress: () => void }) {
+export function MoverRow({ token, onPress, window = '24h' }: { token: DiscoverToken; onPress: () => void; window?: '24h' | '7d' }) {
+  const change = window === '7d' ? token.change7dPct : token.change24hPct
   return (
     <PressableScale
       accessibilityHint={token.why.text}
-      accessibilityLabel={`${token.symbol}, ${price(token.priceUsd)}, ${pct(token.change24hPct, { sign: true })} today`}
+      accessibilityLabel={`${token.symbol}, ${price(token.priceUsd)}, ${pct(change, { sign: true })} ${window === '7d' ? 'this week' : 'today'}`}
       accessibilityRole="button"
       className="flex-row gap-3.5 px-4 py-3.5"
       onPress={onPress}
@@ -43,7 +44,7 @@ export function MoverRow({ token, onPress }: { token: DiscoverToken; onPress: ()
           <Text className="flex-1 font-body text-[13px] leading-[18px] text-foreground" numberOfLines={2}>
             {token.why.text}
           </Text>
-          <ChangeText className="text-xs" value={token.change24hPct} />
+          <ChangeText className="text-xs" value={change} />
         </View>
         <Text className="font-body text-[11px] text-muted">{whySource(token.why)}</Text>
       </View>

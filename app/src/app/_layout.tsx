@@ -6,6 +6,7 @@ import { Stack } from 'expo-router/stack'
 import * as SplashScreen from 'expo-splash-screen'
 import { useEffect } from 'react'
 
+import { useAlertWatcher } from '@/features/alioth/alerts/use-alert-watcher'
 import { AppProviders } from '@/features/core/data-access/app-providers'
 import { useTheme } from '@/features/shell/data-access/use-theme'
 
@@ -35,6 +36,7 @@ export default function Layout() {
 
 function RootStack() {
   const { backgroundColor, navigationHeaderOptions } = useTheme()
+  useAlertWatcher()
   return (
     <Stack
       screenOptions={{
@@ -57,6 +59,9 @@ function RootStack() {
       <Stack.Screen name="league" options={{ title: 'Weekly league' }} />
       <Stack.Screen name="send" options={{ title: 'Send' }} />
       <Stack.Screen name="receive" options={{ title: 'Receive' }} />
+      <Stack.Screen name="alerts/index" options={{ title: 'Price alerts' }} />
+      <Stack.Screen name="alerts/new" options={{ title: 'New price alert' }} />
+      <Stack.Screen name="digest" options={{ title: 'Your week' }} />
       <Stack.Screen name="cluster" options={{ title: 'Network' }} />
     </Stack>
   )

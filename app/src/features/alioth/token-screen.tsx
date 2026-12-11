@@ -17,7 +17,7 @@ import {
   TokenAvatar,
 } from '@/features/alioth/ui/common'
 import { whySource } from '@/features/alioth/ui/discover'
-import { Button, Card, DeltaBadge, Divider, Figure, Segmented } from '@/features/alioth/ui/kit'
+import { Button, Card, DeltaBadge, Divider, Figure, IconButton, Segmented } from '@/features/alioth/ui/kit'
 import { PriceChart } from '@/features/alioth/ui/price-chart'
 import { useTheme } from '@/features/shell/data-access/use-theme'
 import { ShellUiPage } from '@/features/shell/ui/shell-ui-page'
@@ -64,7 +64,18 @@ export function TokenScreen({ address }: { address: string }) {
   return (
     <View className="flex-1 bg-background">
       <ShellUiPage>
-        <Stack.Screen options={{ title: t?.symbol ?? '' }} />
+        <Stack.Screen
+          options={{
+            title: t?.symbol ?? '',
+            headerRight: () => (
+              <IconButton
+                icon="notifications-outline"
+                label="Set a price alert"
+                onPress={() => router.push({ pathname: '/alerts/new', params: { mint: address } })}
+              />
+            ),
+          }}
+        />
 
         <View className="flex-row items-center gap-3.5">
           {t ? (
