@@ -21,14 +21,20 @@ def starfield(w, h, n, seed):
     return f'<svg class="sf" viewBox="0 0 {w} {h}" width="{w}" height="{h}">{"".join(out)}</svg>'
 
 
-DIPPER = f'''<svg class="dipper" viewBox="-20 -40 1040 600">
-<defs><radialGradient id="halo"><stop offset="0" stop-color="#BFD0FF" stop-opacity=".75"/><stop offset=".3" stop-color="#3D5BFF" stop-opacity=".35"/><stop offset="1" stop-color="#3D5BFF" stop-opacity="0"/></radialGradient>
-<filter id="glow" x="-200%" y="-200%" width="500%" height="500%"><feGaussianBlur stdDeviation="4" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs>
-<path d="M585.5 270.5L707.8 384.3L960 229.4L890.6 40L585.5 270.5L388.6 303.7L227 317.2L40 488.7" fill="none" stroke="#BFD0FF" stroke-opacity=".45" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
-<g fill="#FFFFFF" filter="url(#glow)"><circle cx="585.5" cy="270.5" r="5.5"/><circle cx="707.8" cy="384.3" r="7"/><circle cx="960" cy="229.4" r="7"/><circle cx="890.6" cy="40" r="8.5"/><circle cx="227" cy="317.2" r="7.5"/><circle cx="40" cy="488.7" r="8.5"/></g>
-<circle cx="388.6" cy="303.7" r="170" fill="url(#halo)"/>
-<path transform="translate(388.6 303.7) scale(.8)" d="{SPARK}" fill="#FFFFFF"/>
+def rise(w, h, cx, horizon_top, star_y, star_r):
+    """The logo's scene, large: Alioth rising over a lit horizon (a planet's edge), fading out to the left."""
+    R = 900
+    return f'''<svg class="rise" viewBox="0 0 {w} {h}" width="{w}" height="{h}">
+<defs><radialGradient id="rHalo"><stop offset="0" stop-color="#BFD0FF" stop-opacity=".75"/><stop offset=".35" stop-color="#3D5BFF" stop-opacity=".35"/><stop offset="1" stop-color="#3D5BFF" stop-opacity="0"/></radialGradient>
+<radialGradient id="rGlow"><stop offset="0" stop-color="#3D5BFF" stop-opacity=".8"/><stop offset=".6" stop-color="#8B5CFF" stop-opacity=".22"/><stop offset="1" stop-color="#8B5CFF" stop-opacity="0"/></radialGradient>
+<linearGradient id="rRim" x1="0" x2="{w}" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#BFD0FF" stop-opacity="0"/><stop offset=".45" stop-color="#BFD0FF" stop-opacity=".95"/><stop offset="1" stop-color="#BFD0FF" stop-opacity=".6"/></linearGradient>
+<linearGradient id="rFade" x1="0" x2="{w}" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#0B0B2A" stop-opacity="0"/><stop offset=".4" stop-color="#0B0B2A"/></linearGradient></defs>
+<ellipse cx="{cx}" cy="{horizon_top + 10}" rx="{w * .55:.0f}" ry="{h * .2:.0f}" fill="url(#rGlow)"/>
+<circle cx="{cx}" cy="{horizon_top + R}" r="{R}" fill="url(#rFade)" stroke="url(#rRim)" stroke-width="2.5"/>
+<circle cx="{cx}" cy="{star_y}" r="{star_r * 1.6:.0f}" fill="url(#rHalo)"/>
+<path transform="translate({cx} {star_y}) scale({star_r / 100})" d="{SPARK}" fill="#FFFFFF"/>
 </svg>'''
+
 
 BASE = '''
 *{box-sizing:border-box}html,body{margin:0}
@@ -36,7 +42,7 @@ body{width:%(w)dpx;height:%(h)dpx;overflow:hidden;position:relative;color:#F5F6F
 background:radial-gradient(60%% 80%% at 72%% 30%%,rgba(61,91,255,.42),transparent 70%%),
 radial-gradient(40%% 60%% at 95%% 85%%,rgba(139,92,255,.28),transparent 70%%),#0A0A23}
 .sf{position:absolute;inset:0;fill:#BFD0FF}
-.dipper{position:absolute;overflow:visible}
+.rise{position:absolute;right:0;top:0}
 .disp{font-weight:600;letter-spacing:-.045em;line-height:.98;margin:0}
 .dim{color:#9497C2}
 .logo{position:absolute;display:flex;align-items:center;gap:14px}
@@ -53,23 +59,21 @@ def page(name, w, h, css, body):
     return p
 
 
-# Feature graphic: wordmark and the promise, constellation on the right.
+# Feature graphic: wordmark and the promise, the rising star on the right.
 fg = page('feature.html', 1200, 600, '''
-.dipper{width:620px;right:-10px;top:40px}
 .logo{left:84px;top:76px}
 .head{position:absolute;left:80px;top:208px;font-size:84px}
 .sub{position:absolute;left:84px;bottom:76px;margin:0;font:400 24px/1.4 Geist,sans-serif;color:#9497C2;max-width:560px}
-''', f'''{DIPPER}<div class="logo">{MARK}<span>Alioth</span></div>
+''', f'''{rise(560, 600, 330, 455, 215, 125)}<div class="logo">{MARK}<span>Alioth</span></div>
 <h1 class="disp head">Check it.<br>Practice it.<br><span class="dim">Then maybe buy it.</span></h1>
 <p class="sub">Crypto investing for beginners, made for Seeker.</p>''')
 
 # Social preview: headline-led, like the landing hero.
 og = page('og.html', 1200, 630, '''
-.dipper{width:600px;right:-16px;top:56px}
 .logo{left:72px;top:62px}
 .head{position:absolute;left:68px;top:176px;font-size:104px}
 .sub{position:absolute;left:72px;bottom:64px;margin:0;font:400 24px/1.4 Geist,sans-serif;color:#9497C2;max-width:760px}
-''', f'''{DIPPER}<div class="logo">{MARK}<span>Alioth</span></div>
+''', f'''{rise(480, 630, 290, 480, 235, 120)}<div class="logo">{MARK}<span>Alioth</span></div>
 <h1 class="disp head">Check it.<br>Practice it.<br><span class="dim">Then maybe buy it.</span></h1>
 <p class="sub">Crypto investing for beginners, on Solana Seeker and Android.</p>''')
 

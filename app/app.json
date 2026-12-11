@@ -21,9 +21,6 @@
       "typedRoutes": true
     },
     "icon": "./assets/images/icon.png",
-    "ios": {
-      "icon": "./assets/expo.icon"
-    },
     "name": "Alioth",
     "orientation": "portrait",
     "plugins": [
