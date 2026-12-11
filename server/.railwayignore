@@ -1,0 +1,9 @@
+# Never upload secrets or local build output to Railway. The Dockerfile builds from package files and src/ only.
+.env
+.env.*
+!.env.example
+node_modules
+dist
+test
+._*
+.DS_Store
