@@ -14,7 +14,7 @@ Alioth is a beginner-friendly investing app for Solana Seeker and Android. You c
 - **Weekly practice league.** Ranked by the return on practice money since Monday 00:00 UTC, at CoinGecko's live prices. The board is rebuilt from the signed devnet memos, so anyone can audit it. When a week ends, its final standings are kept, valued at the prices of that moment.
 - **Price alerts and a weekly digest.** Alerts fire as notifications, also when the app is closed. The digest is a weekly notification that opens *Your week*: your league place, practice results, the week's risers and fallers, and the themes that moved.
 - **Home-screen widget.** *Rising today* shows the top movers on the home screen and opens the token on tap.
-- **Earn on SOL.** Swap SOL into JitoSOL, Jito's staked SOL, and back. The yield is measured from CoinGecko price history, as how much more SOL one JitoSOL was worth after 12 months, not quoted from the issuer. Practice mode can try it first at the live price.
+- **Earn on SOL and USDC.** Swap SOL into JitoSOL, Jito's staked SOL, or deposit idle USDC into Jupiter Lend as jlUSDC, and back. JitoSOL's yield is measured from CoinGecko price history, as how much more SOL one JitoSOL was worth after 12 months, not quoted from the issuer. Jupiter Lend's rate changes daily, so Alioth shows its current rate, labeled as Jupiter Lend's, next to jlUSDC's CoinGecko price, and checks onchain that Jupiter Lend's program issues jlUSDC. Practice mode can try either first at the live price.
 - **Send and receive.** A QR code and address to receive. Send SOL or any token to an address or a `.skr` name, with a review screen that lists the network fee and any account deposit before the wallet signs.
 - **Export.** A CSV of real trades, from CoinGecko's wallet trade history, or of practice trades, shared through Android's share sheet.
 - **Add money with a card.** Buy USDC or SOL through Coinbase Onramp, on Coinbase's own page in a Chrome Custom Tab. It lands in the connected wallet. Shown only when the server has a Coinbase key.
@@ -61,7 +61,7 @@ All market data in Alioth comes from the CoinGecko API, through the Alioth serve
 | Why it moved | `GET /insights?coin_id=`, `GET /news?coin_id=`, and `GET /coins/list?include_platform=true` to match CoinGecko coin IDs to Solana mints |
 | Price alerts | `GET /onchain/simple/networks/solana/token_price/{addresses}`, checked every minute in the app and every 15 minutes in the background |
 | Weekly league | Live prices from `/onchain/simple/networks/solana/token_price`; last week's final standings at `…/tokens/{address}/ohlcv/minute?before_timestamp=` for the moment the week ended |
-| Earn | `GET /coins/jito-staked-sol/market_chart` and `GET /coins/solana/market_chart` (daily, 365 days): the yield is the growth of JitoSOL's value in SOL, with each end taken as a 7-day median |
+| Earn | `GET /coins/jito-staked-sol/market_chart` and `GET /coins/solana/market_chart` (daily, 365 days): the yield is the growth of JitoSOL's value in SOL, with each end taken as a 7-day median. `GET /coins/jupiter-lend-usdc/market_chart` and `GET /coins/usd-coin/market_chart` for jlUSDC's value in USDC |
 | Export | `GET /onchain/networks/solana/wallets/{address}/trades` (cursor pagination) for real trades |
 | Send | `…/tokens/multi/{addresses}` for the token's symbol and decimals |
 
@@ -171,4 +171,4 @@ EXPO_PUBLIC_ALIOTH_API_URL=http://10.0.2.2:8790
 
 ## Data attribution
 
-Market and onchain data: [CoinGecko API](https://www.coingecko.com/en/api). Swap routing: Jupiter.
+Market and onchain data: [CoinGecko API](https://www.coingecko.com/en/api). Swap routing: Jupiter. USDC lending rate: Jupiter Lend.

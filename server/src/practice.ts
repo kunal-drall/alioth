@@ -67,9 +67,17 @@ interface PendingOrder {
 const pending = new Map<string, PendingOrder>()
 const dailyCount = new Map<string, { day: string; count: number }>()
 
+type SubmitResult = Awaited<ReturnType<typeof sendOrder>>
+/**
+ * Orders already submitted, kept so the app can safely retry: a phone that loses the response
+ * (or the connection) sends the same signed transaction again and gets the same result back.
+ */
+const submitted = new Map<string, { signedBase64: string; at: number; result: Promise<SubmitResult> }>()
+
 function sweep() {
   const cutoff = Date.now() - ORDER_TTL_MS
   for (const [id, o] of pending) if (o.createdAt < cutoff) pending.delete(id)
+  for (const [id, o] of submitted) if (o.at < cutoff) submitted.delete(id)
 }
 
 const sha256 = (bytes: Uint8Array) => createHash('sha256').update(bytes).digest('hex')
@@ -252,11 +260,28 @@ export async function buildOrder(input: { wallet: string; mint: string; side: 'b
   }
 }
 
-export async function submitOrder(orderId: string, signedBase64: string) {
+export async function submitOrder(orderId: string, signedBase64: string): Promise<SubmitResult> {
+  const earlier = submitted.get(orderId)
+  if (earlier) {
+    if (earlier.signedBase64 !== signedBase64) throw new BadRequest('This practice order was already sent. Start again.')
+    return earlier.result
+  }
   const order = pending.get(orderId)
   if (!order) throw new BadRequest('Practice order expired. Start again.')
   pending.delete(orderId) // one submission per order
 
+  const result = sendOrder(order, signedBase64)
+  submitted.set(orderId, { signedBase64, at: Date.now(), result })
+  // After a failure the order can be sent again: resending the same signed transaction can't
+  // record it twice, because Solana rejects a duplicate signature.
+  result.catch(() => {
+    submitted.delete(orderId)
+    pending.set(orderId, order)
+  })
+  return result
+}
+
+async function sendOrder(order: PendingOrder, signedBase64: string) {
   const payer = await sponsor()
   const signed = await cosign(signedBase64, order, payer)
   const signature = getSignatureFromTransaction(signed)
