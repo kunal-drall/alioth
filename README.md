@@ -35,13 +35,14 @@ All market data in Alioth comes from the CoinGecko API, through the Alioth serve
 | --- | --- |
 | Trending | `GET /onchain/networks/solana/trending_pools` |
 | Screeners | `GET /onchain/pools/megafilter` (presets that filter on GT Score, the honeypot check, liquidity, volume, pool age and price change) |
-| Token page | `GET /onchain/networks/solana/tokens/{address}?include=top_pools`, `GET /onchain/networks/solana/tokens/{address}/info` |
+| Token page | `GET /onchain/networks/solana/tokens/{address}?include=top_pools`, `…/tokens/{address}/info`, `…/tokens/{address}/pools` (main pools: pools whose reported reserve is over 100× their daily volume are dropped as fake), and the token's 24h change from `/onchain/simple/networks/solana/token_price` |
 | Price chart | `GET /onchain/networks/solana/tokens/{address}/ohlcv/{minute\|hour\|day}` |
 | Pre-trade check | `…/tokens/{address}/info` (mint/freeze authority, honeypot, GT Score, holder distribution, developer holdings, launchpad), `…/tokens/{address}/top_holders`, `…/tokens/{address}/trades` (buy/sell flow over recent trades), and pool ages from `top_pools` |
 | Quote costs | `GET /onchain/networks/solana/tokens/multi/{addresses}`. Jupiter's route is compared with the CoinGecko price, which shows the true trading cost |
 | Trade receipt | `…/tokens/{address}/ohlcv/minute?before_timestamp=` gives the market price in the minute of the trade |
 | Practice trades and portfolio | `GET /onchain/simple/networks/solana/token_price/{addresses}` |
 | Wallet portfolio and P&L | `GET /onchain/wallets/{address}/balances`, `GET /onchain/wallets/{address}/pnl` |
+| Token logos | Image URLs from the endpoints above. The app loads them through the server's `/logo` route, because some CoinGecko image hosts refuse Android's HTTP client; the route fetches only from CoinGecko's own image hosts. |
 | Tokenized stocks | `GET /rwas/markets?asset_type=stock`, `GET /rwas/{id}?tokens=true&tokenized_market_data=true` |
 
 The server caches responses briefly, between 20 seconds and 24 hours depending on the endpoint, and drops duplicate requests that are already in flight. It never sends the key or the upstream URL back to the app. Several endpoints (megafilter, top holders, trades, token OHLCV, and wallet balances and P&L) need a paid CoinGecko plan; Alioth targets the Analyst plan.
@@ -72,6 +73,8 @@ npm test
 ```
 
 **Deploy.** `server/Dockerfile` builds a small production image (`node dist/index.js`) that runs on Railway, Render, Fly or any container host. Set the variables below in the host's environment settings, not in the image. The host must serve HTTPS, because the release APK only talks to an `https` server URL.
+
+The hosted server for this repo runs on Railway at https://alioth-server-production.up.railway.app (`/health` shows its status). Railway builds it from this repository with `server/` as the root directory, using `server/railway.json` for the health check, and redeploys when files under `server/` change.
 
 `server/.env.example`:
 
@@ -112,10 +115,10 @@ The development build loads the server URL from `app/.env` each time Metro start
 **Release APK, for the GitHub release and the Solana dApp Store.**
 
 ```bash
-npx eas-cli@latest env:create --environment production --name EXPO_PUBLIC_ALIOTH_API_URL \
-  --value https://YOUR-SERVER --visibility plaintext
 npm run build:apk             # profile "dapp-store": a signed release APK (the dApp Store rejects .aab)
 ```
+
+The `dapp-store` profile in `app/eas.json` sets `EXPO_PUBLIC_ALIOTH_API_URL` to the hosted server. For your own server, change it there.
 
 The build stops early if the server URL is missing, is not `https`, or points at localhost (`app/scripts/check-build-env.js`). Release builds cannot reach plain-HTTP servers. EAS creates and stores the signing key. Every update to the dApp Store listing must be signed with that same key, so back it up with `eas credentials` and keep it out of the repository.
 
