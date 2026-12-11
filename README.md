@@ -10,8 +10,18 @@ Alioth is a beginner-friendly investing app for Solana Seeker and Android. You c
 - **Portfolio.** Your practice positions with P&L, and your real wallet holdings with unrealized and realized P&L. It also shows what moved your portfolio today.
 - **Tokenized stocks.** Prices are the average across tokenized versions, and each Solana version is compared on price and liquidity.
 - **Seeker perks.** Holders of the Seeker Genesis Token get 10x the daily practice trades. The server checks this on mainnet after the wallet signs. The app also shows your `.skr` name and an SKR price card.
+- **Check with Alioth, from any app.** Select a token address in Telegram, X, Chrome or any other app, or share a link to Alioth, and tap *Check with Alioth*. The check opens for that token.
+- **Weekly practice league.** Ranked by the return on practice money since Monday 00:00 UTC, at CoinGecko's live prices. The board is rebuilt from the signed devnet memos, so anyone can audit it. When a week ends, its final standings are kept, valued at the prices of that moment.
+- **Price alerts and a weekly digest.** Alerts fire as notifications, also when the app is closed. The digest is a weekly notification that opens *Your week*: your league place, practice results, the week's risers and fallers, and the themes that moved.
+- **Home-screen widget.** *Rising today* shows the top movers on the home screen and opens the token on tap.
+- **Earn on SOL.** Swap SOL into JitoSOL, Jito's staked SOL, and back. The yield is measured from CoinGecko price history, as how much more SOL one JitoSOL was worth after 12 months, not quoted from the issuer. Practice mode can try it first at the live price.
+- **Send and receive.** A QR code and address to receive. Send SOL or any token to an address or a `.skr` name, with a review screen that lists the network fee and any account deposit before the wallet signs.
+- **Export.** A CSV of real trades, from CoinGecko's wallet trade history, or of practice trades, shared through Android's share sheet.
+- **Every fee on one page.** What each action costs: trading cost, Alioth fee, network fee, account deposits and slippage.
 
 > **APK:** [download the latest release](../../releases/latest) · **Demo video:** _link to be added_
+>
+> **To try it:** install the APK and a wallet that supports Mobile Wallet Adapter (on an emulator, `npx solana-mobile@latest device install fakewallet`). Connect, then make two practice trades: they cost nothing and put you on the weekly league.
 
 | Discover | Before you buy | Practice trade | Receipt |
 | --- | --- | --- | --- |
@@ -44,6 +54,15 @@ All market data in Alioth comes from the CoinGecko API, through the Alioth serve
 | Wallet portfolio and P&L | `GET /onchain/wallets/{address}/balances`, `GET /onchain/wallets/{address}/pnl` |
 | Token logos | Image URLs from the endpoints above. The app loads them through the server's `/logo` route, because some CoinGecko image hosts refuse Android's HTTP client; the route fetches only from CoinGecko's own image hosts. |
 | Tokenized stocks | `GET /rwas/markets?asset_type=stock`, `GET /rwas/{id}?tokens=true&tokenized_market_data=true` |
+| Stock check | `GET /derivatives?rwa_ids={id}&contract_type=perpetual`: perpetual prices, compared with the tokenized versions |
+| Movers, the widget and the digest | `GET /coins/megafilter` on Solana coins, ordered by 24h or 7d price change, with liquidity and market-cap floors |
+| Themes | `GET /coins/categories` and `GET /coins/megafilter?category={id}` |
+| Why it moved | `GET /insights?coin_id=`, `GET /news?coin_id=`, and `GET /coins/list?include_platform=true` to match CoinGecko coin IDs to Solana mints |
+| Price alerts | `GET /onchain/simple/networks/solana/token_price/{addresses}`, checked every minute in the app and every 15 minutes in the background |
+| Weekly league | Live prices from `/onchain/simple/networks/solana/token_price`; last week's final standings at `…/tokens/{address}/ohlcv/minute?before_timestamp=` for the moment the week ended |
+| Earn | `GET /coins/jito-staked-sol/market_chart` and `GET /coins/solana/market_chart` (daily, 365 days): the yield is the growth of JitoSOL's value in SOL, with each end taken as a 7-day median |
+| Export | `GET /onchain/networks/solana/wallets/{address}/trades` (cursor pagination) for real trades |
+| Send | `…/tokens/multi/{addresses}` for the token's symbol and decimals |
 
 The server caches responses briefly, between 20 seconds and 24 hours depending on the endpoint, and drops duplicate requests that are already in flight. It never sends the key or the upstream URL back to the app. Several endpoints (megafilter, top holders, trades, token OHLCV, and wallet balances and P&L) need a paid CoinGecko plan; Alioth targets the Analyst plan.
 
@@ -54,7 +73,9 @@ The server caches responses briefly, between 20 seconds and 24 hours depending o
 - **Seeker Genesis Token.** `@solana-mobile/skr-genesis-token` shows a "Seeker verified" badge in the app. The server uses the same check to raise the practice limit from 50 to 500 trades a day for wallets that hold an SGT. The limit is only counted after the wallet has signed, so the address is proven.
 - **.skr names.** `@solana-mobile/skr-domain` shows the wallet's primary `.skr` name in place of its address.
 - **SKR.** A live price card for the Seeker ecosystem token (mint `SKRbvo6Gf7GondiT3BbTfuRDPqLWei4j2Qy2NPGZhW3`).
-- **Native Android only.** There is no web shell. The app uses the camera to scan QR codes and haptics to confirm trades.
+- **Transfers.** The server builds a v0 transfer with the wallet as fee payer, a TransferChecked instruction for Token or Token-2022, and an idempotent account create. The wallet signs and sends it with MWA `signAndSendTransactions`. It refuses program, token-account and off-curve recipients, and tokens with a transfer hook or paused transfers.
+- **Weekly league from the chain.** The board is rebuilt from devnet: a trade counts only if the fee payer is Alioth's sponsor and the wallet's signature is on the transaction, so a memo can't be forged into the league. A green tick marks wallets that hold a Seeker Genesis Token.
+- **Native Android only.** There is no web shell. The app uses Android's text-selection menu and share sheet (*Check with Alioth*), a home-screen widget, notification channels and background tasks for alerts, the camera to scan QR codes, and haptics to confirm trades.
 
 ## Setup
 
