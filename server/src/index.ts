@@ -9,6 +9,7 @@ import * as practice from './practice.js'
 import { LogoError, logo } from './logo.js'
 import { receipt } from './receipt.js'
 import { buildTransfer, NATIVE_SOL } from './transfer.js'
+import { earnOptions } from './earn.js'
 import { league } from './league.js'
 import { practiceTradesCsv, realTradesCsv } from './export.js'
 import * as v from './validate.js'
@@ -136,6 +137,9 @@ app.post('/v1/swap', async (c) => {
   if (!quoteId || quoteId.length > 64) throw new v.BadRequest('quoteId is required')
   return c.json(await buildSwap(quoteId, v.solanaAddress(str(body.wallet), 'wallet')))
 })
+
+// ---------- Earn ----------
+app.get('/v1/earn', async (c) => c.json(await earnOptions()))
 
 // ---------- Weekly practice league (devnet, rebuilt from the chain) ----------
 app.get('/v1/league', async (c) => {

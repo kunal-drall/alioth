@@ -285,3 +285,20 @@ test('CSV cells are quoted and formula-like text is neutralised', async () => {
   assert.equal(cell(null), '')
   assert.equal(toCsv(['a', 'b'], [[1, 'x']]), 'a,b\r\n1,x\r\n')
 })
+
+test('growthVsBase measures growth against the base and ignores one bad day', async () => {
+  const { growthVsBase } = await import('../src/earn.js')
+  const day = 86_400_000
+  const base: [number, number][] = []
+  const tok: [number, number][] = []
+  for (let i = 0; i <= 365; i++) {
+    const solUsd = 100 + 30 * Math.sin(i / 20) // the base's dollar price swings
+    base.push([i * day, solUsd])
+    const ratio = 1.25 * (1 + 0.05 * (i / 365)) // 5% more SOL over the year
+    tok.push([i * day, i === 200 ? solUsd * 2 : solUsd * ratio]) // one broken data point
+  }
+  const g = growthVsBase(tok, base)!
+  assert.ok(Math.abs(g.growthPct - 5) < 0.2, `got ${g.growthPct}`)
+  assert.equal(g.days, 365)
+  assert.equal(growthVsBase(tok.slice(0, 10), base), null)
+})

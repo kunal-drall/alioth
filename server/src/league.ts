@@ -5,7 +5,7 @@ import { address, createSolanaRpc } from '@solana/kit'
 import { getPrimarySkrDomain } from '@solana-mobile/skr-domain'
 import { cached } from './cache.js'
 import { env } from './env.js'
-import { ATTRIBUTION, prices } from './market.js'
+import { ATTRIBUTION, priceAt, prices } from './market.js'
 import { isSeeker, parseMemo, positionsFrom, sponsor, type PracticeTrade } from './practice.js'
 import { rpcCall } from './solana-rpc.js'
 
@@ -47,13 +47,14 @@ async function verifiedWallet(signature: string, sponsorAddress: string): Promis
   return wallet
 }
 
-async function weekTrades(start: Date): Promise<Map<string, PracticeTrade[]>> {
+async function weekTrades(start: Date, end: Date): Promise<Map<string, PracticeTrade[]>> {
   const payer = await sponsor()
   const since = Math.floor(start.getTime() / 1000)
+  const until = Math.floor(end.getTime() / 1000)
   const sigs: SigInfo[] = []
   let before: string | undefined
-  // Up to 3,000 recent sponsor transactions, newest first, stopping at the start of the week.
-  for (let page = 0; page < 3; page++) {
+  // Up to 5,000 recent fee-wallet transactions, newest first, stopping at the start of the week.
+  for (let page = 0; page < 5; page++) {
     const batch = await rpcCall<SigInfo[]>(env.solana.devnetRpcUrl, 'getSignaturesForAddress', [
       payer.address,
       { limit: 1000, commitment: 'confirmed', ...(before ? { before } : {}) },
@@ -65,7 +66,7 @@ async function weekTrades(start: Date): Promise<Map<string, PracticeTrade[]>> {
   }
 
   const byWallet = new Map<string, PracticeTrade[]>()
-  const todo = sigs.filter((s) => !s.err && (s.blockTime ?? 0) >= since)
+  const todo = sigs.filter((s) => !s.err && (s.blockTime ?? 0) >= since && (s.blockTime ?? 0) < until)
   // Resolve wallets a few at a time to stay inside the public RPC's rate limit.
   for (let i = 0; i < todo.length; i += 8) {
     await Promise.all(
@@ -118,41 +119,75 @@ export function scoreWallet(trades: PracticeTrade[], livePrices: Record<string, 
 
 const MIN_TRADES = 2
 
+type Ranked = { wallet: string; score: NonNullable<ReturnType<typeof scoreWallet>> }
+
+/** Rank one week's wallets; `priceOf` values what each still holds (live prices now, closing prices for a past week). */
+async function standings(week: { start: Date; end: Date }, priceOf: (mints: string[]) => Promise<Record<string, { usd: number | null }>>) {
+  const byWallet = await weekTrades(week.start, week.end)
+  const mints = [...new Set([...byWallet.values()].flat().map((t) => t.mint))]
+  const px = mints.length ? await priceOf(mints) : {}
+  const ranked = [...byWallet.entries()]
+    .map(([w, trades]) => ({ wallet: w, score: scoreWallet(trades, px) }))
+    .filter((x): x is Ranked => x.score !== null && x.score.trades >= MIN_TRADES)
+    .sort((a, b) => b.score.returnPct - a.score.returnPct || b.score.investedUsd - a.score.investedUsd)
+  return { ranked, players: byWallet.size }
+}
+
+async function livePrices(mints: string[]) {
+  const out: Record<string, { usd: number | null }> = {}
+  for (let i = 0; i < mints.length; i += 100) Object.assign(out, (await prices(mints.slice(i, i + 100))).prices)
+  return out
+}
+
+/** Prices at the moment the week ended, from CoinGecko's minute candles: the final result can't drift afterwards. */
+function closingPrices(end: Date) {
+  return async (mints: string[]) => {
+    const at = Math.floor(end.getTime() / 1000)
+    const out: Record<string, { usd: number | null }> = {}
+    for (let i = 0; i < mints.length; i += 5) {
+      await Promise.all(mints.slice(i, i + 5).map(async (m) => void (out[m] = { usd: await priceAt(m, at) })))
+    }
+    return out
+  }
+}
+
+async function toEntries(list: Ranked[], offset = 0): Promise<LeagueEntry[]> {
+  const [seekers, names] = await Promise.all([Promise.all(list.map((x) => isSeeker(x.wallet))), Promise.all(list.map((x) => skrName(x.wallet)))])
+  return list.map((x, i) => ({
+    rank: offset + i + 1,
+    wallet: x.wallet,
+    returnPct: x.score.returnPct,
+    pnlUsd: x.score.pnlUsd,
+    investedUsd: x.score.investedUsd,
+    trades: x.score.trades,
+    seeker: seekers[i]!,
+    name: names[i] ?? null,
+  }))
+}
+
 export function league(wallet?: string) {
   return cached(`league:${wallet ?? ''}`, 60_000, async () => {
     const week = leagueWeek()
-    const base = await cached('league-base', 60_000, async () => {
-      const byWallet = await weekTrades(week.start)
-      const mints = [...new Set([...byWallet.values()].flat().map((t) => t.mint))]
-      const live: Record<string, { usd: number | null }> = {}
-      for (let i = 0; i < mints.length; i += 100) Object.assign(live, (await prices(mints.slice(i, i + 100))).prices)
-      const scored = [...byWallet.entries()]
-        .map(([w, trades]) => ({ wallet: w, score: scoreWallet(trades, live) }))
-        .filter((x): x is { wallet: string; score: NonNullable<ReturnType<typeof scoreWallet>> } => x.score !== null)
-      const ranked = scored
-        .filter((x) => x.score.trades >= MIN_TRADES)
-        .sort((a, b) => b.score.returnPct - a.score.returnPct || b.score.investedUsd - a.score.investedUsd)
-      return { ranked, players: byWallet.size }
-    })
-    const top = base.ranked.slice(0, 20)
-    const [seekers, names] = await Promise.all([Promise.all(top.map((x) => isSeeker(x.wallet))), Promise.all(top.map((x) => skrName(x.wallet)))])
-    const toEntry = (x: (typeof base.ranked)[number], i: number, seeker: boolean, name: string | null): LeagueEntry => ({
-      rank: i + 1,
-      wallet: x.wallet,
-      returnPct: x.score.returnPct,
-      pnlUsd: x.score.pnlUsd,
-      investedUsd: x.score.investedUsd,
-      trades: x.score.trades,
-      seeker,
-      name,
-    })
+    const previous = { start: new Date(week.start.getTime() - 7 * 86_400_000), end: week.start }
+    const [base, last] = await Promise.all([
+      cached('league-base', 60_000, () => standings(week, livePrices)),
+      // A finished week never changes, so its board is kept for six hours.
+      cached(`league-final:${previous.start.toISOString()}`, 6 * 3_600_000, () => standings(previous, closingPrices(previous.end))),
+    ])
     const mine = wallet ? base.ranked.findIndex((x) => x.wallet === wallet) : -1
     return {
       week: { start: week.start.toISOString(), end: week.end.toISOString() },
       players: base.players,
       minTrades: MIN_TRADES,
-      entries: top.map((x, i) => toEntry(x, i, seekers[i]!, names[i] ?? null)),
-      you: mine >= 0 ? toEntry(base.ranked[mine]!, mine, await isSeeker(wallet!), await skrName(wallet!)) : null,
+      entries: await toEntries(base.ranked.slice(0, 20)),
+      you: mine >= 0 ? (await toEntries([base.ranked[mine]!], mine))[0]! : null,
+      lastWeek: last.ranked.length
+        ? {
+            week: { start: previous.start.toISOString(), end: previous.end.toISOString() },
+            players: last.players,
+            entries: await toEntries(last.ranked.slice(0, 10)),
+          }
+        : null,
       attribution: ATTRIBUTION,
     }
   })
