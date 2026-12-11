@@ -22,11 +22,11 @@ export function SettingsFeatureCluster() {
 
   return (
     <ShellUiPage>
-      <Card className="gap-4 p-5">
+      <Card className="gap-4 rounded-[28px] p-5">
         <Card.Body className="gap-1">
           <View className="flex-row items-center gap-2">
             <Ionicons color={tintColor} name="server-outline" size={22} />
-            <Card.Title className="text-xl font-bold">Cluster</Card.Title>
+            <Card.Title className="font-display text-xl">Cluster</Card.Title>
           </View>
           <Card.Description className="leading-relaxed">RPC and wallet authorization target.</Card.Description>
         </Card.Body>
@@ -39,11 +39,11 @@ export function SettingsFeatureCluster() {
         />
       </Card>
       {selectedCluster ? (
-        <Card className="gap-4 p-5">
+        <Card className="gap-4 rounded-[28px] p-5">
           <Card.Body className="gap-1">
             <View className="flex-row items-center gap-2">
               <Ionicons color={tintColor} name="link-outline" size={22} />
-              <Card.Title className="text-xl font-bold">{selectedCluster.label} URL</Card.Title>
+              <Card.Title className="font-display text-xl">{selectedCluster.label} URL</Card.Title>
             </View>
             <Card.Description className="leading-relaxed">
               Leave the URL empty to keep this cluster visible but disabled.
@@ -62,7 +62,7 @@ export function SettingsFeatureCluster() {
             placeholder="RPC URL"
             value={url}
           />
-          {status ? <Text className="text-sm text-neutral-600 dark:text-neutral-300">{status}</Text> : null}
+          {status ? <Text className="font-body text-sm text-muted">{status}</Text> : null}
           <View className="gap-3">
             <Button
               variant="outline"

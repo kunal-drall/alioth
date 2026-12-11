@@ -1,7 +1,6 @@
-import { Button, type ButtonRootProps } from 'heroui-native/button'
 import { useToast } from 'heroui-native/toast'
-import type { PropsWithChildren } from 'react'
 
+import { Button } from '@/features/alioth/ui/kit'
 import { formatError } from '@/features/wallet/util/format-error'
 
 const WALLET_CONNECT_TOAST_ID = 'wallet-connect-error'
@@ -39,10 +38,16 @@ function isWalletConnectionCanceled(error: unknown) {
 }
 
 export function WalletUiConnectButton({
-  children = 'Connect Wallet',
+  children = 'Connect wallet',
+  className,
   connect,
   size,
-}: PropsWithChildren<{ connect: () => Promise<unknown>; size?: ButtonRootProps['size'] }>) {
+}: {
+  children?: string
+  className?: string
+  connect: () => Promise<unknown>
+  size?: 'lg' | 'md' | 'sm'
+}) {
   const { toast } = useToast()
 
   async function handleConnect() {
@@ -71,8 +76,6 @@ export function WalletUiConnectButton({
   }
 
   return (
-    <Button size={size} onPress={() => void handleConnect()}>
-      {children}
-    </Button>
+    <Button className={className} icon="wallet" label={children} onPress={() => void handleConnect()} size={size} />
   )
 }

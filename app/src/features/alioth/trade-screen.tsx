@@ -1,27 +1,37 @@
 import { Stack, useRouter } from 'expo-router'
-import { Button } from 'heroui-native/button'
-import { Card } from 'heroui-native/card'
 import { useToast } from 'heroui-native/toast'
 import { useMobileWallet } from '@wallet-ui/react-native-kit'
 import type { SolanaClusterId } from '@wallet-ui/react-native-kit'
 import * as Haptics from 'expo-haptics'
-import { useMemo, useState, type ReactNode } from 'react'
-import { Text, TextInput, View } from 'react-native'
+import { useMemo, useState } from 'react'
+import { ActivityIndicator, Text, TextInput, View } from 'react-native'
+import { useSafeAreaInsets } from 'react-native-safe-area-context'
 
 import { DEVNET_CLUSTER_ID, MAINNET_CLUSTER_ID, USDC_DECIMALS, USDC_MINT } from '@/features/alioth/config'
 import { amount as fmtAmount, pct, price, usd } from '@/features/alioth/format'
 import { useToken } from '@/features/alioth/queries'
-import { CoinGeckoAttribution, ErrorState, Pill } from '@/features/alioth/ui/common'
+import { CoinGeckoAttribution, ErrorState, Pill, TokenAvatar } from '@/features/alioth/ui/common'
+import { Button, Card, Divider, LineItem, Segmented } from '@/features/alioth/ui/kit'
 import { usePracticeTrade, useQuote, useRealSwap } from '@/features/alioth/use-trade'
 import { useAppCluster } from '@/features/cluster/data-access/cluster-provider'
+import { useTheme } from '@/features/shell/data-access/use-theme'
 import { ShellUiPage } from '@/features/shell/ui/shell-ui-page'
 import { WalletUiConnectButton } from '@/features/wallet/ui/wallet-ui-connect-button'
 import { formatError } from '@/features/wallet/util/format-error'
 
 const PRESETS = [10, 25, 50, 100]
 
+type Mode = 'practice' | 'real'
+
+const MODES = [
+  { value: 'practice' as const, label: 'Practice', icon: 'school-outline' as const },
+  { value: 'real' as const, label: 'Real money', icon: 'flash-outline' as const },
+]
+
 export function TradeScreen({ address, side }: { address: string; side: 'buy' | 'sell' }) {
   const router = useRouter()
+  const insets = useSafeAreaInsets()
+  const { mutedColor } = useTheme()
   const { toast } = useToast()
   const wallet = useMobileWallet()
   const { cluster, setCluster } = useAppCluster()
@@ -51,8 +61,8 @@ export function TradeScreen({ address, side }: { address: string; side: 'buy' | 
   }, [isReal, validAmount, t, side, address, usdAmount, wallet.account?.address])
   const quote = useQuote(quoteParams)
 
-  function switchMode(real: boolean) {
-    setCluster((real ? MAINNET_CLUSTER_ID : DEVNET_CLUSTER_ID) as SolanaClusterId)
+  function switchMode(mode: Mode) {
+    setCluster((mode === 'real' ? MAINNET_CLUSTER_ID : DEVNET_CLUSTER_ID) as SolanaClusterId)
   }
 
   async function runPractice() {
@@ -107,137 +117,139 @@ export function TradeScreen({ address, side }: { address: string; side: 'buy' | 
   }
 
   return (
-    <ShellUiPage>
-      <Stack.Screen options={{ title: `${verb} ${t?.symbol ?? ''}` }} />
+    <View className="flex-1 bg-background">
+      <ShellUiPage>
+        <Stack.Screen options={{ title: `${verb} ${t?.symbol ?? ''}` }} />
 
-      <View className="flex-row gap-2 rounded-2xl bg-neutral-100 p-1 dark:bg-neutral-900">
-        <ModeTab active={!isReal} label="Practice" onPress={() => switchMode(false)} />
-        <ModeTab active={isReal} label="Real money" onPress={() => switchMode(true)} />
-      </View>
-      <Text className="text-sm text-neutral-500">
-        {isReal
-          ? `Mainnet. Uses ${side === 'buy' ? 'USDC' : (t?.symbol ?? 'tokens')} in your wallet. You approve every trade in your wallet.`
-          : 'Devnet paper trade at the live CoinGecko price. Alioth pays the network fee, so no SOL is needed.'}
-      </Text>
-
-      <View className="gap-3">
-        <Text className="text-sm font-medium text-neutral-500">Amount (USD)</Text>
-        <View className="flex-row items-center gap-1 rounded-2xl bg-neutral-100 px-4 dark:bg-neutral-900">
-          <Text className="text-3xl font-bold text-neutral-400">$</Text>
-          <TextInput
-            accessibilityLabel="Amount in US dollars"
-            className="flex-1 py-3 text-3xl font-bold text-neutral-900 dark:text-neutral-50"
-            inputMode="decimal"
-            keyboardType="decimal-pad"
-            onChangeText={setUsdText}
-            value={usdText}
-          />
-        </View>
-        <View className="flex-row gap-2">
-          {PRESETS.map((p) => (
-            <Pill active={usdAmount === p} key={p} label={`$${p}`} onPress={() => setUsdText(String(p))} />
-          ))}
-        </View>
-        {!validAmount ? <Text className="text-sm text-rose-500">Enter between $1 and $10,000.</Text> : null}
-      </View>
-
-      {!wallet.account ? (
-        <WalletUiConnectButton connect={wallet.connect} size="lg">
-          Connect wallet to trade
-        </WalletUiConnectButton>
-      ) : isReal ? (
-        <RealQuote quote={quote} side={side} />
-      ) : (
-        <Card className="gap-2 p-4">
-          <Row label={`${verb} at CoinGecko price`} value={price(t?.priceUsd)} />
-          <Row
-            label={`You ${side === 'buy' ? 'get' : 'sell'}`}
-            value={t?.priceUsd && validAmount ? `${fmtAmount(usdAmount / t.priceUsd)} ${t.symbol}` : '—'}
-          />
-          <Row label="Alioth fee" value="$0.00" />
-          <Row label="Network fee" value="Paid by Alioth" />
-          <Text className="pt-1 text-xs text-neutral-500">
-            Recorded onchain as a signed memo on devnet. Your practice portfolio is rebuilt from these memos.
+        <View className="gap-2">
+          <Segmented onChange={switchMode} options={MODES} value={isReal ? 'real' : 'practice'} />
+          <Text className="px-2 font-body text-sm leading-5 text-muted">
+            {isReal
+              ? `Solana mainnet. Uses the ${side === 'buy' ? 'USDC' : (t?.symbol ?? 'tokens')} in your wallet, and you approve every trade in your wallet.`
+              : 'A paper trade on devnet at the live CoinGecko price. Alioth pays the network fee, so you need no SOL.'}
           </Text>
-        </Card>
-      )}
+        </View>
 
-      {wallet.account ? (
-        isReal ? (
-          <Button isDisabled={!quote.data || swap.isPending || !validAmount} onPress={() => void runReal()} size="lg">
-            {swap.isPending ? 'Waiting for wallet…' : `${verb} ${usd(usdAmount)} of ${t?.symbol ?? ''}`}
-          </Button>
+        <View className="items-center gap-4 py-4">
+          <View className="flex-row items-center gap-2">
+            {t ? <TokenAvatar size={26} symbol={t.symbol} uri={t.image} /> : null}
+            <Text className="font-body-bold text-sm text-muted">
+              {verb} {t?.symbol ?? ''} with
+            </Text>
+          </View>
+          <View className="flex-row items-center justify-center">
+            <Text className="font-display text-[56px] leading-[64px]" style={{ color: mutedColor }}>
+              $
+            </Text>
+            <TextInput
+              accessibilityLabel="Amount in US dollars"
+              className="min-w-[80px] font-display text-[56px] leading-[64px] text-foreground"
+              inputMode="decimal"
+              keyboardType="decimal-pad"
+              maxLength={8}
+              onChangeText={setUsdText}
+              selectionColor={mutedColor}
+              style={{ fontVariant: ['tabular-nums'] }}
+              value={usdText}
+            />
+          </View>
+          <View className="flex-row gap-2">
+            {PRESETS.map((p) => (
+              <Pill active={usdAmount === p} key={p} label={`$${p}`} onPress={() => setUsdText(String(p))} />
+            ))}
+          </View>
+          {!validAmount ? (
+            <Text className="font-body-semibold text-sm text-danger">Enter an amount from $1 to $10,000.</Text>
+          ) : null}
+        </View>
+
+        {!wallet.account ? null : isReal ? (
+          <RealQuote quote={quote} side={side} />
         ) : (
-          <Button isDisabled={!t || practice.isPending || !validAmount} onPress={() => void runPractice()} size="lg">
-            {practice.isPending ? 'Waiting for wallet…' : `Practice ${verb.toLowerCase()} ${usd(usdAmount)}`}
-          </Button>
-        )
-      ) : null}
+          <Card className="gap-1" tone="surface">
+            <LineItem label={`${verb} at the CoinGecko price`} value={price(t?.priceUsd)} />
+            <LineItem
+              label={side === 'buy' ? 'You get' : 'You sell'}
+              value={t?.priceUsd && validAmount ? `${fmtAmount(usdAmount / t.priceUsd)} ${t.symbol}` : '—'}
+            />
+            <LineItem label="Alioth fee" value="$0.00" />
+            <LineItem label="Network fee" value="Paid by Alioth" />
+            <Divider />
+            <Text className="pt-3 font-body text-xs leading-[18px] text-muted">
+              Recorded on devnet as a memo that your wallet signs. Your practice portfolio is rebuilt from these memos.
+            </Text>
+          </Card>
+        )}
 
-      <CoinGeckoAttribution />
-    </ShellUiPage>
-  )
-}
+        <CoinGeckoAttribution />
+      </ShellUiPage>
 
-function ModeTab({ active, label, onPress }: { active: boolean; label: string; onPress: () => void }) {
-  return (
-    <Button className="flex-1" onPress={onPress} size="sm" variant={active ? 'primary' : 'ghost'}>
-      {label}
-    </Button>
-  )
-}
-
-function Row({ label, value, hint }: { label: string; value: ReactNode; hint?: string }) {
-  return (
-    <View className="flex-row items-start justify-between gap-3 py-1">
-      <View className="flex-1">
-        <Text className="text-neutral-600 dark:text-neutral-300">{label}</Text>
-        {hint ? <Text className="text-xs text-neutral-500">{hint}</Text> : null}
+      <View className="bg-background px-5 pt-3" style={{ paddingBottom: Math.max(insets.bottom, 12) }}>
+        {!wallet.account ? (
+          <WalletUiConnectButton connect={wallet.connect}>Connect wallet to trade</WalletUiConnectButton>
+        ) : isReal ? (
+          <Button
+            disabled={!quote.data || !validAmount}
+            label={swap.isPending ? 'Waiting for your wallet' : `${verb} ${usd(usdAmount)} of ${t?.symbol ?? ''}`}
+            loading={swap.isPending}
+            onPress={() => void runReal()}
+          />
+        ) : (
+          <Button
+            disabled={!t || !validAmount}
+            label={`Practice ${verb.toLowerCase()} ${usd(usdAmount)}`}
+            loading={practice.isPending}
+            onPress={() => void runPractice()}
+          />
+        )}
       </View>
-      {typeof value === 'string' ? (
-        <Text className="font-semibold text-neutral-900 dark:text-neutral-50">{value}</Text>
-      ) : (
-        value
-      )}
     </View>
   )
 }
 
 function RealQuote({ quote, side }: { quote: ReturnType<typeof useQuote>; side: 'buy' | 'sell' }) {
+  const { mutedColor } = useTheme()
   if (quote.isPending && quote.fetchStatus === 'idle') return null
-  if (quote.isPending) return <Text className="text-neutral-500">Finding the best route…</Text>
+  if (quote.isPending) {
+    return (
+      <Card className="flex-row items-center gap-3" tone="surface">
+        <ActivityIndicator color={mutedColor} />
+        <Text className="font-body text-muted">Finding the best route</Text>
+      </Card>
+    )
+  }
   if (quote.isError) return <ErrorState error={quote.error} onRetry={() => void quote.refetch()} />
   const q = quote.data
   const c = q.costs
   return (
-    <Card className="gap-1 p-4">
-      <Row label="You pay" value={`${fmtAmount(q.input.amount)} ${q.input.symbol}`} />
-      <Row label="You get (estimated)" value={`${fmtAmount(q.output.amount)} ${q.output.symbol}`} />
-      <Row
-        label="At least"
-        hint={`${(q.slippageBps / 100).toFixed(1)}% slippage limit`}
+    <Card className="gap-1" tone="surface">
+      <LineItem label="You pay" value={`${fmtAmount(q.input.amount)} ${q.input.symbol}`} />
+      <LineItem label="You get, estimated" value={`${fmtAmount(q.output.amount)} ${q.output.symbol}`} />
+      <LineItem
+        hint={`Your ${(q.slippageBps / 100).toFixed(1)}% slippage limit`}
+        label="You get at least"
         value={`${fmtAmount(q.output.minAmount)} ${q.output.symbol}`}
       />
-      <View className="my-2 h-px bg-neutral-200 dark:bg-neutral-800" />
-      <Row
-        hint="Pool fees, price impact and spread vs the CoinGecko price"
+      <Divider />
+      <LineItem
+        hint="Pool fees, price impact and spread, compared with the CoinGecko price"
         label="Trading cost"
         value={`${usd(c.executionCostUsd)} (${pct(c.executionCostPct, { sign: false })})`}
       />
-      <Row label={`Alioth fee (${(c.aliothFeeBps / 100).toFixed(2)}%)`} value={usd(c.aliothFeeUsd)} />
-      <Row label="Network fee" value={`up to ${usd(c.networkFeeMaxUsd)}`} />
+      <LineItem label={`Alioth fee, ${(c.aliothFeeBps / 100).toFixed(2)}%`} value={usd(c.aliothFeeUsd)} />
+      <LineItem label="Network fee" value={`up to ${usd(c.networkFeeMaxUsd)}`} />
       {c.tokenAccountDepositUsd ? (
-        <Row
+        <LineItem
           hint={c.tokenAccountDepositNote ?? undefined}
-          label="Account deposit (refundable)"
+          label="Account deposit, refundable"
           value={usd(c.tokenAccountDepositUsd)}
         />
       ) : null}
-      <View className="my-2 h-px bg-neutral-200 dark:bg-neutral-800" />
-      <Row label="Total cost, at most" value={usd(c.totalMaxUsd)} />
-      <Text className="pt-1 text-xs text-neutral-500">
-        Route: {q.route.join(' → ') || 'Jupiter'} · {side === 'buy' ? 'Paid in USDC' : 'Paid out in USDC'} · refreshes
-        every 20s
+      <Divider />
+      <LineItem label="Total cost, at most" strong value={usd(c.totalMaxUsd)} />
+      <Text className="pt-2 font-body text-xs leading-[18px] text-muted">
+        Routed by Jupiter through {q.route.join(', ') || 'the best pools'}. {side === 'buy' ? 'Paid' : 'Paid out'} in
+        USDC. The quote refreshes every 20 seconds.
       </Text>
     </Card>
   )

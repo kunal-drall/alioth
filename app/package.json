@@ -35,6 +35,8 @@
   "main": "./index.js",
   "version": "0.1.0",
   "dependencies": {
+    "@expo-google-fonts/bricolage-grotesque": "^0.4.2",
+    "@expo-google-fonts/manrope": "^0.4.3",
     "@expo/metro-runtime": "~58.0.15",
     "@expo/vector-icons": "^15.0.2",
     "@nanostores/react": "^1.1.0",

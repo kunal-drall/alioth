@@ -1,25 +1,26 @@
 import Ionicons from '@expo/vector-icons/Ionicons'
-import { Button } from 'heroui-native/button'
 import { Skeleton } from 'heroui-native/skeleton'
 import { cn } from 'heroui-native/utils'
 import { useState, type ReactNode } from 'react'
 import { Image, Linking, Pressable, Text, View } from 'react-native'
 
+import type { FindingLevel } from '@/features/alioth/api'
 import { COINGECKO_API_URL } from '@/features/alioth/config'
 import { changeTone, pct } from '@/features/alioth/format'
-import type { FindingLevel } from '@/features/alioth/api'
+import { Button, PressableScale, Sparkle } from '@/features/alioth/ui/kit'
+import { PALETTE } from '@/features/shell/data-access/use-theme'
 
 /** Required on every screen that shows CoinGecko data. */
 export function CoinGeckoAttribution({ className }: { className?: string }) {
   return (
     <Pressable
       accessibilityRole="link"
-      className={cn('flex-row items-center justify-center gap-1 py-3', className)}
+      className={cn('flex-row items-center justify-center gap-1.5 py-3', className)}
       onPress={() => void Linking.openURL(COINGECKO_API_URL)}
     >
       <Ionicons color="#8DC63F" name="leaf" size={12} />
-      <Text className="text-xs text-neutral-500">
-        Data provided by <Text className="font-semibold text-neutral-400 underline">CoinGecko API</Text>
+      <Text className="font-body text-xs text-muted">
+        Data provided by <Text className="font-body-bold text-foreground underline">CoinGecko API</Text>
       </Text>
     </Pressable>
   )
@@ -30,20 +31,24 @@ export function ChangeText({ value, className }: { value: number | null | undefi
   return (
     <Text
       className={cn(
-        'font-medium',
-        tone === 'up' ? 'text-emerald-500' : tone === 'down' ? 'text-rose-500' : 'text-neutral-500',
+        'font-body-bold',
+        tone === 'up' ? 'text-success' : tone === 'down' ? 'text-danger' : 'text-muted',
         className,
       )}
+      style={{ fontVariant: ['tabular-nums'] }}
     >
       {pct(value)}
     </Text>
   )
 }
 
+// Fallback avatars rotate through the palette so a list of unknown tokens still reads as distinct.
+const AVATAR_TONES = [PALETTE.lilac, PALETTE.bloom, PALETTE.mint, PALETTE.star]
+
 export function TokenAvatar({
   uri,
   symbol,
-  size = 36,
+  size = 40,
 }: {
   uri: string | null | undefined
   symbol: string
@@ -56,21 +61,29 @@ export function TokenAvatar({
         accessibilityIgnoresInvertColors
         onError={() => setFailed(true)}
         source={{ uri }}
-        style={{ borderRadius: size / 2, height: size, width: size, backgroundColor: '#1f2937' }}
+        style={{ borderRadius: size / 2, height: size, width: size, backgroundColor: PALETTE.twilight }}
       />
     )
   }
+  const tone = AVATAR_TONES[(symbol.charCodeAt(0) || 0) % AVATAR_TONES.length]
   return (
-    <View className="items-center justify-center rounded-full bg-neutral-800" style={{ height: size, width: size }}>
-      <Text className="text-xs font-bold text-neutral-300">{symbol.slice(0, 3).toUpperCase()}</Text>
+    <View
+      className="items-center justify-center rounded-full"
+      style={{ height: size, width: size, backgroundColor: tone }}
+    >
+      <Text className="font-display text-sky" style={{ fontSize: size * 0.32 }}>
+        {symbol.slice(0, 3).toUpperCase()}
+      </Text>
     </View>
   )
 }
 
 export function SectionTitle({ children, right }: { children: ReactNode; right?: ReactNode }) {
   return (
-    <View className="flex-row items-center justify-between">
-      <Text className="text-lg font-bold text-neutral-900 dark:text-neutral-50">{children}</Text>
+    <View className="flex-row items-center justify-between gap-3">
+      <Text accessibilityRole="header" className="flex-1 font-display text-xl text-foreground">
+        {children}
+      </Text>
       {right}
     </View>
   )
@@ -78,10 +91,12 @@ export function SectionTitle({ children, right }: { children: ReactNode; right?:
 
 export function Stat({ label, value, className }: { label: string; value: ReactNode; className?: string }) {
   return (
-    <View className={cn('min-w-[45%] flex-1 gap-1 rounded-2xl bg-neutral-100 p-3 dark:bg-neutral-900', className)}>
-      <Text className="text-xs text-neutral-500">{label}</Text>
+    <View className={cn('min-w-[45%] flex-1 gap-1 rounded-3xl bg-surface p-4', className)}>
+      <Text className="font-body text-xs text-muted">{label}</Text>
       {typeof value === 'string' ? (
-        <Text className="text-base font-semibold text-neutral-900 dark:text-neutral-50">{value}</Text>
+        <Text className="font-body-extrabold text-base text-foreground" style={{ fontVariant: ['tabular-nums'] }}>
+          {value}
+        </Text>
       ) : (
         value
       )}
@@ -89,21 +104,23 @@ export function Stat({ label, value, className }: { label: string; value: ReactN
   )
 }
 
-const LEVEL_STYLE: Record<FindingLevel, { icon: keyof typeof Ionicons.glyphMap; color: string }> = {
-  risk: { icon: 'alert-circle', color: '#F43F5E' },
-  warn: { icon: 'warning', color: '#F59E0B' },
-  info: { icon: 'information-circle', color: '#60A5FA' },
-  ok: { icon: 'checkmark-circle', color: '#10B981' },
+const LEVEL_STYLE: Record<FindingLevel, { icon: keyof typeof Ionicons.glyphMap; bg: string }> = {
+  risk: { icon: 'alert', bg: PALETTE.ember },
+  warn: { icon: 'warning', bg: '#FFB547' },
+  info: { icon: 'information', bg: PALETTE.lilac },
+  ok: { icon: 'checkmark', bg: PALETTE.mint },
 }
 
 export function FindingRow({ level, title, detail }: { level: FindingLevel; title: string; detail: string }) {
   const s = LEVEL_STYLE[level]
   return (
-    <View className="flex-row gap-3 py-2">
-      <Ionicons color={s.color} name={s.icon} size={20} style={{ marginTop: 1 }} />
+    <View className="flex-row gap-3 py-2.5">
+      <View className="mt-0.5 h-7 w-7 items-center justify-center rounded-full" style={{ backgroundColor: s.bg }}>
+        <Ionicons color={PALETTE.sky} name={s.icon} size={16} />
+      </View>
       <View className="flex-1 gap-0.5">
-        <Text className="font-semibold text-neutral-900 dark:text-neutral-50">{title}</Text>
-        <Text className="text-sm leading-5 text-neutral-500">{detail}</Text>
+        <Text className="font-body-bold text-[15px] text-foreground">{title}</Text>
+        <Text className="font-body text-sm leading-5 text-muted">{detail}</Text>
       </View>
     </View>
   )
@@ -113,7 +130,7 @@ export function LoadingRows({ rows = 6 }: { rows?: number }) {
   return (
     <View className="gap-3">
       {Array.from({ length: rows }).map((_, i) => (
-        <Skeleton className="h-14 w-full rounded-2xl" key={i} />
+        <Skeleton className="h-16 w-full rounded-3xl bg-surface" key={i} />
       ))}
     </View>
   )
@@ -122,14 +139,12 @@ export function LoadingRows({ rows = 6 }: { rows?: number }) {
 export function ErrorState({ error, onRetry }: { error: unknown; onRetry?: () => void }) {
   const message = error instanceof Error ? error.message : 'Something went wrong.'
   return (
-    <View className="items-center gap-3 rounded-2xl bg-neutral-100 p-5 dark:bg-neutral-900">
-      <Ionicons color="#F59E0B" name="cloud-offline-outline" size={28} />
-      <Text className="text-center text-neutral-600 dark:text-neutral-300">{message}</Text>
-      {onRetry ? (
-        <Button onPress={onRetry} size="sm" variant="outline">
-          Try again
-        </Button>
-      ) : null}
+    <View className="items-center gap-3 rounded-[28px] bg-surface p-6">
+      <View className="h-12 w-12 items-center justify-center rounded-full bg-surface-secondary">
+        <Ionicons color={PALETTE.lilac} name="cloud-offline-outline" size={24} />
+      </View>
+      <Text className="text-center font-body text-foreground">{message}</Text>
+      {onRetry ? <Button label="Try again" onPress={onRetry} size="sm" variant="soft" /> : null}
     </View>
   )
 }
@@ -138,34 +153,36 @@ export function EmptyState({
   icon,
   title,
   detail,
+  action,
 }: {
   icon: keyof typeof Ionicons.glyphMap
   title: string
   detail?: string
+  action?: ReactNode
 }) {
   return (
-    <View className="items-center gap-2 rounded-2xl bg-neutral-100 p-6 dark:bg-neutral-900">
-      <Ionicons color="#737373" name={icon} size={28} />
-      <Text className="text-center font-semibold text-neutral-800 dark:text-neutral-100">{title}</Text>
-      {detail ? <Text className="text-center text-sm text-neutral-500">{detail}</Text> : null}
+    <View className="items-center gap-2 rounded-[28px] bg-surface px-6 py-8">
+      <View className="mb-1 h-14 w-14 items-center justify-center rounded-full bg-surface-secondary">
+        <Ionicons color={PALETTE.lilac} name={icon} size={26} />
+      </View>
+      <Text className="text-center font-display text-lg text-foreground">{title}</Text>
+      {detail ? <Text className="text-center font-body text-sm leading-5 text-muted">{detail}</Text> : null}
+      {action ? <View className="mt-2">{action}</View> : null}
     </View>
   )
 }
 
 export function Pill({ label, active, onPress }: { label: string; active: boolean; onPress: () => void }) {
   return (
-    <Pressable
+    <PressableScale
       accessibilityRole="button"
       accessibilityState={{ selected: active }}
-      className={cn(
-        'rounded-full border px-3.5 py-2',
-        active ? 'border-blue-500 bg-blue-500/15' : 'border-neutral-200 bg-transparent dark:border-neutral-800',
-      )}
+      className={cn('flex-row items-center gap-1.5 rounded-full px-4 py-2.5', active ? 'bg-star' : 'bg-surface')}
+      haptic
       onPress={onPress}
     >
-      <Text className={cn('text-sm font-medium', active ? 'text-blue-500' : 'text-neutral-600 dark:text-neutral-300')}>
-        {label}
-      </Text>
-    </Pressable>
+      {active ? <Sparkle color={PALETTE.sky} size={11} /> : null}
+      <Text className={cn('font-body-bold text-sm', active ? 'text-sky' : 'text-foreground')}>{label}</Text>
+    </PressableScale>
   )
 }

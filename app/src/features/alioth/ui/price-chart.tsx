@@ -1,16 +1,19 @@
 import { useState } from 'react'
 import { Text, View, type LayoutChangeEvent } from 'react-native'
-import Svg, { Defs, LinearGradient, Path, Stop } from 'react-native-svg'
+import Svg, { Circle, Defs, LinearGradient, Path, Stop } from 'react-native-svg'
+
+import { useTheme } from '@/features/shell/data-access/use-theme'
 
 /** Minimal line chart for [unixSeconds, price] points. Colour follows the period's direction. */
 export function PriceChart({ points, height = 160 }: { points: [number, number][]; height?: number }) {
   const [width, setWidth] = useState(0)
+  const { upColor, downColor } = useTheme()
   const onLayout = (e: LayoutChangeEvent) => setWidth(e.nativeEvent.layout.width)
 
   if (points.length < 2) {
     return (
       <View className="items-center justify-center" style={{ height }}>
-        <Text className="text-sm text-neutral-500">Not enough trading history to chart.</Text>
+        <Text className="font-body text-sm text-muted">Not enough trading history to chart.</Text>
       </View>
     )
   }
@@ -20,8 +23,8 @@ export function PriceChart({ points, height = 160 }: { points: [number, number][
   const max = Math.max(...values)
   const span = max - min || max || 1
   const up = values[values.length - 1]! >= values[0]!
-  const color = up ? '#10B981' : '#F43F5E'
-  const pad = 4
+  const color = up ? upColor : downColor
+  const pad = 8
 
   const x = (i: number) => (i / (points.length - 1)) * width
   const y = (v: number) => pad + (1 - (v - min) / span) * (height - pad * 2)
@@ -34,12 +37,13 @@ export function PriceChart({ points, height = 160 }: { points: [number, number][
         <Svg height={height} width={width}>
           <Defs>
             <LinearGradient id="fill" x1="0" x2="0" y1="0" y2="1">
-              <Stop offset="0" stopColor={color} stopOpacity={0.25} />
+              <Stop offset="0" stopColor={color} stopOpacity={0.35} />
               <Stop offset="1" stopColor={color} stopOpacity={0} />
             </LinearGradient>
           </Defs>
           <Path d={area} fill="url(#fill)" />
-          <Path d={line} fill="none" stroke={color} strokeLinejoin="round" strokeWidth={2} />
+          <Path d={line} fill="none" stroke={color} strokeLinecap="round" strokeLinejoin="round" strokeWidth={3} />
+          <Circle cx={x(points.length - 1)} cy={y(values[values.length - 1]!)} fill={color} r={5} />
         </Svg>
       ) : null}
     </View>

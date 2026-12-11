@@ -22,7 +22,9 @@ Alioth is a beginner-friendly investing app for Solana Seeker and Android. You c
 ```
 app/      Expo (React Native) Android app, from the official Solana Mobile expo-kit-wallet template
 server/   Small Node/Hono proxy: holds the CoinGecko key, builds quotes, prices receipts, sponsors practice trades
-docs/     Build plan and screenshots
+landing/  Static landing page and privacy policy (plain HTML, CSS and JS)
+brand/    App icon, splash, dApp Store feature graphic
+docs/     Build plan, demo script and screenshots
 ```
 
 ## How CoinGecko API is used
@@ -68,6 +70,8 @@ npm run sponsor:new           # writes a devnet fee-payer key into .env and prin
 npm run dev                   # http://localhost:8790/health
 npm test
 ```
+
+**Deploy.** `server/Dockerfile` builds a small production image (`node dist/index.js`) that runs on Railway, Render, Fly or any container host. Set the variables below in the host's environment settings, not in the image. The host must serve HTTPS, because the release APK only talks to an `https` server URL.
 
 `server/.env.example`:
 

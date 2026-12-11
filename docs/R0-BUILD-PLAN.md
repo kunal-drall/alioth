@@ -1,6 +1,6 @@
 # Alioth R0 alpha: build plan and hackathon entry
 
-Status: in progress · Last updated 10 December 2026
+Status: in progress. Last updated 11 December 2026
 
 R0 is the closed alpha from the MVP plan. Its first public outing is the CoinGecko **Long Tail** hackathon, **Seeker Mobile Apps** track. This document scopes the hackathon cut, maps it to the track rules, and lists what is left.
 
@@ -30,18 +30,18 @@ R0 is the closed alpha from the MVP plan. Its first public outing is the CoinGec
 | Start from an official template | Scaffolded with `npx solana-mobile@latest create` using the `expo-kit-wallet` template | ✅ |
 | Native Android app (no PWA or webshell) | Expo / React Native development build | ✅ |
 | Connect and sign through Mobile Wallet Adapter or Seeker Connect | MWA connect; `signTransactions` for devnet practice trades (server co-signs as fee payer); `signAndSendTransactions` for mainnet swaps | 🟡 code done; test on a device or emulator |
-| CoinGecko data at the core, attributed wherever shown | Discover, screeners, pre-trade check, charts, quotes, receipts, portfolio P&L and stocks all run on CoinGecko. Every data screen shows "Data provided by CoinGecko API" | 🟡 server done; app screens in progress |
+| CoinGecko data at the core, attributed wherever shown | Discover, screeners, pre-trade check, charts, quotes, receipts, portfolio P&L and stocks all run on CoinGecko. Every data screen shows "Data provided by CoinGecko API" | 🟡 server and app screens done; live data needs the API key |
 | API key never in the APK | All CoinGecko calls go through `server/`. The key lives only in the server's environment | ✅ |
-| Works on devnet or mainnet | Mainnet data and swaps; devnet practice trades | 🟡 code done; server needs hosting and a funded devnet sponsor |
-| Public GitHub repo, APK in a release, demo video of 3 minutes or less, README sections, 2–4 screenshots | README written with every required section; repo, APK, screenshots and video still to do | 🟡 |
+| Works on devnet or mainnet | Mainnet data and swaps; devnet practice trades | 🟡 code done; `server/Dockerfile` ready; needs a host and a funded devnet sponsor |
+| Public GitHub repo, APK in a release, demo video of 3 minutes or less, README sections, 2–4 screenshots | README written with every required section; demo script in `docs/DEMO-SCRIPT.md`; repo, APK, screenshots and video still to do | 🟡 |
 | Regional eligibility (Superteam Earn terms and CoinGecko's regional rules) | Not published on the pages we could read. Check the hackathon FAQ or ask in the builders Telegram | ⬜ to confirm |
 | Prize payout | First to third place complete KYC with Solana Mobile. Phones ship subject to Seeker availability in the winner's country | note |
 
 **Bonus points the track mentions, and how we take them:**
 - **Seeker Genesis Token:** the "Seeker verified" badge comes with the template. Perk, enforced by the server: wallets holding an SGT get 500 practice trades a day instead of 50. The limit is counted only after the wallet signs, so the address is proven (`GET /v1/perks/:wallet`).
 - **`.skr` domains:** shown in place of wallet addresses (the template has the helper).
-- **SKR:** an SKR price card in Discover. Its mint address still needs confirming.
-- **Ready for the dApp Store:** a signed release APK plus store listing assets (`solana-mobile-publishing` skill).
+- **SKR:** an SKR price card on the You tab.
+- **Ready for the dApp Store:** a signed release APK (EAS `dapp-store` profile), app icon, feature graphic in `brand/`, and a privacy policy page in `landing/`.
 
 **Other tracks.** A team can enter several tracks, but only with different projects. Alioth itself can go only to the Seeker track. We recommend putting the remaining days into one strong entry. If someone has spare time, a clearly separate project could go to Trading, for example a standalone execution-quality report for any wallet. Its repo, demo and use case would have to be its own. Reusing Alioth's app under another name risks being judged the same project.
 

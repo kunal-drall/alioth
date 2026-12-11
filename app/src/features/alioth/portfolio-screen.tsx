@@ -1,8 +1,8 @@
 import { useRouter } from 'expo-router'
-import { Card } from 'heroui-native/card'
 import { useMobileWallet } from '@wallet-ui/react-native-kit'
+import { cn } from 'heroui-native/utils'
 import { useState } from 'react'
-import { Pressable, RefreshControl, ScrollView, Text, View } from 'react-native'
+import { RefreshControl, Text, View } from 'react-native'
 
 import { amount, price, timeAgo, usd } from '@/features/alioth/format'
 import { usePracticePortfolio, useWalletPortfolio } from '@/features/alioth/queries'
@@ -15,9 +15,17 @@ import {
   SectionTitle,
   TokenAvatar,
 } from '@/features/alioth/ui/common'
+import { Button, Card, PageTitle, PressableScale, Segmented, Sparkle } from '@/features/alioth/ui/kit'
+import { PALETTE } from '@/features/shell/data-access/use-theme'
+import { ShellUiPage } from '@/features/shell/ui/shell-ui-page'
 import { WalletUiConnectButton } from '@/features/wallet/ui/wallet-ui-connect-button'
 
 type Tab = 'practice' | 'wallet'
+
+const TABS = [
+  { value: 'practice' as const, label: 'Practice', icon: 'school-outline' as const },
+  { value: 'wallet' as const, label: 'My wallet', icon: 'wallet-outline' as const },
+]
 
 export function PortfolioScreen() {
   const wallet = useMobileWallet()
@@ -28,50 +36,34 @@ export function PortfolioScreen() {
   const active = tab === 'practice' ? practice : real
 
   return (
-    <ScrollView
-      className="flex-1 bg-white dark:bg-black"
-      contentContainerClassName="gap-6 px-4 py-2"
-      contentInsetAdjustmentBehavior="automatic"
-      refreshControl={<RefreshControl onRefresh={() => void active.refetch()} refreshing={active.isRefetching} />}
+    <ShellUiPage
+      refreshControl={
+        <RefreshControl
+          colors={[PALETTE.sky]}
+          onRefresh={() => void active.refetch()}
+          progressBackgroundColor={PALETTE.star}
+          refreshing={active.isRefetching}
+          tintColor={PALETTE.star}
+        />
+      }
     >
-      <View className="flex-row gap-2 rounded-2xl bg-neutral-100 p-1 dark:bg-neutral-900">
-        <Segment active={tab === 'practice'} label="Practice" onPress={() => setTab('practice')} />
-        <Segment active={tab === 'wallet'} label="My wallet" onPress={() => setTab('wallet')} />
-      </View>
+      <PageTitle subtitle="Practice and real, kept apart" title="Portfolio" />
+      <Segmented onChange={setTab} options={TABS} value={tab} />
 
       {!address ? (
-        <View className="gap-4">
-          <EmptyState
-            detail="Connect your wallet to see your practice trades and your real holdings with profit and loss."
-            icon="wallet-outline"
-            title="Connect to see your portfolio"
-          />
-          <WalletUiConnectButton connect={wallet.connect} size="lg">
-            Connect wallet
-          </WalletUiConnectButton>
-        </View>
+        <EmptyState
+          action={<WalletUiConnectButton connect={wallet.connect} size="md" />}
+          detail="Connect your wallet to see your practice trades, and your real holdings with profit and loss."
+          icon="wallet-outline"
+          title="Connect to see your portfolio"
+        />
       ) : tab === 'practice' ? (
         <PracticeView query={practice} />
       ) : (
         <WalletView query={real} />
       )}
       <CoinGeckoAttribution />
-    </ScrollView>
-  )
-}
-
-function Segment({ active, label, onPress }: { active: boolean; label: string; onPress: () => void }) {
-  return (
-    <Pressable
-      accessibilityRole="tab"
-      accessibilityState={{ selected: active }}
-      className={`flex-1 items-center rounded-xl py-2.5 ${active ? 'bg-white dark:bg-neutral-800' : ''}`}
-      onPress={onPress}
-    >
-      <Text className={`font-semibold ${active ? 'text-neutral-900 dark:text-neutral-50' : 'text-neutral-500'}`}>
-        {label}
-      </Text>
-    </Pressable>
+    </ShellUiPage>
   )
 }
 
@@ -87,15 +79,82 @@ function Total({
   pnlLabel: string
 }) {
   return (
-    <View className="gap-1">
-      <Text className="text-sm text-neutral-500">{label}</Text>
-      <Text className="text-4xl font-bold text-neutral-900 dark:text-neutral-50">{usd(value)}</Text>
+    <Card className="gap-1 pb-6" tone="star">
+      <View className="flex-row items-center gap-2">
+        <Sparkle color={PALETTE.sky} size={14} />
+        <Text className="font-body-bold text-sm text-sky">{label}</Text>
+      </View>
       <Text
-        className={`font-medium ${pnl === null ? 'text-neutral-500' : pnl >= 0 ? 'text-emerald-500' : 'text-rose-500'}`}
+        adjustsFontSizeToFit
+        className="font-display text-[48px] leading-[54px] text-sky"
+        numberOfLines={1}
+        style={{ fontVariant: ['tabular-nums'] }}
       >
-        {usd(pnl, { sign: true })} {pnlLabel}
+        {usd(value)}
       </Text>
-    </View>
+      <View
+        className={cn(
+          'mt-1 self-start rounded-full px-3 py-1',
+          pnl === null ? 'bg-sky/10' : pnl >= 0 ? 'bg-mint' : 'bg-ember',
+        )}
+      >
+        <Text className="font-body-extrabold text-sm text-sky" style={{ fontVariant: ['tabular-nums'] }}>
+          {usd(pnl, { sign: true })} {pnlLabel}
+        </Text>
+      </View>
+    </Card>
+  )
+}
+
+function AssetRow({
+  symbol,
+  detail,
+  value,
+  change,
+  onPress,
+}: {
+  symbol: string
+  detail: string
+  value: string
+  change: React.ReactNode
+  onPress?: () => void
+}) {
+  return (
+    <PressableScale
+      accessibilityRole="button"
+      className="flex-row items-center gap-3 rounded-3xl bg-surface px-3.5 py-3"
+      disabled={!onPress}
+      onPress={onPress}
+      pressedScale={0.98}
+    >
+      <TokenAvatar symbol={symbol} uri={null} />
+      <View className="flex-1 gap-0.5">
+        <Text className="font-body-extrabold text-base text-foreground">{symbol}</Text>
+        <Text className="font-body text-xs text-muted" numberOfLines={1}>
+          {detail}
+        </Text>
+      </View>
+      <View className="items-end gap-0.5">
+        <Text className="font-body-extrabold text-base text-foreground" style={{ fontVariant: ['tabular-nums'] }}>
+          {value}
+        </Text>
+        {change}
+      </View>
+    </PressableScale>
+  )
+}
+
+function Signed({ value }: { value: number | null }) {
+  return (
+    <Text
+      className={cn(
+        'font-body-bold text-xs',
+        value === null ? 'text-muted' : value >= 0 ? 'text-success' : 'text-danger',
+      )}
+      style={{ fontVariant: ['tabular-nums'] }}
+    >
+      {usd(value, { sign: true })}
+    </Text>
   )
 }
 
@@ -108,6 +167,7 @@ function PracticeView({ query }: { query: ReturnType<typeof usePracticePortfolio
   if (d.trades.length === 0) {
     return (
       <EmptyState
+        action={<Button label="Find a token" onPress={() => router.navigate('/')} size="md" />}
         detail="Pick any token on Discover and tap Buy. Practice trades use live CoinGecko prices on devnet, and Alioth pays the fee."
         icon="school-outline"
         title="No practice trades yet"
@@ -119,48 +179,42 @@ function PracticeView({ query }: { query: ReturnType<typeof usePracticePortfolio
       <Total
         label="Practice portfolio"
         pnl={d.totals.unrealizedUsd + d.totals.realizedUsd}
-        pnlLabel="total P&L"
+        pnlLabel="total profit and loss"
         value={d.totals.valueUsd}
       />
-      <View className="gap-1">
+      <View className="gap-3">
         <SectionTitle>Positions</SectionTitle>
-        {open.length === 0 ? <Text className="text-neutral-500">All positions closed.</Text> : null}
-        {open.map((p) => (
-          <Pressable
-            className="flex-row items-center gap-3 py-2.5"
-            key={p.mint}
-            onPress={() => router.push({ pathname: '/token/[address]', params: { address: p.mint } })}
-          >
-            <TokenAvatar symbol={p.symbol} uri={null} />
-            <View className="flex-1">
-              <Text className="font-semibold text-neutral-900 dark:text-neutral-50">{p.symbol}</Text>
-              <Text className="text-xs text-neutral-500">
-                {amount(p.quantity)} · avg {price(p.avgCostUsd)}
-              </Text>
-            </View>
-            <View className="items-end">
-              <Text className="font-semibold text-neutral-900 dark:text-neutral-50">{usd(p.valueUsd)}</Text>
-              <Text
-                className={`text-xs font-medium ${(p.unrealizedUsd ?? 0) >= 0 ? 'text-emerald-500' : 'text-rose-500'}`}
-              >
-                {usd(p.unrealizedUsd, { sign: true })}
-              </Text>
-            </View>
-          </Pressable>
-        ))}
+        {open.length === 0 ? <Text className="font-body text-muted">All positions are closed.</Text> : null}
+        <View className="gap-2">
+          {open.map((p) => (
+            <AssetRow
+              change={<Signed value={p.unrealizedUsd} />}
+              detail={`${amount(p.quantity)} at ${price(p.avgCostUsd)} average`}
+              key={p.mint}
+              onPress={() => router.push({ pathname: '/token/[address]', params: { address: p.mint } })}
+              symbol={p.symbol}
+              value={usd(p.valueUsd)}
+            />
+          ))}
+        </View>
       </View>
-      <View className="gap-1">
+      <View className="gap-3">
         <SectionTitle>Recent practice trades</SectionTitle>
-        {d.trades.slice(0, 10).map((t) => (
-          <View className="flex-row justify-between py-1.5" key={t.signature}>
-            <Text className="text-neutral-700 dark:text-neutral-200">
-              {t.side === 'buy' ? 'Bought' : 'Sold'} {amount(t.quantity)} {t.symbol}
-            </Text>
-            <Text className="text-neutral-500">
-              {price(t.priceUsd)} · {timeAgo(t.blockTime)}
-            </Text>
-          </View>
-        ))}
+        <Card className="gap-0 py-2" tone="surface">
+          {d.trades.slice(0, 10).map((t) => (
+            <View className="flex-row items-center justify-between gap-3 py-2.5" key={t.signature}>
+              <View className="flex-1 gap-0.5">
+                <Text className="font-body-bold text-sm text-foreground">
+                  {t.side === 'buy' ? 'Bought' : 'Sold'} {amount(t.quantity)} {t.symbol}
+                </Text>
+                <Text className="font-body text-xs text-muted">{timeAgo(t.blockTime)}</Text>
+              </View>
+              <Text className="font-body-semibold text-sm text-foreground" style={{ fontVariant: ['tabular-nums'] }}>
+                {price(t.priceUsd)}
+              </Text>
+            </View>
+          ))}
+        </Card>
       </View>
     </View>
   )
@@ -174,59 +228,55 @@ function WalletView({ query }: { query: ReturnType<typeof useWalletPortfolio> })
   const visible = d.holdings.filter((h) => (h.valueUsd ?? 0) >= 0.01)
   return (
     <View className="gap-6">
-      <Total
-        label="Wallet value (Solana mainnet)"
-        pnl={d.unrealizedPnlUsd}
-        pnlLabel="unrealized P&L"
-        value={d.totalValueUsd}
-      />
+      <Total label="Wallet value on Solana" pnl={d.unrealizedPnlUsd} pnlLabel="unrealized" value={d.totalValueUsd} />
 
       {d.movers.length > 0 ? (
-        <Card className="gap-2 p-4">
-          <Card.Title className="font-bold">What moved your portfolio today</Card.Title>
-          {d.movers.map((m) => (
-            <View className="flex-row justify-between" key={m.address}>
-              <Text className="text-neutral-700 dark:text-neutral-200">{m.symbol}</Text>
-              <Text className={m.changeUsd >= 0 ? 'text-emerald-500' : 'text-rose-500'}>
-                {usd(m.changeUsd, { sign: true })} ({m.changePct >= 0 ? '+' : ''}
-                {m.changePct.toFixed(1)}%)
-              </Text>
-            </View>
-          ))}
-        </Card>
+        <View className="gap-3">
+          <SectionTitle>What moved it today</SectionTitle>
+          <Card className="gap-0 py-2" tone="surface">
+            {d.movers.map((m) => (
+              <View className="flex-row items-center justify-between py-2.5" key={m.address}>
+                <Text className="font-body-bold text-foreground">{m.symbol}</Text>
+                <Text
+                  className={cn('font-body-bold', m.changeUsd >= 0 ? 'text-success' : 'text-danger')}
+                  style={{ fontVariant: ['tabular-nums'] }}
+                >
+                  {usd(m.changeUsd, { sign: true })} ({m.changePct >= 0 ? '+' : ''}
+                  {m.changePct.toFixed(1)}%)
+                </Text>
+              </View>
+            ))}
+          </Card>
+        </View>
       ) : null}
 
-      <View className="gap-1">
+      <View className="gap-3">
         <SectionTitle>Holdings</SectionTitle>
-        {visible.length === 0 ? <Text className="text-neutral-500">No priced tokens in this wallet yet.</Text> : null}
-        {visible.map((h) => (
-          <Pressable
-            className="flex-row items-center gap-3 py-2.5"
-            disabled={h.native}
-            key={h.address}
-            onPress={() => router.push({ pathname: '/token/[address]', params: { address: h.address } })}
-          >
-            <TokenAvatar symbol={h.symbol} uri={null} />
-            <View className="flex-1">
-              <Text className="font-semibold text-neutral-900 dark:text-neutral-50">{h.symbol}</Text>
-              <Text className="text-xs text-neutral-500">
-                {amount(h.amount)} · {price(h.priceUsd)}
-              </Text>
-            </View>
-            <View className="items-end">
-              <Text className="font-semibold text-neutral-900 dark:text-neutral-50">{usd(h.valueUsd)}</Text>
-              {h.unrealizedPnlUsd !== null ? (
-                <Text
-                  className={`text-xs font-medium ${h.unrealizedPnlUsd >= 0 ? 'text-emerald-500' : 'text-rose-500'}`}
-                >
-                  {usd(h.unrealizedPnlUsd, { sign: true })}
-                </Text>
-              ) : (
-                <ChangeText className="text-xs" value={h.change24hPct} />
-              )}
-            </View>
-          </Pressable>
-        ))}
+        {visible.length === 0 ? (
+          <Text className="font-body text-muted">No priced tokens in this wallet yet.</Text>
+        ) : null}
+        <View className="gap-2">
+          {visible.map((h) => (
+            <AssetRow
+              change={
+                h.unrealizedPnlUsd !== null ? (
+                  <Signed value={h.unrealizedPnlUsd} />
+                ) : (
+                  <ChangeText className="text-xs" value={h.change24hPct} />
+                )
+              }
+              detail={`${amount(h.amount)} at ${price(h.priceUsd)}`}
+              key={h.address}
+              onPress={
+                h.native
+                  ? undefined
+                  : () => router.push({ pathname: '/token/[address]', params: { address: h.address } })
+              }
+              symbol={h.symbol}
+              value={usd(h.valueUsd)}
+            />
+          ))}
+        </View>
       </View>
     </View>
   )

@@ -1,8 +1,7 @@
 import { Stack, useRouter } from 'expo-router'
-import { Card } from 'heroui-native/card'
-import { Pressable, Text, View } from 'react-native'
+import { Text, View } from 'react-native'
 
-import { pct, price, usd } from '@/features/alioth/format'
+import { changeTone, pct, price, usd } from '@/features/alioth/format'
 import { useStock, useStocks } from '@/features/alioth/queries'
 import {
   ChangeText,
@@ -11,8 +10,10 @@ import {
   ErrorState,
   LoadingRows,
   SectionTitle,
+  Stat,
   TokenAvatar,
 } from '@/features/alioth/ui/common'
+import { Card, DeltaBadge, PageTitle, PressableScale } from '@/features/alioth/ui/kit'
 import { ShellUiPage } from '@/features/shell/ui/shell-ui-page'
 
 export function StocksScreen() {
@@ -20,39 +21,50 @@ export function StocksScreen() {
   const stocks = useStocks()
   return (
     <ShellUiPage>
-      <Text className="text-sm text-neutral-500">
-        Tokenized versions of US stocks. Prices are the average across tokenized versions, not the stock exchange price,
-        and can drift when markets are closed.
-      </Text>
+      <PageTitle subtitle="US stocks, tokenized on chain" title="Stocks" />
+      <Card className="gap-1.5" tone="lilac">
+        <Text className="font-body-extrabold text-sm text-sky">How these prices work</Text>
+        <Text className="font-body text-sm leading-5 text-sky/85">
+          Each price is the average across tokenized versions, not the stock exchange price. It can drift while markets
+          are closed.
+        </Text>
+      </Card>
       {stocks.isPending ? (
         <LoadingRows />
       ) : stocks.isError ? (
         <ErrorState error={stocks.error} onRetry={() => void stocks.refetch()} />
       ) : (
-        <View>
+        <View className="gap-2">
           {stocks.data.stocks.map((s) => (
-            <Pressable
-              className="flex-row items-center gap-3 rounded-2xl px-1 py-2.5 active:bg-neutral-100 dark:active:bg-neutral-900"
+            <PressableScale
+              accessibilityRole="button"
+              className="flex-row items-center gap-3 rounded-3xl bg-surface px-3.5 py-3"
               key={s.id}
               onPress={() => router.push({ pathname: '/stock/[id]', params: { id: s.id } })}
+              pressedScale={0.98}
             >
               <TokenAvatar symbol={s.symbol} uri={s.image} />
-              <View className="flex-1">
-                <Text className="font-semibold text-neutral-900 dark:text-neutral-50">{s.symbol}</Text>
-                <Text className="text-xs text-neutral-500" numberOfLines={1}>
+              <View className="flex-1 gap-0.5">
+                <Text className="font-body-extrabold text-base text-foreground">{s.symbol}</Text>
+                <Text className="font-body text-xs text-muted" numberOfLines={1}>
                   {s.name}
                 </Text>
               </View>
-              <View className="items-end">
-                <Text className="font-semibold text-neutral-900 dark:text-neutral-50">{price(s.priceUsd)}</Text>
+              <View className="items-end gap-0.5">
+                <Text
+                  className="font-body-extrabold text-base text-foreground"
+                  style={{ fontVariant: ['tabular-nums'] }}
+                >
+                  {price(s.priceUsd)}
+                </Text>
                 <ChangeText className="text-xs" value={s.change24hPct} />
               </View>
-            </Pressable>
+            </PressableScale>
           ))}
         </View>
       )}
-      <Text className="text-center text-xs text-neutral-500">
-        Availability of tokenized stocks depends on where you live.
+      <Text className="text-center font-body text-xs text-muted">
+        Whether you can hold tokenized stocks depends on where you live.
       </Text>
       <CoinGeckoAttribution />
     </ShellUiPage>
@@ -81,54 +93,75 @@ export function StockScreen({ id }: { id: string }) {
     <ShellUiPage>
       <Stack.Screen options={{ title: s.symbol }} />
       <View className="flex-row items-center gap-3">
-        <TokenAvatar size={44} symbol={s.symbol} uri={s.image} />
-        <View className="flex-1">
-          <Text className="text-xl font-bold text-neutral-900 dark:text-neutral-50">{s.name}</Text>
-          <Text className="text-xs text-neutral-500">Tokenized stock</Text>
+        <TokenAvatar size={52} symbol={s.symbol} uri={s.image} />
+        <View className="flex-1 gap-0.5">
+          <Text className="font-display text-2xl text-foreground" numberOfLines={1}>
+            {s.name}
+          </Text>
+          <Text className="font-body text-xs text-muted">Tokenized stock</Text>
         </View>
       </View>
-      <View className="gap-1">
-        <Text className="text-4xl font-bold text-neutral-900 dark:text-neutral-50">
+      <View className="gap-2">
+        <Text
+          adjustsFontSizeToFit
+          className="font-display text-[46px] leading-[50px] text-foreground"
+          numberOfLines={1}
+          style={{ fontVariant: ['tabular-nums'] }}
+        >
           {price(s.tokenizedAvgPriceUsd)}
         </Text>
-        <View className="flex-row items-center gap-2">
-          <ChangeText value={s.change24hPct} />
-          <Text className="text-sm text-neutral-500">24h · average across tokenized versions</Text>
-        </View>
+        <DeltaBadge text={`${pct(s.change24hPct)} today`} tone={changeTone(s.change24hPct)} />
+        <Text className="font-body text-xs text-muted">Average across tokenized versions</Text>
       </View>
 
-      <View className="gap-2">
+      <View className="gap-3">
         <SectionTitle>Versions on Solana</SectionTitle>
-        <Text className="text-sm text-neutral-500">
-          Different issuers wrap the same stock. Compare price against the average and liquidity before you pick one.
+        <Text className="font-body text-sm leading-5 text-muted">
+          Different issuers wrap the same stock. Compare each one&apos;s price with the average, and its liquidity,
+          before you pick one.
         </Text>
         {s.tokens.length === 0 ? (
           <EmptyState
             detail={
-              s.otherChains ? `Available on ${s.otherChains} other chain${s.otherChains > 1 ? 's' : ''}.` : undefined
+              s.otherChains
+                ? `It's available on ${s.otherChains} other chain${s.otherChains > 1 ? 's' : ''}.`
+                : undefined
             }
             icon="git-network-outline"
             title="No Solana version yet"
           />
         ) : (
           s.tokens.map((t) => (
-            <Pressable
+            <PressableScale
+              accessibilityRole="button"
+              className="gap-3 rounded-[28px] bg-surface p-4"
               key={t.mint}
               onPress={() => router.push({ pathname: '/token/[address]', params: { address: t.mint } })}
+              pressedScale={0.98}
             >
-              <Card className="gap-1 p-4">
-                <View className="flex-row items-center justify-between">
-                  <Text className="font-semibold text-neutral-900 dark:text-neutral-50">{t.symbol}</Text>
-                  <Text className="font-semibold text-neutral-900 dark:text-neutral-50">{price(t.priceUsd)}</Text>
-                </View>
-                <View className="flex-row justify-between">
-                  <Text className="text-xs text-neutral-500">{t.issuer ?? t.name}</Text>
-                  <Text className="text-xs text-neutral-500">
-                    {pct(t.spreadVsAvgPct)} vs avg · liquidity {usd(t.liquidityUsd, { compact: true })}
+              <View className="flex-row items-center justify-between gap-3">
+                <View className="flex-1 gap-0.5">
+                  <Text className="font-body-extrabold text-base text-foreground">{t.symbol}</Text>
+                  <Text className="font-body text-xs text-muted" numberOfLines={1}>
+                    {t.issuer ?? t.name}
                   </Text>
                 </View>
-              </Card>
-            </Pressable>
+                <Text
+                  className="font-body-extrabold text-base text-foreground"
+                  style={{ fontVariant: ['tabular-nums'] }}
+                >
+                  {price(t.priceUsd)}
+                </Text>
+              </View>
+              <View className="flex-row gap-2">
+                <Stat className="bg-surface-secondary" label="Compared with average" value={pct(t.spreadVsAvgPct)} />
+                <Stat
+                  className="bg-surface-secondary"
+                  label="Liquidity"
+                  value={usd(t.liquidityUsd, { compact: true })}
+                />
+              </View>
+            </PressableScale>
           ))
         )}
       </View>
