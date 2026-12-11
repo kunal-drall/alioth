@@ -130,9 +130,9 @@ Alioth app (Expo dev build, Android / Seeker)
 
 ## 6. Needs from the team
 
-- [ ] **CoinGecko key:** put it in `server/.env` as `COINGECKO_API_KEY=...`. Don't paste it into chat or commit it.
-- [ ] **Devnet SOL:** fund the practice sponsor at https://faucet.solana.com. The address is printed by `npm run sponsor:new`, and `GET /health` shows it.
-- [ ] **Android build path**, one of:
+- [x] **CoinGecko key:** put it in `server/.env` as `COINGECKO_API_KEY=...`. Don't paste it into chat or commit it.
+- [x] **Devnet SOL:** fund the practice sponsor at https://faucet.solana.com. The address is printed by `npm run sponsor:new`, and `GET /health` shows it.
+- [x] **Android build path**, one of:
   - local: install JDK 17 and Android Studio (SDK and emulator), then run `npm run android`;
   - cloud: an Expo account for EAS Build.
 - [ ] **Server hosting:** pick a host (Railway, Render, Fly or Vercel) so the APK has a public backend URL.
