@@ -62,6 +62,12 @@
     "web": {
       "favicon": "./assets/images/favicon.png",
       "output": "static"
+    },
+    "owner": "kunaldrall",
+    "extra": {
+      "eas": {
+        "projectId": "8bb4b511-4b03-4404-9eb3-72a2ccf0ab45"
+      }
     }
   }
 }
