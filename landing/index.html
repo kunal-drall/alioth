@@ -7,19 +7,20 @@
   <meta name="description" content="Alioth is a beginner-friendly crypto investing app for Solana Seeker and Android. Check any token in plain language, practice with live prices, and see every cost before you trade for real.">
   <meta name="theme-color" content="#0A0A23">
 
-  <!-- Social preview. Most social sites need absolute URLs here:
-       once the site has a domain, change "assets/og-image-1200x630.png" to "https://YOUR-DOMAIN/assets/og-image-1200x630.png". -->
+  <!-- Social preview. Social sites need absolute URLs: update these if the site moves to another domain. -->
+  <link rel="canonical" href="https://alioth-sigma.vercel.app/">
   <meta property="og:type" content="website">
+  <meta property="og:url" content="https://alioth-sigma.vercel.app/">
   <meta property="og:title" content="Alioth: The Internet Invest App">
   <meta property="og:description" content="Check it. Practice it. Then maybe buy it. A beginner-friendly crypto investing app for Solana Seeker and Android.">
-  <meta property="og:image" content="assets/og-image-1200x630.png">
+  <meta property="og:image" content="https://alioth-sigma.vercel.app/assets/og-image-1200x630.png">
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
   <meta property="og:image:alt" content="The Big Dipper with its brightest star, Alioth, glowing, next to the words: Check it. Practice it. Then maybe buy it.">
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:title" content="Alioth: The Internet Invest App">
   <meta name="twitter:description" content="Check it. Practice it. Then maybe buy it.">
-  <meta name="twitter:image" content="assets/og-image-1200x630.png">
+  <meta name="twitter:image" content="https://alioth-sigma.vercel.app/assets/og-image-1200x630.png">
 
   <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
   <link rel="icon" href="assets/favicon.png" type="image/png" sizes="48x48">
@@ -58,6 +59,7 @@
         <ul>
           <li><a href="#how">How it works</a></li>
           <li><a href="#practice">Practice</a></li>
+          <li><a href="#autopilot">Autopilot</a></li>
           <li><a href="#next">Coming next</a></li>
         </ul>
       </nav>
@@ -80,7 +82,7 @@
           <span class="ln">Practice it.</span>
           <span class="ln ln--dim">Then maybe buy&nbsp;it.</span>
         </h1>
-        <p class="hero-sub">Alioth is a beginner-friendly crypto investing app for Solana Seeker and Android. It checks any token in plain language, lets you practice with live prices, and shows every cost before you trade for real.</p>
+        <p class="hero-sub">Alioth is a beginner-friendly crypto investing app for Solana Seeker and Android. It checks any Solana or Base token in plain language, lets you practice with live prices, and shows every cost before you trade for real.</p>
         <div class="hero-ctas">
           <a class="btn-pair" href="https://github.com/kunal-drall/alioth/releases/latest">
             <span class="btn btn-primary">Download the APK</span>
@@ -164,7 +166,7 @@
         <div class="float float--c" aria-hidden="true">
           <div class="float-card glass">
             <p class="fc-top">Seeker perks on</p>
-            <p class="fc-sub">500 practice trades a day with a Seeker Genesis Token.</p>
+            <p class="fc-sub">2,000 practice trades a day with a Seeker Genesis Token.</p>
             <div class="bar"><i></i></div>
           </div>
         </div>
@@ -184,7 +186,7 @@
           <li class="step glass">
             <span class="step-n">1</span>
             <h3>Check it</h3>
-            <p>Open any Solana token, or scan its QR code. Alioth checks it and explains what it found in plain words.</p>
+            <p>Open any Solana or Base token, or scan its QR code. Alioth checks it and explains what it found in plain words.</p>
           </li>
           <li class="step glass">
             <span class="step-n">2</span>
@@ -202,6 +204,7 @@
           <div class="check-copy">
             <h3>Know what you’re buying <span class="dim">before you buy it.</span></h3>
             <p>Alioth runs a check with CoinGecko onchain data. It looks at liquidity, how old the trading pools are, whether the creator can mint more or freeze your tokens, honeypot flags, how much the top wallets and the creator hold, launchpad status, recent buying and selling, and GT Score.</p>
+            <p>For newer Base tokens it also says what it can’t check: whether the contract’s owner can mint more, pause trading or block wallets.</p>
             <p>You get one of three verdicts, and every finding is explained.</p>
             <div class="seg glass" role="group" aria-label="Sample verdicts">
               <button type="button" data-verdict-btn="ok" aria-pressed="false" aria-controls="sample-check"><span class="dot dot--ok"></span>Looks standard</button>
@@ -290,7 +293,8 @@
             <p>Paper trades at the live CoinGecko price, on Solana devnet. You sign each trade with your wallet and Alioth pays the network fee, so you don’t need any SOL. Each trade is saved onchain as a memo you signed, and your practice portfolio is rebuilt from those memos.</p>
             <ul class="ticks">
               <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>No real money moves</li>
-              <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>50 practice trades a day, or 500 with a Seeker Genesis Token</li>
+              <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>Solana and Base tokens</li>
+              <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>200 practice trades a day, or 2,000 with a Seeker Genesis Token</li>
             </ul>
           </div>
 
@@ -354,6 +358,42 @@
       </div>
     </section>
 
+    <section class="sec" id="autopilot" aria-labelledby="autopilot-title">
+      <div class="wrap auto-grid">
+        <div class="auto-copy">
+          <h2 id="autopilot-title">Autopilot.<br> <span class="dim">Strategies that explain every trade.</span></h2>
+          <p>Three strategies trade their own $10,000 of practice money by fixed rules, once a day. Each trade is saved on Solana devnet with its reason, worked out from CoinGecko data.</p>
+          <ul class="strategies">
+            <li><strong>Trend picker</strong><span>Buys tokens trending on Solana, but only ones that pass Alioth’s check.</span></li>
+            <li><strong>Base trend picker</strong><span>The same rules, for tokens trending on Base.</span></li>
+            <li><strong>Steady mix</strong><span>40% staked SOL, 30% USDC lent on Jupiter Lend and 30% the S&amp;P 500 xStock. It rebalances when a part drifts.</span></li>
+          </ul>
+          <p>Put practice money into a strategy and take it out whenever you like, or try to beat them in the weekly league.</p>
+        </div>
+
+        <figure class="auto-demo">
+          <article class="log-card glass" aria-label="The Trend picker’s first trades">
+            <header class="cc-head">
+              <span class="cc-av" aria-hidden="true">TP</span>
+              <span class="cc-name"><strong>Trend picker</strong><span>Started with $10,000 of practice money</span></span>
+            </header>
+            <ol class="log">
+              <li>
+                <span class="cc-av" aria-hidden="true">PU</span>
+                <div><strong>Bought $1,800 of Punch</strong><p>#1 on CoinGecko’s 24-hour trending list for Solana. Alioth’s check: looks standard, with $425K of liquidity.</p></div>
+              </li>
+              <li>
+                <span class="cc-av" aria-hidden="true">CL</span>
+                <div><strong>Bought $1,800 of CLAUDIA</strong><p>#10 on CoinGecko’s 24-hour trending list for Solana. Alioth’s check: looks standard, with $473K of liquidity.</p></div>
+              </li>
+            </ol>
+            <p class="log-foot">$6,400 stayed in cash. It buys at most five tokens, and only ones that pass the check.</p>
+          </article>
+          <figcaption class="caption">Its real first trades, on 11 December 2026. What it holds changes daily. These aren’t recommendations.</figcaption>
+        </figure>
+      </div>
+    </section>
+
     <section class="sec" id="more" aria-labelledby="more-title">
       <div class="wrap">
         <div class="sec-head">
@@ -362,7 +402,7 @@
         <div class="bento">
           <article class="tile tile--a glass">
             <h3>Discover</h3>
-            <p>Trending tokens on Solana, plus four screeners that do the first round of filtering for you.</p>
+            <p>Trending tokens on Solana and Base, plus four screeners that do the first round of filtering for you.</p>
             <ul class="chips" aria-label="Screeners">
               <li>Safer movers</li><li>New but liquid</li><li>Widely held</li><li>Big dips</li>
             </ul>
@@ -382,13 +422,25 @@
             <div class="seeker">
               <div>
                 <h3>Seeker perks</h3>
-                <p>Hold a Seeker Genesis Token and you get 10x the daily practice trades: 500 instead of 50. The server checks this on mainnet after your wallet signs. The app also shows your .skr name in place of your wallet address, and a live price card for SKR.</p>
+                <p>Hold a Seeker Genesis Token and you get 10x the daily practice trades: 2,000 instead of 200. The server checks this on mainnet after your wallet signs. The app also shows your .skr name in place of your wallet address, and a live price card for SKR.</p>
               </div>
               <div aria-hidden="true">
                 <p class="ten-x">10x</p>
                 <span class="skr">yourname.skr</span>
               </div>
             </div>
+          </article>
+          <article class="tile tile--e glass">
+            <h3>Earn</h3>
+            <p>Put idle SOL or USDC to work: stake SOL as JitoSOL, or lend USDC on Jupiter Lend. You see the rate and the risks before you swap, and you can swap back at any time.</p>
+          </article>
+          <article class="tile tile--e glass">
+            <h3>Weekly league</h3>
+            <p>Make two practice trades to join. Players are ranked by their return on practice money, next to the Autopilot strategies.</p>
+          </article>
+          <article class="tile tile--e glass">
+            <h3>Trust and privacy</h3>
+            <p>What Alioth can and can’t do with your money and data, every fee, and the certificate that lets you check your download is ours.</p>
           </article>
         </div>
       </div>
@@ -403,18 +455,18 @@
         <ul class="next-list">
           <li>
             <svg class="unlit" aria-hidden="true"><use href="#spark"/></svg>
-            <h3>Tokens from other chains</h3>
-            <p>Trade tokens that live on other blockchains, with the trade going through Solana.</p>
+            <h3>Real trades on Base</h3>
+            <p>Buy Base tokens with USDC from your Solana wallet, and sell them back, with every cost shown first. Base is practice-only today.</p>
           </li>
           <li>
             <svg class="unlit" aria-hidden="true"><use href="#spark"/></svg>
-            <h3>Perps</h3>
-            <p>Perpetual futures: a higher-risk way to trade on price moves.</p>
+            <h3>Perps, with guardrails</h3>
+            <p>Perpetual futures on Hyperliquid with a leverage cap and a stop-loss on by default. Practice them first on Hyperliquid’s testnet.</p>
           </li>
           <li>
             <svg class="unlit" aria-hidden="true"><use href="#spark"/></svg>
-            <h3>Yield on idle balance</h3>
-            <p>A way to earn on money that sits in your account between trades.</p>
+            <h3>Sign in with email</h3>
+            <p>No wallet app yet? Sign in with email or Google and get a wallet whose keys you can export.</p>
           </li>
         </ul>
       </div>
@@ -445,9 +497,10 @@
       <ul class="foot-links">
         <li><a href="https://www.coingecko.com/en/api">Market data by CoinGecko</a></li>
         <li>Built on Solana</li>
+        <li><a href="https://github.com/kunal-drall/alioth">Source code</a></li>
         <li><a href="privacy.html">Privacy</a></li>
       </ul>
-      <p class="foot-risk">Crypto prices are volatile and you can lose money. Alioth’s token check states facts from CoinGecko data and is not financial advice. Practice mode runs on Solana devnet and uses no real money.</p>
+      <p class="foot-risk">Crypto prices are volatile and you can lose money. Alioth’s token check states facts from CoinGecko data and is not financial advice. Practice mode runs on Solana devnet and uses no real money. Autopilot strategies follow fixed rules with practice money, and past results don’t predict future ones.</p>
     </div>
     <p class="foot-word" aria-hidden="true">Alioth</p>
   </footer>

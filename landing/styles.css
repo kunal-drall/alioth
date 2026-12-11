@@ -1979,3 +1979,119 @@ h3 {
     transform: translateY(-8px);
   }
 }
+
+/* Autopilot: three strategies, and a real trade log. */
+.auto-grid {
+  display: grid;
+  grid-template-columns: 1fr 1.05fr;
+  gap: clamp(40px, 6vw, 96px);
+  align-items: center;
+}
+
+.auto-copy {
+  display: grid;
+  gap: 22px;
+}
+
+.auto-copy h2 {
+  font-size: clamp(38px, 4.4vw, 60px);
+}
+
+.auto-copy > p {
+  color: var(--muted);
+}
+
+.strategies {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border-top: 1px solid var(--hair);
+}
+
+.strategies li {
+  display: grid;
+  gap: 2px;
+  padding: 14px 0;
+  border-bottom: 1px solid var(--hair);
+}
+
+.strategies strong {
+  font-weight: 500;
+}
+
+.strategies span {
+  color: var(--muted);
+  font-size: 16px;
+}
+
+.auto-demo {
+  position: relative;
+  margin: 0;
+}
+
+.auto-demo::before {
+  content: '';
+  position: absolute;
+  inset: -12% -8%;
+  z-index: -1;
+  background: radial-gradient(50% 50% at 40% 45%, rgba(139, 92, 255, 0.32), transparent 70%);
+  filter: blur(10px);
+}
+
+.log-card {
+  padding: 26px;
+}
+
+.log {
+  display: grid;
+  margin: 22px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.log li {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 14px;
+  align-items: start;
+  padding: 18px 0;
+  border-top: 1px solid var(--hair);
+}
+
+.log .cc-av {
+  width: 36px;
+  height: 36px;
+  font-size: 12px;
+}
+
+.log strong {
+  font-weight: 500;
+}
+
+.log p {
+  margin-top: 4px;
+  color: var(--muted);
+  font-size: 15px;
+}
+
+.log-foot {
+  padding-top: 16px;
+  border-top: 1px solid var(--hair);
+  color: var(--muted);
+  font-size: 14px;
+}
+
+.tile--e {
+  grid-column: span 2;
+}
+
+@media (max-width: 900px) {
+  .auto-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .tile--e {
+    grid-column: span 6;
+  }
+}

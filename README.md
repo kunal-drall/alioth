@@ -2,11 +2,13 @@
 
 Alioth is a beginner-friendly investing app for Solana Seeker and Android. You can find a token, see plain-language facts about it before you buy, and practice with live prices before you trade for real. Every cost is shown on its own line.
 
+Website: [alioth-sigma.vercel.app](https://alioth-sigma.vercel.app). Download: [latest release](https://github.com/kunal-drall/alioth/releases/latest).
+
 - **Discover.** Trending tokens on Solana and on Base, plus four screeners: Safer movers, New but liquid, Widely held, and Big dips.
 - **Before you buy.** A pre-trade check built from CoinGecko onchain data. It covers liquidity, pool age, mint and freeze authority, honeypot flag, holder concentration, developer holdings, launchpad status, recent buy/sell flow, and GT Score. It gives a verdict of *Looks standard*, *Be careful*, or *High risk*, with every finding explained.
 - **Scan to check.** Point the camera at any QR code that contains a token, such as an address, a Solana Pay link, or an explorer link. Alioth opens the check for that token.
 - **Practice mode on devnet.** Paper trades at the live CoinGecko price, up to 200 a day. You sign each one with your wallet over Mobile Wallet Adapter, and Alioth pays the network fee. The trade is recorded onchain as a signed memo, and your practice portfolio is rebuilt from those memos.
-- **Base, in practice.** Paste or open any Base token (a `0x` address) to get the same check, chart and *why it moved* from CoinGecko's Base data, and practice-trade it. Real trades on Base are on the [roadmap](docs/ROADMAP.md). On Base the check also says what CoinGecko can't see: whether the contract's owner can mint, pause or block wallets.
+- **Base, in practice.** Paste or open any Base token (a `0x` address) to get the same check, chart and *why it moved* from CoinGecko's Base data, and practice-trade it. Real trades on Base are on the [roadmap](docs/ROADMAP.md). For newer Base tokens, the check also says what CoinGecko can't see: whether the contract's owner can mint, pause or block wallets.
 - **Autopilot.** Three rule-based strategies trade their own practice money: a *Trend picker* that buys tokens trending on Solana only if they pass Alioth's check, the same on Base, and a *Steady mix* of staked SOL, USDC lent on Jupiter Lend and the S&P 500 xStock. Every trade is a devnet memo that says why, from CoinGecko data. Put practice money into a strategy, or try to beat it in the weekly league.
 - **Real trades on mainnet.** USDC to any token and back, routed by Jupiter. The quote shows the trading cost compared with the CoinGecko price, the Alioth fee, the most the network fee can be, and any refundable account deposit. The receipt prices each line with CoinGecko's 1-minute candle at the time of the trade.
 - **Portfolio.** Your practice positions with P&L, and your real wallet holdings with unrealized and realized P&L. It also shows what moved your portfolio today.
