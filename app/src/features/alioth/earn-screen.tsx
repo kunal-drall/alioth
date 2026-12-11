@@ -10,7 +10,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import type { EarnOption } from '@/features/alioth/api'
 import { MAINNET_CLUSTER_ID, SOL_MINT } from '@/features/alioth/config'
 import { amount as fmtAmount, pct, usd } from '@/features/alioth/format'
-import { useCheck, useEarn, useWalletPortfolio } from '@/features/alioth/queries'
+import { useCheck, useEarn, useServerHealth, useWalletPortfolio } from '@/features/alioth/queries'
 import { RealQuote } from '@/features/alioth/trade-screen'
 import { CoinGeckoAttribution, ErrorState, FindingRow, LoadingRows, Pill, SectionTitle, TokenAvatar } from '@/features/alioth/ui/common'
 import { Button, Card, Segmented } from '@/features/alioth/ui/kit'
@@ -57,6 +57,7 @@ function EarnOptionView({ option: o }: { option: EarnOption }) {
   const address = wallet.account?.address
   const portfolio = useWalletPortfolio(isReal ? address : undefined)
   const check = useCheck(o.mint)
+  const health = useServerHealth()
   const swap = useRealSwap()
   const [direction, setDirection] = useState<Direction>('in')
   const [text, setText] = useState('')
@@ -249,6 +250,14 @@ function EarnOptionView({ option: o }: { option: EarnOption }) {
               ) : null}
             </View>
             {valid ? <RealQuote quote={quote} side={direction === 'in' ? 'buy' : 'sell'} /> : null}
+            {direction === 'in' && portfolio.isSuccess && available < 0.01 && health.data?.onrampConfigured ? (
+              <Card className="gap-3" tone="surface">
+                <Text className="font-body text-[15px] leading-6 text-muted">
+                  This wallet has no SOL to put to work yet. You can buy some with a card on Coinbase.
+                </Text>
+                <Button icon="card-outline" label="Add SOL with a card" onPress={() => router.push('/add-money')} size="md" variant="secondary" />
+              </Card>
+            ) : null}
           </View>
         )}
 

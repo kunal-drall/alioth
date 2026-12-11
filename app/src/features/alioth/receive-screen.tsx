@@ -1,10 +1,11 @@
 import * as Clipboard from 'expo-clipboard'
 import * as Haptics from 'expo-haptics'
-import { Stack } from 'expo-router'
+import { Stack, useRouter } from 'expo-router'
 import { useMobileWallet } from '@wallet-ui/react-native-kit'
 import { useState } from 'react'
 import { Share, Text, View } from 'react-native'
 
+import { useServerHealth } from '@/features/alioth/queries'
 import { EmptyState, FindingRow } from '@/features/alioth/ui/common'
 import { Button, Card } from '@/features/alioth/ui/kit'
 import { QrCode } from '@/features/alioth/ui/qr-code'
@@ -31,7 +32,9 @@ export function ReceiveScreen() {
 }
 
 function ReceiveAddress({ address }: { address: Parameters<typeof useGetPrimarySkrDomain>[0] }) {
+  const router = useRouter()
   const { data: skrName } = useGetPrimarySkrDomain(address)
+  const health = useServerHealth()
   const [copied, setCopied] = useState(false)
 
   async function copy() {
@@ -92,6 +95,16 @@ function ReceiveAddress({ address }: { address: Parameters<typeof useGetPrimaryS
           />
         ) : null}
       </View>
+
+      {health.data?.onrampConfigured ? (
+        <Card className="gap-3" tone="surface">
+          <Text className="font-body-semibold text-lg text-foreground">No crypto yet?</Text>
+          <Text className="font-body text-[15px] leading-6 text-muted">
+            Buy USDC or SOL with a card on Coinbase. It arrives at this address.
+          </Text>
+          <Button icon="card-outline" label="Add money with a card" onPress={() => router.push('/add-money')} size="md" />
+        </Card>
+      ) : null}
     </ShellUiPage>
   )
 }

@@ -20,6 +20,7 @@ import {
   type WalletPortfolio,
   type League,
   type EarnOptions,
+  type ServerHealth,
 } from '@/features/alioth/api'
 
 export const useTrending = () =>
@@ -125,4 +126,12 @@ export const useEarn = () =>
     queryKey: ['earn'],
     queryFn: () => api<EarnOptions>('/v1/earn'),
     staleTime: 30 * 60_000,
+  })
+
+/** What this server offers: fee level, and whether card purchases are set up. */
+export const useServerHealth = () =>
+  useQuery({
+    queryKey: ['health'],
+    queryFn: () => api<ServerHealth>('/health'),
+    staleTime: 5 * 60_000,
   })

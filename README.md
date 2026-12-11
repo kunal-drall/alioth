@@ -17,6 +17,7 @@ Alioth is a beginner-friendly investing app for Solana Seeker and Android. You c
 - **Earn on SOL.** Swap SOL into JitoSOL, Jito's staked SOL, and back. The yield is measured from CoinGecko price history, as how much more SOL one JitoSOL was worth after 12 months, not quoted from the issuer. Practice mode can try it first at the live price.
 - **Send and receive.** A QR code and address to receive. Send SOL or any token to an address or a `.skr` name, with a review screen that lists the network fee and any account deposit before the wallet signs.
 - **Export.** A CSV of real trades, from CoinGecko's wallet trade history, or of practice trades, shared through Android's share sheet.
+- **Add money with a card.** Buy USDC or SOL through Coinbase Onramp, on Coinbase's own page in a Chrome Custom Tab. It lands in the connected wallet. Shown only when the server has a Coinbase key.
 - **Every fee on one page.** What each action costs: trading cost, Alioth fee, network fee, account deposits and slippage.
 
 > **APK:** [download the latest release](../../releases/latest) · **Demo video:** _link to be added_
@@ -108,9 +109,15 @@ DEVNET_SPONSOR_SECRET_KEY=
 JUPITER_BASE_URL=https://lite-api.jup.ag/swap/v1
 JUPITER_API_KEY=
 ALIOTH_FEE_BPS=0
+CDP_API_KEY_ID=
+CDP_API_KEY_SECRET=
+CDP_ONRAMP_SANDBOX=false
+CDP_ONRAMP_REDIRECT_URL=
 PORT=8790
 RATE_LIMIT_PER_MINUTE=240
 ```
+
+**Card purchases (optional).** With a Coinbase Developer Platform *Secret* API key in `CDP_API_KEY_ID` and `CDP_API_KEY_SECRET`, the app shows *Add money*. The server creates a single-use Coinbase Onramp session (`POST https://api.cdp.coinbase.com/platform/v2/onramp/sessions`) for the connected wallet's Solana address, bound to the user's IP address. The app opens it in a Chrome Custom Tab. Coinbase takes the payment and runs identity checks, then sends USDC or SOL straight to the user's wallet. Alioth never sees card details or holds the funds. Without the key, the app hides card purchases.
 
 ### 2. App
 
@@ -158,6 +165,7 @@ EXPO_PUBLIC_ALIOTH_API_URL=http://10.0.2.2:8790
 
 - The CoinGecko key and the devnet sponsor key live only in `server/.env`, which git ignores. The APK contains only the public server URL.
 - The sponsor co-signs only a transaction that matches, byte for byte, the memo transaction it built for that order. Each order can be submitted once, expires after 2 minutes, and is limited per wallet per day.
+- The Coinbase key is a server secret like the others. Each Onramp link is single-use and tied to the requesting user's IP address, which the server takes from Railway's `X-Real-IP` header, not from a header the client can set.
 - The server builds real swaps only from a quote it issued less than 60 seconds earlier. The user's wallet signs and sends them, and Alioth never holds funds.
 - The pre-trade check states facts from CoinGecko data. It is not financial advice.
 

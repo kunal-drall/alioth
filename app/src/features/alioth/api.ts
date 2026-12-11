@@ -424,3 +424,20 @@ export interface EarnOptions {
   options: EarnOption[]
   attribution: Attribution
 }
+
+export interface ServerHealth {
+  ok: boolean
+  coingeckoConfigured: boolean
+  practiceSponsor: string | null
+  aliothFeeBps: number
+  /** Card purchases through Coinbase Onramp are set up on this server. */
+  onrampConfigured?: boolean
+  /** Coinbase runs purchases as sandbox transactions: the full flow, no charge. */
+  onrampSandbox?: boolean
+}
+
+export interface OnrampSession {
+  url: string
+  asset: 'USDC' | 'SOL'
+  sandbox: boolean
+}

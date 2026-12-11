@@ -1,8 +1,7 @@
-import { useQuery } from '@tanstack/react-query'
 import { Stack } from 'expo-router'
 import { Text, View } from 'react-native'
 
-import { api } from '@/features/alioth/api'
+import { useServerHealth } from '@/features/alioth/queries'
 import { SectionTitle } from '@/features/alioth/ui/common'
 import { Card, Divider, LineItem } from '@/features/alioth/ui/kit'
 import { ShellUiPage } from '@/features/shell/ui/shell-ui-page'
@@ -16,7 +15,7 @@ const SLIPPAGE_PCT = 0.5
 
 /** Every cost in one place, in the order you meet them. The live Alioth fee comes from the server. */
 export function FeesScreen() {
-  const health = useQuery({ queryKey: ['health'], queryFn: () => api<{ aliothFeeBps: number }>('/health'), staleTime: 5 * 60_000 })
+  const health = useServerHealth()
   const feePct = health.data ? `${(health.data.aliothFeeBps / 100).toFixed(2)}%` : '…'
 
   return (

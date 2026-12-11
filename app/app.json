@@ -72,7 +72,8 @@
             }
           ]
         }
-      ]
+      ],
+      "expo-web-browser"
     ],
     "scheme": "alioth",
     "slug": "alioth",

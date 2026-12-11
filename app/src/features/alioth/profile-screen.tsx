@@ -8,7 +8,7 @@ import { requestPinWidget } from 'react-native-android-widget'
 
 import { SKR_MINT } from '@/features/alioth/config'
 import { price } from '@/features/alioth/format'
-import { usePerks, useToken } from '@/features/alioth/queries'
+import { usePerks, useServerHealth, useToken } from '@/features/alioth/queries'
 import { ChangeText, CoinGeckoAttribution, SectionTitle, TokenAvatar } from '@/features/alioth/ui/common'
 import { Button, Card, Figure, PageTitle, PressableScale, SkyGlow, Sparkle } from '@/features/alioth/ui/kit'
 import { MOVERS_WIDGET } from '@/features/alioth/widget/movers-widget'
@@ -26,6 +26,7 @@ export function ProfileScreen() {
   const { cluster } = useAppCluster()
   const { colors, mutedColor } = useTheme()
   const perks = usePerks(wallet.account?.address)
+  const health = useServerHealth()
   const isSeeker = perks.data?.seekerGenesisToken === true
   const used = perks.data ? Math.min(1, perks.data.practiceUsedToday / Math.max(1, perks.data.practiceDailyLimit)) : 0
   const [widgetHint, setWidgetHint] = useState<string | null>(null)
@@ -101,6 +102,9 @@ export function ProfileScreen() {
           <NavRow detail="Hear when a price crosses your line" icon="notifications-outline" label="Price alerts" onPress={() => router.push('/alerts')} />
           <NavRow detail="League place, movers and themes" icon="calendar-outline" label="Your week" onPress={() => router.push('/digest')} />
           <NavRow detail="A spreadsheet of real or practice trades" icon="document-text-outline" label="Export trades" onPress={() => router.push('/export')} />
+          {health.data?.onrampConfigured ? (
+            <NavRow detail="Buy USDC or SOL with a card, on Coinbase" icon="card-outline" label="Add money" onPress={() => router.push('/add-money')} />
+          ) : null}
           <NavRow detail="Your address and QR code" icon="arrow-down-circle-outline" label="Receive" onPress={() => router.push('/receive')} />
           <NavRow detail="SOL, USDC or any token" icon="arrow-up-circle-outline" label="Send" onPress={() => router.push('/send')} />
         </View>
