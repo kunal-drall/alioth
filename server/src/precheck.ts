@@ -29,6 +29,8 @@ export interface CheckInput {
   launchpad: { completed: boolean | null; graduationPct: number | null } | null
   /** Buy vs sell volume over the most recent trades CoinGecko returns, and the time span they cover. */
   recentFlow: { buysUsd: number; sellsUsd: number; window: string } | null
+  /** Solana unless given. Base tokens are EVM contracts, with no mint or freeze authority fields. */
+  network?: 'solana' | 'base'
   now?: Date
 }
 
@@ -139,6 +141,18 @@ export function runPreTradeCheck(input: CheckInput): CheckResult {
   // 5. Honeypot (can you sell?).
   if (yes(input.isHoneypot)) {
     f.push({ id: 'honeypot', level: 'risk', title: 'Flagged as a honeypot', detail: 'Buyers may be unable to sell. Avoid.' })
+  } else if (input.network === 'base' && input.isHoneypot === false) {
+    f.push({ id: 'honeypot', level: 'ok', title: 'Not flagged as a honeypot', detail: 'CoinGecko’s honeypot check did not find signs that buyers can’t sell.' })
+  }
+  // On Base, a token is a contract whose owner may keep powers (minting, pausing, blocking wallets) that CoinGecko
+  // doesn't report, so say what wasn't checked rather than implying it was.
+  if (input.network === 'base' && !issued) {
+    f.push({
+      id: 'contract',
+      level: 'info',
+      title: 'Contract powers not checked',
+      detail: 'On Base, CoinGecko doesn’t report whether the contract’s owner can mint more, pause trading or block wallets.',
+    })
   }
 
   // 6. Holder concentration.

@@ -11,10 +11,12 @@ import {
   getSignatureFromTransaction,
   partiallySignTransaction,
 } from '@solana/kit'
-import { mainPools, type PoolRow } from '../src/market.js'
+import { mainPools, networkOf, type PoolRow } from '../src/market.js'
 import { runPreTradeCheck, type CheckInput } from '../src/precheck.js'
 import { computeDeltas } from '../src/receipt.js'
-import { buildPracticeTransaction, cosign, messageHash, parseMemo, positionsFrom } from '../src/practice.js'
+import { buildPracticeTransaction, cosign, memoReason, messageHash, parseMemo, positionsFrom } from '../src/practice.js'
+import { cashAfter, rebalance, START_USD } from '../src/autopilot.js'
+import { BadRequest, tokenAddress } from '../src/validate.js'
 
 const base: CheckInput = {
   symbol: 'TEST',
@@ -301,4 +303,93 @@ test('growthVsBase measures growth against the base and ignores one bad day', as
   assert.ok(Math.abs(g.growthPct - 5) < 0.2, `got ${g.growthPct}`)
   assert.equal(g.days, 365)
   assert.equal(growthVsBase(tok.slice(0, 10), base), null)
+})
+
+// ---------- Base (practice only) ----------
+
+const AERO = '0x940181a94a35a4569e4529a3cdfb74e38fd98631'
+
+test('a 0x address is a Base token, lowercased; anything else must be a Solana mint', () => {
+  assert.equal(tokenAddress('0x940181a94A35A4569E4529A3CDfB74e38FD98631'), AERO)
+  assert.equal(networkOf(AERO), 'base')
+  assert.equal(networkOf('So11111111111111111111111111111111111111112'), 'solana')
+  assert.throws(() => tokenAddress('0x1234'), BadRequest)
+  assert.throws(() => tokenAddress('not-an-address'), BadRequest)
+})
+
+test('practice memos can name a Base token', () => {
+  const wallet = '8Uw9UsWBfY3tmhpgNUjTY9MJho6Lv5xcmbxoVTvmnkwD'
+  const memo = `Alioth practice: Buy $10.00 of AERO at $0.33 (CoinGecko) | alioth:v1|buy|${AERO}|30.3|0.33|AERO|${wallet}`
+  assert.deepEqual(parseMemo(memo), { side: 'buy', mint: AERO, quantity: 30.3, priceUsd: 0.33, symbol: 'AERO', wallet })
+  // Mixed-case or short 0x strings are not something Alioth wrote.
+  assert.equal(parseMemo(memo.replace(AERO, AERO.toUpperCase().replace('0X', '0x'))), null)
+})
+
+test('the check says what it could not see on Base', () => {
+  const evm = { ...base, mintAuthority: null, freezeAuthority: null, isHoneypot: false, network: 'base' as const }
+  const r = runPreTradeCheck(evm)
+  const ids = r.findings.map((f) => f.id)
+  assert.ok(ids.includes('contract'))
+  assert.equal(r.findings.find((f) => f.id === 'honeypot')?.level, 'ok')
+  assert.ok(!ids.includes('mint') && !ids.includes('freeze'))
+  // An info note alone does not change the verdict.
+  assert.equal(r.verdict, 'looks-standard')
+  // Solana tokens are unchanged.
+  assert.ok(!runPreTradeCheck(base).findings.some((f) => f.id === 'contract'))
+})
+
+// ---------- Autopilot ----------
+
+test('an autopilot memo carries its reason, and parses like any practice trade', () => {
+  const memo =
+    '[300] Autopilot Trend picker: #2 on CoinGecko’s 24-hour trending list for Solana. Alioth’s check: looks standard, with $2.1M of liquidity. | ' +
+    'alioth:v1|buy|DezXAZ8z7PnrnRJjz3wXBoRgixCa6xjnB7YaB1pPB263|1000|0.00002|Bonk|8Uw9UsWBfY3tmhpgNUjTY9MJho6Lv5xcmbxoVTvmnkwD'
+  assert.match(memoReason(memo) ?? '', /^#2 on CoinGecko’s 24-hour trending list for Solana\./)
+  assert.equal(parseMemo(memo)?.symbol, 'Bonk')
+  // Your own practice memos have no reason.
+  assert.equal(memoReason('Alioth practice: Buy $10.00 of BONK at $0.00002 (CoinGecko) | alioth:v1|buy|x'), null)
+})
+
+test('a strategy’s cash is its starting money minus buys plus sells', () => {
+  assert.equal(
+    cashAfter([
+      { side: 'buy', quantity: 10, priceUsd: 100 },
+      { side: 'sell', quantity: 4, priceUsd: 150 },
+    ]),
+    START_USD - 1_000 + 600,
+  )
+})
+
+const parts = [
+  { mint: 'A', symbol: 'JitoSOL', what: 'staked SOL', target: 40 },
+  { mint: 'B', symbol: 'jlUSDC', what: 'USDC lent', target: 30 },
+  { mint: 'C', symbol: 'SPYx', what: 'S&P 500', target: 30 },
+]
+
+test('the steady mix invests its cash in target shares on its first run', () => {
+  const orders = rebalance({ cashUsd: 10_000, firstRun: true, parts: parts.map((p) => ({ ...p, quantity: 0, priceUsd: 2 })) })
+  assert.deepEqual(
+    orders.map((o) => [o.side, o.mint, Math.round(o.quantity * o.priceUsd)]),
+    [
+      ['buy', 'A', 4_000],
+      ['buy', 'B', 3_000],
+      ['buy', 'C', 3_000],
+    ],
+  )
+})
+
+test('the steady mix rebalances only past 5 points of drift, selling before it buys', () => {
+  const at = (a: number, b: number, c: number) =>
+    rebalance({ cashUsd: 0, firstRun: false, parts: [a, b, c].map((v, i) => ({ ...parts[i]!, quantity: v, priceUsd: 1 })) })
+  assert.deepEqual(at(4_300, 2_900, 2_800), [])
+  const orders = at(5_000, 2_500, 2_500)
+  assert.deepEqual(
+    orders.map((o) => [o.side, o.mint, Math.round(o.quantity)]),
+    [
+      ['sell', 'A', 1_000],
+      ['buy', 'B', 500],
+      ['buy', 'C', 500],
+    ],
+  )
+  assert.match(orders[0]!.reason, /drifted to 50\.0% of the mix; its share is 40%/)
 })

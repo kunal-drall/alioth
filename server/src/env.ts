@@ -34,6 +34,11 @@ export const env = {
   },
   // Alioth's own fee in basis points. 0 during the alpha; shown on every quote and receipt either way.
   aliothFeeBps: num('ALIOTH_FEE_BPS', 0),
+  /**
+   * Runs the autopilot strategies on a timer. On by default on Railway and off elsewhere, so a local server that
+   * shares the fee wallet doesn't trade for them as well. AUTOPILOT=on or AUTOPILOT=off overrides.
+   */
+  autopilot: process.env.AUTOPILOT ? process.env.AUTOPILOT === 'on' : Boolean(process.env.RAILWAY_ENVIRONMENT_ID),
   rateLimitPerMinute: num('RATE_LIMIT_PER_MINUTE', 240),
   // Coinbase Onramp (card purchases). A CDP Secret API key: never shipped in the app.
   cdp: {

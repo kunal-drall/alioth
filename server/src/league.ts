@@ -3,6 +3,7 @@
 // database. Ranking is the return on the money each wallet put in this week, at CoinGecko's live prices.
 import { address, createSolanaRpc } from '@solana/kit'
 import { getPrimarySkrDomain } from '@solana-mobile/skr-domain'
+import { strategyWallets } from './autopilot.js'
 import { cached } from './cache.js'
 import { env } from './env.js'
 import { ATTRIBUTION, priceAt, prices } from './market.js'
@@ -66,13 +67,15 @@ async function weekTrades(start: Date, end: Date): Promise<Map<string, PracticeT
   }
 
   const byWallet = new Map<string, PracticeTrade[]>()
+  // The league compares your own picks: practice money put into an autopilot strategy doesn't count.
+  const funds = await strategyWallets()
   const todo = sigs.filter((s) => !s.err && (s.blockTime ?? 0) >= since && (s.blockTime ?? 0) < until)
   // Resolve wallets a few at a time to stay inside the public RPC's rate limit.
   for (let i = 0; i < todo.length; i += 8) {
     await Promise.all(
       todo.slice(i, i + 8).map(async (s) => {
         const parsed = parseMemo(s.memo)
-        if (!parsed) return
+        if (!parsed || funds.has(parsed.mint)) return
         const wallet = await verifiedWallet(s.signature, payer.address)
         if (!wallet || (parsed.wallet && parsed.wallet !== wallet)) return
         const { wallet: _w, ...trade } = parsed
@@ -94,8 +97,10 @@ export interface LeagueEntry {
   investedUsd: number
   trades: number
   seeker: boolean
-  /** The wallet's primary .skr name, if it has one. */
+  /** The wallet's primary .skr name, if it has one, or the autopilot strategy's name. */
   name: string | null
+  /** Set when the player is one of Alioth's autopilot strategies. */
+  autopilot: string | null
 }
 
 /** Primary .skr name, cached for a day. */
@@ -152,7 +157,11 @@ function closingPrices(end: Date) {
 }
 
 async function toEntries(list: Ranked[], offset = 0): Promise<LeagueEntry[]> {
-  const [seekers, names] = await Promise.all([Promise.all(list.map((x) => isSeeker(x.wallet))), Promise.all(list.map((x) => skrName(x.wallet)))])
+  const [seekers, names, funds] = await Promise.all([
+    Promise.all(list.map((x) => isSeeker(x.wallet))),
+    Promise.all(list.map((x) => skrName(x.wallet))),
+    strategyWallets(),
+  ])
   return list.map((x, i) => ({
     rank: offset + i + 1,
     wallet: x.wallet,
@@ -161,7 +170,8 @@ async function toEntries(list: Ranked[], offset = 0): Promise<LeagueEntry[]> {
     investedUsd: x.score.investedUsd,
     trades: x.score.trades,
     seeker: seekers[i]!,
-    name: names[i] ?? null,
+    name: funds.has(x.wallet) ? `Autopilot: ${funds.get(x.wallet)!.name}` : (names[i] ?? null),
+    autopilot: funds.get(x.wallet)?.id ?? null,
   }))
 }
 

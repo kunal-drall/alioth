@@ -21,6 +21,28 @@ export function solanaAddresses(value: string | undefined, max: number, name = '
   return [...new Set(list.map((a) => solanaAddress(a, name)))]
 }
 
+const EVM_ADDRESS = /^0x[0-9a-fA-F]{40}$/
+
+/**
+ * A token on a network Alioth covers: a Solana mint, or a Base contract address (0x…, lowercased, the form
+ * CoinGecko uses). Base is the only EVM network for now, so a 0x address means Base.
+ */
+export function tokenAddress(value: string | undefined, name = 'address'): string {
+  if (value && EVM_ADDRESS.test(value)) return value.toLowerCase()
+  if (!value || !SOLANA_ADDRESS.test(value)) throw new BadRequest(`${name} must be a Solana or Base token address`)
+  return value
+}
+
+export function tokenAddresses(value: string | undefined, max: number, name = 'addresses'): string[] {
+  const list = (value ?? '')
+    .split(',')
+    .map((s) => s.trim())
+    .filter(Boolean)
+  if (list.length === 0) throw new BadRequest(`${name} is required`)
+  if (list.length > max) throw new BadRequest(`${name} accepts at most ${max} addresses`)
+  return [...new Set(list.map((a) => tokenAddress(a, name)))]
+}
+
 export function signature(value: string | undefined): string {
   if (!value || !SOLANA_SIGNATURE.test(value)) throw new BadRequest('signature must be a Solana transaction signature')
   return value

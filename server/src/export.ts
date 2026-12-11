@@ -1,7 +1,8 @@
 // CSV export of a wallet's trades: real swaps on Solana (CoinGecko wallet trades, USD prices at the time of each
 // trade) or practice trades (Alioth memos on devnet). Opens in any spreadsheet or tax tool.
 import { cg } from './coingecko.js'
-import { n, NET, tokensMeta } from './market.js'
+import { strategyWallets } from './autopilot.js'
+import { n, NET, networkOf, tokensMeta } from './market.js'
 import { history } from './practice.js'
 
 interface WalletTrade {
@@ -87,9 +88,9 @@ export async function realTradesCsv(wallet: string) {
 }
 
 export async function practiceTradesCsv(wallet: string) {
-  const trades = await history(wallet)
+  const [trades, funds] = await Promise.all([history(wallet), strategyWallets()])
   return toCsv(
-    ['Time (UTC)', 'Side', 'Token', 'Quantity', 'Price (USD)', 'Value (USD)', 'Token address', 'Devnet transaction'],
+    ['Time (UTC)', 'Side', 'Token', 'Quantity', 'Price (USD)', 'Value (USD)', 'Network', 'Token address', 'Devnet transaction'],
     trades.map((t) => [
       t.blockTime ? new Date(t.blockTime * 1000).toISOString() : null,
       t.side,
@@ -97,6 +98,7 @@ export async function practiceTradesCsv(wallet: string) {
       t.quantity,
       t.priceUsd,
       Number((t.quantity * t.priceUsd).toFixed(2)),
+      funds.has(t.mint) ? 'Autopilot' : networkOf(t.mint) === 'base' ? 'Base' : 'Solana',
       t.mint,
       t.signature,
     ]),

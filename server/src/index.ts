@@ -12,6 +12,7 @@ import { buildTransfer, NATIVE_SOL } from './transfer.js'
 import { earnOptions } from './earn.js'
 import { createOnrampSession, ONRAMP_ASSETS, onrampConfigured, plainIp, type OnrampAsset } from './onramp.js'
 import { league } from './league.js'
+import { autopilotDetail, autopilotList, STRATEGY_IDS, startAutopilot } from './autopilot.js'
 import { practiceTradesCsv, realTradesCsv } from './export.js'
 import * as v from './validate.js'
 
@@ -95,24 +96,30 @@ app.get('/health', async (c) => {
 
 // ---------- Market data (CoinGecko) ----------
 app.get('/v1/discover/trending', async (c) =>
-  c.json(await market.trending(v.oneOf(c.req.query('duration'), ['5m', '1h', '6h', '24h'] as const, '24h'))),
+  c.json(
+    await market.trending(
+      v.oneOf(c.req.query('duration'), ['5m', '1h', '6h', '24h'] as const, '24h'),
+      v.oneOf(c.req.query('network'), market.NETWORKS, 'solana'),
+    ),
+  ),
 )
 app.get('/v1/screeners', (c) => c.json({ screeners: market.screenerList(), attribution: market.ATTRIBUTION }))
 app.get('/v1/screeners/:id', async (c) =>
   c.json(await market.screener(v.oneOf(c.req.param('id'), Object.keys(market.SCREENERS) as market.ScreenerId[], 'safer-movers'))),
 )
-app.get('/v1/tokens/:address', async (c) => c.json(await market.token(v.solanaAddress(c.req.param('address')))))
-app.get('/v1/tokens/:address/check', async (c) => c.json(await market.preTradeCheck(v.solanaAddress(c.req.param('address')))))
+// Token routes take a Solana mint or a Base (0x…) address.
+app.get('/v1/tokens/:address', async (c) => c.json(await market.token(v.tokenAddress(c.req.param('address')))))
+app.get('/v1/tokens/:address/check', async (c) => c.json(await market.preTradeCheck(v.tokenAddress(c.req.param('address')))))
 app.get('/v1/tokens/:address/chart', async (c) =>
-  c.json(await market.chart(v.solanaAddress(c.req.param('address')), v.oneOf(c.req.query('range'), market.CHART_RANGE_IDS, '7d'))),
+  c.json(await market.chart(v.tokenAddress(c.req.param('address')), v.oneOf(c.req.query('range'), market.CHART_RANGE_IDS, '7d'))),
 )
-app.get('/v1/prices', async (c) => c.json(await market.prices(v.solanaAddresses(c.req.query('addresses'), 100))))
+app.get('/v1/prices', async (c) => c.json(await market.prices(v.tokenAddresses(c.req.query('addresses'), 100))))
 app.get('/v1/wallets/:address/portfolio', async (c) => c.json(await market.walletPortfolio(v.solanaAddress(c.req.param('address')))))
 app.get('/v1/stocks', async (c) => c.json(await market.stocks()))
 app.get('/v1/discover/movers', async (c) => c.json(await discover.movers(v.oneOf(c.req.query('window'), ['24h', '7d'] as const, '24h'))))
 app.get('/v1/themes', async (c) => c.json(await discover.themes()))
 app.get('/v1/themes/:id', async (c) => c.json(await discover.theme(v.oneOf(c.req.param('id'), discover.THEME_IDS, discover.THEME_IDS[0]!))))
-app.get('/v1/tokens/:address/story', async (c) => c.json(await market.tokenStory(v.solanaAddress(c.req.param('address')))))
+app.get('/v1/tokens/:address/story', async (c) => c.json(await market.tokenStory(v.tokenAddress(c.req.param('address')))))
 app.get('/v1/stocks/:id', async (c) => c.json(await market.stock(v.slug(c.req.param('id')))))
 
 // ---------- Trading (mainnet, Jupiter route, user signs in their wallet) ----------
@@ -170,6 +177,10 @@ app.post('/v1/onramp/session', async (c) => {
   )
 })
 
+// ---------- Autopilot (practice money, rule-based strategies) ----------
+app.get('/v1/autopilot', async (c) => c.json(await autopilotList()))
+app.get('/v1/autopilot/:id', async (c) => c.json(await autopilotDetail(v.oneOf(c.req.param('id'), STRATEGY_IDS, STRATEGY_IDS[0]!))))
+
 // ---------- Earn ----------
 app.get('/v1/earn', async (c) => c.json(await earnOptions()))
 
@@ -213,7 +224,7 @@ app.post('/v1/practice/orders', async (c) => {
   return c.json(
     await practice.buildOrder({
       wallet: v.solanaAddress(str(body.wallet), 'wallet'),
-      mint: v.solanaAddress(str(body.mint), 'mint'),
+      mint: v.tokenAddress(str(body.mint), 'mint'),
       side: v.oneOf(str(body.side), ['buy', 'sell'] as const, 'buy'),
       usdAmount: v.positiveNumber(body.usdAmount, 'usdAmount', 100_000),
     }),
@@ -233,6 +244,7 @@ app.notFound((c) => c.json({ error: 'Not found' }, 404))
 serve({ fetch: app.fetch, port: env.port }, (info) => {
   console.log(`Alioth server listening on http://localhost:${info.port}`)
   if (!env.coingecko.apiKey) console.warn('COINGECKO_API_KEY is not set: market data routes will fail until it is.')
+  startAutopilot()
 })
 
 export { app }

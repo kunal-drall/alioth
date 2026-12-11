@@ -22,11 +22,13 @@ import {
   type KeyPairSigner,
   partiallySignTransaction,
   pipe,
+  type Signature,
   setTransactionMessageFeePayer,
   setTransactionMessageLifetimeUsingBlockhash,
 } from '@solana/kit'
 import { getAddMemoInstruction } from '@solana-program/memo'
 import { hasSeekerGenesisToken } from '@solana-mobile/skr-genesis-token'
+import { strategyUnit, strategyWallets } from './autopilot.js'
 import { cached } from './cache.js'
 import { UpstreamError } from './coingecko.js'
 import { env } from './env.js'
@@ -34,11 +36,12 @@ import { ATTRIBUTION, logos, prices, tokensMeta } from './market.js'
 import { rpcCall } from './solana-rpc.js'
 import { BadRequest } from './validate.js'
 
-const MEMO_TAG = 'alioth:v1'
+export const MEMO_TAG = 'alioth:v1'
 const ORDER_TTL_MS = 2 * 60_000
-const DAILY_LIMIT_PER_WALLET = 50
+// Each practice trade costs the sponsor about 0.000005 devnet SOL, so these limits only stop abuse.
+const DAILY_LIMIT_PER_WALLET = 200
 // Seeker perk: wallets holding a Seeker Genesis Token get 10x the daily practice trades.
-export const DAILY_LIMIT_SEEKER = 500
+export const DAILY_LIMIT_SEEKER = 2_000
 
 /** SGT ownership on mainnet, cached for an hour. The limit is only counted after the wallet signs, so the address is proven. */
 export function isSeeker(wallet: string): Promise<boolean> {
@@ -56,7 +59,23 @@ export function sponsor(): Promise<KeyPairSigner> {
   return sponsorPromise
 }
 
-const devnet = () => createSolanaRpc(env.solana.devnetRpcUrl)
+export const devnet = () => createSolanaRpc(env.solana.devnetRpcUrl)
+
+/** A token symbol safe to put in a memo. */
+export const memoSymbol = (symbol: string) => symbol.replace(/[^A-Za-z0-9.$_-]/g, '').slice(0, 20) || 'TOKEN'
+
+/** Waits up to 15 seconds for devnet to confirm a transaction; throws if it failed. */
+export async function waitForConfirmation(signature: Signature): Promise<'confirmed' | 'submitted'> {
+  const rpc = devnet()
+  for (let i = 0; i < 20; i++) {
+    await new Promise((r) => setTimeout(r, 750))
+    const { value } = await rpc.getSignatureStatuses([signature]).send()
+    const s = value[0]
+    if (s?.err) throw new UpstreamError(`Practice transaction failed: ${JSON.stringify(s.err)}`, 502, 'solana')
+    if (s?.confirmationStatus === 'confirmed' || s?.confirmationStatus === 'finalized') return 'confirmed'
+  }
+  return 'submitted'
+}
 
 interface PendingOrder {
   wallet: string
@@ -90,35 +109,52 @@ export interface PracticeTrade {
   quantity: number
   priceUsd: number
   blockTime: number | null
+  /** Why an autopilot strategy made the trade, from its memo. */
+  reason?: string
+}
+
+/** The plain-language reason an autopilot memo starts with. Exported for tests. */
+export function memoReason(memo: string | null | undefined): string | null {
+  return memo?.match(/Autopilot [^:|]{1,40}: ([^|]{1,300}) \| alioth:v1\|/)?.[1] ?? null
 }
 
 /** Parse a memo written by `buildOrder`. Exported for tests. */
 export function parseMemo(memo: string | null | undefined): (Omit<PracticeTrade, 'signature' | 'blockTime'> & { wallet: string | null }) | null {
   if (!memo) return null
   const m = memo.match(
-    /alioth:v1\|(buy|sell)\|([1-9A-HJ-NP-Za-km-z]{32,44})\|([0-9.eE+-]+)\|([0-9.eE+-]+)\|([^|\]"]{1,20})(?:\|([1-9A-HJ-NP-Za-km-z]{32,44}))?/,
+    /alioth:v1\|(buy|sell)\|([1-9A-HJ-NP-Za-km-z]{32,44}|0x[0-9a-f]{40})\|([0-9.eE+-]+)\|([0-9.eE+-]+)\|([^|\]"]{1,20})(?:\|([1-9A-HJ-NP-Za-km-z]{32,44}))?/,
   )
   if (!m) return null
   const quantity = Number(m[3])
   const priceUsd = Number(m[4])
   if (!Number.isFinite(quantity) || !Number.isFinite(priceUsd) || quantity <= 0 || priceUsd <= 0) return null
-  // Memos since the league launched also name the wallet (it is a signer either way).
+  // Memos since the league launched also name the wallet (it is a signer either way). A 0x token is on Base.
+  // Servers before 0.4.0 can't match a 0x address, so they skip Base trades instead of misreading them.
   return { side: m[1] as 'buy' | 'sell', mint: m[2]!, quantity, priceUsd, symbol: m[5]!, wallet: m[6] ?? null }
 }
 
+/** Up to the 3,000 most recent practice trades of a wallet, oldest first. */
 export async function history(wallet: string): Promise<PracticeTrade[]> {
-  const sigs = await rpcCall<{ signature: string; memo: string | null; err: unknown; blockTime: number | null }[]>(
-    env.solana.devnetRpcUrl,
-    'getSignaturesForAddress',
-    [wallet, { limit: 200, commitment: 'confirmed' }],
-  )
+  type Sig = { signature: string; memo: string | null; err: unknown; blockTime: number | null }
+  const sigs: Sig[] = []
+  let before: string | undefined
+  for (let page = 0; page < 3; page++) {
+    const batch = await rpcCall<Sig[]>(env.solana.devnetRpcUrl, 'getSignaturesForAddress', [
+      wallet,
+      { limit: 1000, commitment: 'confirmed', ...(before ? { before } : {}) },
+    ])
+    sigs.push(...batch)
+    if (batch.length < 1000) break
+    before = batch[batch.length - 1]!.signature
+  }
   const trades: PracticeTrade[] = []
   for (const s of sigs) {
     if (s.err) continue
     const parsed = parseMemo(s.memo)
     if (parsed) {
       const { wallet: _w, ...trade } = parsed
-      trades.push({ ...trade, signature: s.signature, blockTime: s.blockTime })
+      const reason = memoReason(s.memo)
+      trades.push({ ...trade, signature: s.signature, blockTime: s.blockTime, ...(reason ? { reason } : {}) })
     }
   }
   return trades.reverse() // oldest first
@@ -145,18 +181,24 @@ export function positionsFrom(trades: PracticeTrade[]) {
 }
 
 export async function portfolio(wallet: string) {
-  const trades = await history(wallet)
+  const [trades, funds] = await Promise.all([history(wallet), strategyWallets()])
   const positions = positionsFrom(trades)
   const open = positions.filter((p) => p.quantity > 1e-12)
+  const tokens = open.filter((p) => !funds.has(p.mint)).map((p) => p.mint)
   const [live, logoByMint] = await Promise.all([
-    open.length ? prices(open.map((p) => p.mint).slice(0, 100)).then((r) => r.prices) : Promise.resolve({} as Awaited<ReturnType<typeof prices>>['prices']),
-    logos(open.map((p) => p.mint)),
+    tokens.length ? prices(tokens.slice(0, 100)).then((r) => r.prices) : Promise.resolve({} as Awaited<ReturnType<typeof prices>>['prices']),
+    logos(tokens),
   ])
+  // Money put into an autopilot strategy is valued at the strategy's unit price.
+  for (const p of open) {
+    if (funds.has(p.mint)) live[p.mint] = { usd: (await strategyUnit(p.mint))?.priceUsd ?? null, change24hPct: null }
+  }
   const rows = positions.map((p) => {
     const price = live[p.mint]?.usd ?? null
     const valueUsd = price !== null ? p.quantity * price : null
     return {
       ...p,
+      autopilot: funds.has(p.mint) ? { id: funds.get(p.mint)!.id, name: funds.get(p.mint)!.name } : null,
       image: logoByMint.get(p.mint) ?? null,
       priceUsd: price,
       valueUsd,
@@ -227,20 +269,29 @@ export async function buildOrder(input: { wallet: string; mint: string; side: 'b
     if (used.count >= DAILY_LIMIT_SEEKER) throw new BadRequest('Daily practice limit reached. Try again tomorrow.')
   }
 
-  const meta = (await tokensMeta([input.mint])).get(input.mint)
+  // An autopilot strategy's wallet in place of a token puts practice money into the strategy, at its unit price.
+  const unit = await strategyUnit(input.mint)
+  const meta = unit ?? (await tokensMeta([input.mint])).get(input.mint)
   if (!meta?.priceUsd) throw new BadRequest('No CoinGecko price for this token right now.')
-  const quantity = input.usdAmount / meta.priceUsd
-  const symbol = meta.symbol.replace(/[^A-Za-z0-9.$_-]/g, '').slice(0, 20) || 'TOKEN'
+  let quantity = input.usdAmount / meta.priceUsd
+  let usdAmount = input.usdAmount
+  const symbol = memoSymbol(meta.symbol)
 
   if (input.side === 'sell') {
     const held = positionsFrom(await history(input.wallet)).find((p) => p.mint === input.mint)?.quantity ?? 0
+    // Selling everything: the price can move a little between the app's screen and this order.
+    if (quantity > held && quantity <= held * 1.01) {
+      quantity = held
+      usdAmount = held * meta.priceUsd
+    }
     if (held + 1e-9 < quantity) throw new BadRequest(`You hold ${held.toPrecision(6)} ${symbol} in practice mode; that sell is larger.`)
   }
 
   const qty = Number(quantity.toPrecision(10))
   const px = Number(meta.priceUsd.toPrecision(10))
   const verb = input.side === 'buy' ? 'Buy' : 'Sell'
-  const memo = `Alioth practice: ${verb} $${input.usdAmount.toFixed(2)} of ${symbol} at $${px} (CoinGecko) | ${MEMO_TAG}|${input.side}|${input.mint}|${qty}|${px}|${symbol}|${input.wallet}`
+  const source = unit ? 'autopilot value at CoinGecko prices' : 'CoinGecko'
+  const memo = `Alioth practice: ${verb} $${usdAmount.toFixed(2)} of ${symbol} at $${px} (${source}) | ${MEMO_TAG}|${input.side}|${input.mint}|${qty}|${px}|${symbol}|${input.wallet}`
 
   const payer = await sponsor()
   const { value: blockhash } = await devnet().getLatestBlockhash({ commitment: 'confirmed' }).send()
@@ -254,7 +305,7 @@ export async function buildOrder(input: { wallet: string; mint: string; side: 'b
     // Unsigned v0 transaction: the wallet adds the user's signature, then the app posts it back to /submit.
     transaction: getBase64EncodedWireTransaction(tx),
     feePayer: payer.address,
-    summary: { side: input.side, symbol, mint: input.mint, quantity: qty, priceUsd: px, usdAmount: input.usdAmount },
+    summary: { side: input.side, symbol, mint: input.mint, quantity: qty, priceUsd: px, usdAmount: Number(usdAmount.toFixed(2)) },
     memo,
     attribution: ATTRIBUTION,
   }
@@ -290,17 +341,7 @@ async function sendOrder(order: PendingOrder, signedBase64: string) {
   await rpc.sendTransaction(getBase64EncodedWireTransaction(signed), { encoding: 'base64', preflightCommitment: 'confirmed' }).send()
 
   // Wait briefly for confirmation so the app can show a final state.
-  let status: 'confirmed' | 'submitted' = 'submitted'
-  for (let i = 0; i < 20; i++) {
-    await new Promise((r) => setTimeout(r, 750))
-    const { value } = await rpc.getSignatureStatuses([signature]).send()
-    const s = value[0]
-    if (s?.err) throw new UpstreamError(`Practice transaction failed: ${JSON.stringify(s.err)}`, 502, 'solana')
-    if (s?.confirmationStatus === 'confirmed' || s?.confirmationStatus === 'finalized') {
-      status = 'confirmed'
-      break
-    }
-  }
+  const status = await waitForConfirmation(signature)
 
   const today = new Date().toISOString().slice(0, 10)
   const used = dailyCount.get(order.wallet)
@@ -317,6 +358,8 @@ export async function perks(wallet: string) {
   return {
     seekerGenesisToken: seeker,
     practiceDailyLimit: seeker ? DAILY_LIMIT_SEEKER : DAILY_LIMIT_PER_WALLET,
+    practiceDailyLimitStandard: DAILY_LIMIT_PER_WALLET,
+    practiceDailyLimitSeeker: DAILY_LIMIT_SEEKER,
     practiceUsedToday: used && used.day === today ? used.count : 0,
     aliothFeeBps: env.aliothFeeBps,
   }
