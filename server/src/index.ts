@@ -10,6 +10,7 @@ import { LogoError, logo } from './logo.js'
 import { receipt } from './receipt.js'
 import { buildTransfer, NATIVE_SOL } from './transfer.js'
 import { league } from './league.js'
+import { practiceTradesCsv, realTradesCsv } from './export.js'
 import * as v from './validate.js'
 
 const app = new Hono()
@@ -140,6 +141,19 @@ app.post('/v1/swap', async (c) => {
 app.get('/v1/league', async (c) => {
   const w = c.req.query('wallet')
   return c.json(await league(w ? v.solanaAddress(w, 'wallet') : undefined))
+})
+
+// ---------- CSV export ----------
+app.get('/v1/wallets/:address/export', async (c) => {
+  const wallet = v.solanaAddress(c.req.param('address'), 'wallet')
+  const kind = v.oneOf(c.req.query('kind'), ['real', 'practice'] as const, 'real')
+  const csv = kind === 'real' ? await realTradesCsv(wallet) : await practiceTradesCsv(wallet)
+  const day = new Date().toISOString().slice(0, 10)
+  // The byte-order mark makes Excel read the file as UTF-8 (token symbols can be in any script).
+  return c.body(`\uFEFF${csv}`, 200, {
+    'content-type': 'text/csv; charset=utf-8',
+    'content-disposition': `attachment; filename="alioth-${kind}-trades-${day}.csv"`,
+  })
 })
 
 // ---------- Send (mainnet, the user's wallet signs and sends) ----------

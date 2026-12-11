@@ -272,3 +272,16 @@ test('practice memos carry the wallet and older memos still parse', async () => 
   assert.equal(parseMemo(`x | alioth:v1|buy|So11111111111111111111111111111111111111112|1.5|100|SOL|${W}`)?.wallet, W)
   assert.equal(parseMemo('x | alioth:v1|buy|So11111111111111111111111111111111111111112|1.5|100|SOL')?.wallet, null)
 })
+
+test('CSV cells are quoted and formula-like text is neutralised', async () => {
+  const { cell, toCsv } = await import('../src/export.js')
+  assert.equal(cell('BONK'), 'BONK')
+  assert.equal(cell('a,b'), '"a,b"')
+  assert.equal(cell('say "hi"'), '"say ""hi"""')
+  assert.equal(cell('=HYPERLINK("x")'), `"'=HYPERLINK(""x"")"`)
+  assert.equal(cell('@SUM(A1)'), "'@SUM(A1)")
+  assert.equal(cell('-12.5'), '-12.5')
+  assert.equal(cell(-3), '-3')
+  assert.equal(cell(null), '')
+  assert.equal(toCsv(['a', 'b'], [[1, 'x']]), 'a,b\r\n1,x\r\n')
+})
