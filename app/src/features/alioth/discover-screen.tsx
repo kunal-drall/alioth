@@ -4,7 +4,7 @@ import { useState } from 'react'
 import { ScrollView, Text, TextInput, View } from 'react-native'
 
 import { extractTokenAddress } from '@/features/alioth/format'
-import { useScreener, useScreeners, useTrending } from '@/features/alioth/queries'
+import { useMovers, useScreener, useScreeners, useThemes, useTrending } from '@/features/alioth/queries'
 import {
   CoinGeckoAttribution,
   EmptyState,
@@ -13,7 +13,8 @@ import {
   Pill,
   SectionTitle,
 } from '@/features/alioth/ui/common'
-import { Button, Card, Divider, IconButton, PageTitle, SkyGlow, Sparkle } from '@/features/alioth/ui/kit'
+import { MoverRow, ThemeCard } from '@/features/alioth/ui/discover'
+import { Button, Card, Divider, IconButton, PageTitle, Segmented, SkyGlow, Sparkle } from '@/features/alioth/ui/kit'
 import { TokenRow } from '@/features/alioth/ui/token-row'
 import { useTheme } from '@/features/shell/data-access/use-theme'
 import { ShellUiPage } from '@/features/shell/ui/shell-ui-page'
@@ -92,6 +93,9 @@ export function DiscoverScreen() {
         />
       </Card>
 
+      <TopMovers onOpen={openToken} />
+      <Themes />
+
       <ScrollView
         className="-mx-5"
         contentContainerClassName="gap-2 px-5"
@@ -137,5 +141,70 @@ export function DiscoverScreen() {
       </Text>
       <CoinGeckoAttribution />
     </ShellUiPage>
+  )
+}
+
+function TopMovers({ onOpen }: { onOpen: (address: string) => void }) {
+  const [side, setSide] = useState<'up' | 'down'>('up')
+  const movers = useMovers('24h')
+  const list = side === 'up' ? movers.data?.gainers : movers.data?.losers
+  return (
+    <View className="gap-3">
+      <View className="gap-1">
+        <SectionTitle>Top movers today</SectionTitle>
+        <Text className="font-body text-sm leading-5 text-muted">
+          Solana coins with the biggest moves in 24 hours, and why they moved. Only coins with real liquidity on Solana.
+        </Text>
+      </View>
+      <Segmented
+        onChange={setSide}
+        options={[
+          { value: 'up', label: 'Rising', icon: 'trending-up' },
+          { value: 'down', label: 'Falling', icon: 'trending-down' },
+        ]}
+        value={side}
+      />
+      {movers.isPending ? (
+        <LoadingRows rows={4} />
+      ) : movers.isError ? (
+        <ErrorState error={movers.error} onRetry={() => void movers.refetch()} />
+      ) : !list || list.length === 0 ? (
+        <EmptyState detail="No coin passes the filters right now." icon="pulse-outline" title="Quiet market" />
+      ) : (
+        <Card className="p-0 py-1" tone="surface">
+          {list.slice(0, 5).map((t, i) => (
+            <View key={t.address}>
+              {i > 0 ? <Divider className="mx-4" /> : null}
+              <MoverRow onPress={() => onOpen(t.address)} token={t} />
+            </View>
+          ))}
+        </Card>
+      )}
+    </View>
+  )
+}
+
+function Themes() {
+  const router = useRouter()
+  const themes = useThemes()
+  if (themes.isError || (themes.data && themes.data.themes.length === 0)) return null
+  return (
+    <View className="gap-3">
+      <View className="gap-1">
+        <SectionTitle>Invest in an idea</SectionTitle>
+        <Text className="font-body text-sm leading-5 text-muted">
+          Themes group Solana coins by what they do, using CoinGecko&apos;s categories.
+        </Text>
+      </View>
+      {themes.isPending ? (
+        <LoadingRows rows={1} />
+      ) : (
+        <ScrollView className="-mx-5" contentContainerClassName="gap-3 px-5" horizontal showsHorizontalScrollIndicator={false}>
+          {themes.data.themes.map((t) => (
+            <ThemeCard key={t.id} onPress={() => router.push({ pathname: '/theme/[id]', params: { id: t.id } })} theme={t} />
+          ))}
+        </ScrollView>
+      )}
+    </View>
   )
 }

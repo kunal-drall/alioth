@@ -6,6 +6,10 @@ import {
   type ChartRange,
   type Perks,
   type CheckResult,
+  type Movers,
+  type ThemeDetail,
+  type ThemeList,
+  type TokenStory,
   type PracticePortfolio,
   type ScreenerList,
   type ScreenerResult,
@@ -14,6 +18,7 @@ import {
   type TokenDetail,
   type TokenList,
   type WalletPortfolio,
+  type League,
 } from '@/features/alioth/api'
 
 export const useTrending = () =>
@@ -82,5 +87,33 @@ export const usePerks = (address: string | undefined) =>
     enabled: Boolean(address),
     queryKey: ['perks', address],
     queryFn: () => api<Perks>(`/v1/perks/${address}`),
+    staleTime: 60_000,
+  })
+
+export const useMovers = (window: '24h' | '7d' = '24h') =>
+  useQuery({
+    queryKey: ['movers', window],
+    queryFn: () => api<Movers>(`/v1/discover/movers?window=${window}`),
+    staleTime: 3 * 60_000,
+  })
+
+export const useThemes = () =>
+  useQuery({ queryKey: ['themes'], queryFn: () => api<ThemeList>('/v1/themes'), staleTime: 10 * 60_000 })
+
+export const useThemeDetail = (id: string) =>
+  useQuery({ queryKey: ['theme', id], queryFn: () => api<ThemeDetail>(`/v1/themes/${id}`), staleTime: 5 * 60_000 })
+
+export const useTokenStory = (address: string) =>
+  useQuery({
+    queryKey: ['story', address],
+    queryFn: () => api<TokenStory>(`/v1/tokens/${address}/story`),
+    staleTime: 10 * 60_000,
+  })
+
+/** This week's practice league, with the connected wallet's own place. */
+export const useLeague = (wallet: string | undefined) =>
+  useQuery({
+    queryKey: ['league', wallet],
+    queryFn: () => api<League>(`/v1/league${wallet ? `?wallet=${wallet}` : ''}`),
     staleTime: 60_000,
   })

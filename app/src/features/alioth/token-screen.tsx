@@ -7,7 +7,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context'
 
 import type { ChartRange, CheckResult } from '@/features/alioth/api'
 import { changeTone, pct, price, shortAddress, usd } from '@/features/alioth/format'
-import { useChart, useCheck, useToken } from '@/features/alioth/queries'
+import { useChart, useCheck, useToken, useTokenStory } from '@/features/alioth/queries'
 import {
   CoinGeckoAttribution,
   ErrorState,
@@ -16,7 +16,8 @@ import {
   Stat,
   TokenAvatar,
 } from '@/features/alioth/ui/common'
-import { Button, Card, DeltaBadge, Figure, Segmented } from '@/features/alioth/ui/kit'
+import { whySource } from '@/features/alioth/ui/discover'
+import { Button, Card, DeltaBadge, Divider, Figure, Segmented } from '@/features/alioth/ui/kit'
 import { PriceChart } from '@/features/alioth/ui/price-chart'
 import { useTheme } from '@/features/shell/data-access/use-theme'
 import { ShellUiPage } from '@/features/shell/ui/shell-ui-page'
@@ -149,6 +150,8 @@ export function TokenScreen({ address }: { address: string }) {
           </Card>
         ) : null}
 
+        <WhyMoving address={address} />
+
         <View className="gap-3">
           <SectionTitle>Market</SectionTitle>
           <View className="flex-row flex-wrap gap-2.5">
@@ -189,6 +192,46 @@ export function TokenScreen({ address }: { address: string }) {
         <Button className="flex-1" disabled={!t} label="Buy" onPress={() => trade('buy')} />
         <Button className="flex-1" disabled={!t} label="Sell" onPress={() => trade('sell')} variant="secondary" />
       </View>
+    </View>
+  )
+}
+
+function WhyMoving({ address }: { address: string }) {
+  const story = useTokenStory(address)
+  const { mutedColor } = useTheme()
+  if (!story.data) return null
+  const { why, news } = story.data
+  return (
+    <View className="gap-3">
+      <SectionTitle>Why it&apos;s moving</SectionTitle>
+      <Card className="gap-2" tone="surface">
+        <Text className="font-body-medium text-[15px] leading-[22px] text-foreground">{why.text}</Text>
+        {why.detail ? <Text className="font-body text-sm leading-5 text-muted">{why.detail}</Text> : null}
+        <Text className="font-body text-xs text-muted">{whySource(why)}</Text>
+      </Card>
+      {news.length > 0 ? (
+        <Card className="p-0 py-1" tone="surface">
+          {news.map((a, i) => (
+            <View key={a.url}>
+              {i > 0 ? <Divider className="mx-4" /> : null}
+              <Pressable
+                accessibilityHint={`Opens the article on ${a.source}`}
+                accessibilityRole="link"
+                className="flex-row items-start gap-3 px-4 py-3"
+                onPress={() => void Linking.openURL(a.url)}
+              >
+                <View className="flex-1 gap-1">
+                  <Text className="font-body-medium text-sm leading-5 text-foreground" numberOfLines={2}>
+                    {a.title}
+                  </Text>
+                  <Text className="font-body text-xs text-muted">{a.source}</Text>
+                </View>
+                <Ionicons color={mutedColor} name="open-outline" size={14} style={{ marginTop: 3 }} />
+              </Pressable>
+            </View>
+          ))}
+        </Card>
+      ) : null}
     </View>
   )
 }

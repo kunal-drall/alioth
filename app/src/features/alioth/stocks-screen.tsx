@@ -92,6 +92,7 @@ export function StockScreen({ id }: { id: string }) {
     )
   }
   const s = stock.data
+  const anchor = s.reference ? 'the real share' : 'the average'
   return (
     <ShellUiPage>
       <Stack.Screen options={{ title: s.symbol }} />
@@ -109,16 +110,33 @@ export function StockScreen({ id }: { id: string }) {
         </View>
       </View>
       <View className="gap-2.5">
-        <Figure size={52}>{price(s.tokenizedAvgPriceUsd)}</Figure>
+        <Figure size={52}>{price(s.reference?.priceUsd ?? s.tokenizedAvgPriceUsd)}</Figure>
         <DeltaBadge text={`${pct(s.change24hPct)} today`} tone={changeTone(s.change24hPct)} />
-        <Text className="font-body text-xs text-muted">Average across tokenized versions</Text>
+        <Text className="font-body text-xs leading-4 text-muted">
+          {s.reference
+            ? `Share price tracked by ${s.reference.venues} stock perpetual markets. Tokens average ${price(s.tokenizedAvgPriceUsd)}.`
+            : 'Average across tokenized versions. No share-price reference is available right now.'}
+        </Text>
       </View>
+
+      <View
+        className="flex-row items-center gap-2.5 rounded-3xl border border-border bg-surface px-4 py-3"
+        accessibilityLabel={s.market.label}
+      >
+        <View className={`h-2 w-2 rounded-full ${s.market.open ? 'bg-success' : 'bg-muted'}`} />
+        <Text className="flex-1 font-body text-sm leading-5 text-foreground">{s.market.label}</Text>
+      </View>
+      {!s.market.open ? (
+        <Text className="-mt-2 font-body text-xs leading-4 text-muted">
+          While the market is closed, token prices can drift from the share price and gaps are common at the open.
+        </Text>
+      ) : null}
 
       <View className="gap-3">
         <SectionTitle>Versions on Solana</SectionTitle>
         <Text className="font-body text-sm leading-5 text-muted">
-          Different issuers wrap the same stock. Compare each one&apos;s price with the average, and its liquidity,
-          before you pick one.
+          Different issuers wrap the same stock. Compare each one&apos;s price with {anchor}, its liquidity, and what its
+          issuer can do, before you pick one.
         </Text>
         {s.tokens.length === 0 ? (
           <EmptyState
@@ -153,8 +171,8 @@ export function StockScreen({ id }: { id: string }) {
               <View className="flex-row gap-2">
                 <Stat
                   className="border-0 bg-surface-secondary"
-                  label="Compared with average"
-                  value={pct(t.spreadVsAvgPct)}
+                  label={s.reference ? 'Against the share' : 'Against average'}
+                  value={pct(t.premiumPct, { sign: true })}
                 />
                 <Stat
                   className="border-0 bg-surface-secondary"
@@ -162,10 +180,27 @@ export function StockScreen({ id }: { id: string }) {
                   value={usd(t.liquidityUsd, { compact: true })}
                 />
               </View>
+              {t.powers && t.powers.length > 0 ? (
+                <View className="gap-2 pt-1">
+                  <Text className="font-body-medium text-xs text-muted">What the issuer can do</Text>
+                  {t.powers.map((p) => (
+                    <View className="flex-row gap-2" key={p.title}>
+                      <View
+                        className={`mt-[7px] h-1.5 w-1.5 rounded-full ${p.level === 'warn' ? 'bg-warning' : 'bg-muted'}`}
+                      />
+                      <Text className="flex-1 font-body text-[13px] leading-[18px] text-foreground">{p.title}</Text>
+                    </View>
+                  ))}
+                </View>
+              ) : null}
             </PressableScale>
           ))
         )}
       </View>
+      <Card className="gap-1.5" tone="surface">
+        <Text className="font-body-medium text-sm text-foreground">What you own</Text>
+        <Text className="font-body text-sm leading-5 text-muted">{s.rightsNote}</Text>
+      </Card>
       <CoinGeckoAttribution />
     </ShellUiPage>
   )

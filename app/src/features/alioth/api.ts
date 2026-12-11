@@ -199,8 +199,80 @@ export interface StockDetail {
     priceUsd: number | null
     liquidityUsd: number | null
     spreadVsAvgPct: number | null
+    /** Price against the real share, or against the tokenized average when there is no reference. */
+    premiumPct: number | null
+    powers: IssuerPower[] | null
   }[]
+  /** The share price stock perpetual markets track (their index price), median across venues. */
+  reference: { priceUsd: number; venues: number; source: string } | null
+  market: { open: boolean; label: string }
+  rightsNote: string
   otherChains: number
+  attribution: Attribution
+}
+
+export interface IssuerPower {
+  level: 'warn' | 'info'
+  title: string
+  detail: string
+}
+
+export interface Why {
+  /** insight: a dated CoinGecko insight. facts: a line computed from CoinGecko market data. */
+  kind: 'insight' | 'facts'
+  text: string
+  postedAt: string | null
+}
+
+export interface DiscoverToken {
+  address: string
+  coinId: string
+  symbol: string
+  name: string
+  image: string | null
+  priceUsd: number | null
+  change24hPct: number | null
+  change7dPct: number | null
+  marketCapUsd: number | null
+  volume24hUsd: number | null
+  liquidityUsd: number | null
+  why: Why
+}
+
+export interface Movers {
+  window: '24h' | '7d'
+  gainers: DiscoverToken[]
+  losers: DiscoverToken[]
+  attribution: Attribution
+}
+
+export interface ThemeSummary {
+  id: string
+  title: string
+  blurb: string
+  marketCapUsd: number | null
+  change24hPct: number | null
+  images: string[]
+}
+
+export interface ThemeList {
+  themes: ThemeSummary[]
+  attribution: Attribution
+}
+
+export interface ThemeDetail {
+  id: string
+  title: string
+  blurb: string
+  change24hPct: number | null
+  tokens: DiscoverToken[]
+  attribution: Attribution
+}
+
+export interface TokenStory {
+  coinId: string | null
+  why: Why & { detail: string | null }
+  news: { title: string; url: string; source: string; postedAt: string }[]
   attribution: Attribution
 }
 
@@ -293,4 +365,38 @@ export interface Perks {
   practiceDailyLimit: number
   practiceUsedToday: number
   aliothFeeBps: number
+}
+
+export interface TransferPlan {
+  transaction: string
+  summary: {
+    symbol: string
+    amount: string
+    to: string
+    networkFeeSol: number
+    createsAccount: boolean
+    accountDepositSol: number
+    notes: string[]
+  }
+  attribution: Attribution
+}
+
+export interface LeagueEntry {
+  rank: number
+  wallet: string
+  name: string | null
+  returnPct: number
+  pnlUsd: number
+  investedUsd: number
+  trades: number
+  seeker: boolean
+}
+
+export interface League {
+  week: { start: string; end: string }
+  players: number
+  minTrades: number
+  entries: LeagueEntry[]
+  you: LeagueEntry | null
+  attribution: Attribution
 }
