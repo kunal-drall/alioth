@@ -9,12 +9,14 @@ import {
   type TopHolder,
   type TradeAttributes,
 } from './coingecko.js'
+import { coinMints, coinStory, factLine } from './discover.js'
 import { runPreTradeCheck, type CheckResult } from './precheck.js'
+import { issuerPowers, referencePrice, SHAREHOLDER_RIGHTS_NOTE, usMarketStatus } from './stockcheck.js'
 
-const NET = 'solana'
+export const NET = 'solana'
 export const ATTRIBUTION = { text: 'Data provided by CoinGecko API', url: 'https://www.coingecko.com/en/api' } as const
 
-const n = (v: string | number | null | undefined): number | null => {
+export const n = (v: string | number | null | undefined): number | null => {
   if (v === null || v === undefined || v === '') return null
   const x = Number(v)
   return Number.isFinite(x) ? x : null
@@ -172,6 +174,8 @@ export interface PoolRow {
   liquidityUsd: number | null
   volume24hUsd: number | null
   createdAt: string | null
+  buys24h?: number | null
+  sells24h?: number | null
 }
 
 /** A reserve over 100x a day's trading, above $1M, is the signature of a fake pool, not of a quiet one. */
@@ -201,6 +205,8 @@ const poolRow = (p: JsonApiItem<PoolAttributes>): PoolRow => ({
   liquidityUsd: n(p.attributes.reserve_in_usd),
   volume24hUsd: n(p.attributes.volume_usd?.h24),
   createdAt: p.attributes.pool_created_at,
+  buys24h: p.attributes.transactions?.h24?.buys ?? null,
+  sells24h: p.attributes.transactions?.h24?.sells ?? null,
 })
 
 function tokenInfo(address: string) {
@@ -247,6 +253,29 @@ export async function token(address: string) {
         }
       : null,
     pools,
+    attribution: ATTRIBUTION,
+  }
+}
+
+/** "Why it's moving" for a token page: CoinGecko's latest insight and news for the coin, or a line of facts. */
+export async function tokenStory(address: string) {
+  const [detail, mints] = await Promise.all([token(address), coinMints().catch(() => null)])
+  const t = detail.token
+  // Wrapped SOL is how SOL trades in pools; its news and insights live under the `solana` coin.
+  const coinId = address === WSOL_MINT ? 'solana' : (t.coingeckoId ?? mints?.coinOf.get(address) ?? null)
+  const story = await coinStory(coinId)
+  const top = detail.pools[0]
+  return {
+    coinId,
+    why: story.insight
+      ? { kind: 'insight' as const, text: story.insight.title, detail: story.insight.description, postedAt: story.insight.postedAt }
+      : {
+          kind: 'facts' as const,
+          text: factLine({ change24hPct: t.change24hPct, volume24hUsd: t.volume24hUsd, marketCapUsd: address === WSOL_MINT ? null : (t.marketCapUsd ?? t.fdvUsd), buys24h: top?.buys24h, sells24h: top?.sells24h }),
+          detail: null,
+          postedAt: null,
+        },
+    news: story.news,
     attribution: ATTRIBUTION,
   }
 }
@@ -530,11 +559,16 @@ interface RwaDetail extends RwaMarket {
 
 export async function stock(id: string) {
   const r = await cg<RwaDetail>(`/rwas/${id}`, { tokens: true, tokenized_market_data: true }, 5 * 60_000)
-  const reference = r.tokenized_market_data?.current_price ?? null
-  const onSolana = (r.tokens ?? []).filter((t) => typeof t.platforms?.solana === 'string' && t.platforms.solana.length > 0)
-  const meta: Awaited<ReturnType<typeof tokensMeta>> = onSolana.length
-    ? await tokensMeta(onSolana.slice(0, 30).map((t) => t.platforms.solana!)).catch(() => new Map())
-    : new Map()
+  const tokenizedAvg = r.tokenized_market_data?.current_price ?? null
+  const onSolana = (r.tokens ?? []).filter((t) => typeof t.platforms?.solana === 'string' && t.platforms.solana.length > 0).slice(0, 30)
+  const mints = onSolana.map((t) => t.platforms.solana!)
+  const [meta, reference, powers] = await Promise.all([
+    mints.length ? tokensMeta(mints).catch(() => new Map() as Awaited<ReturnType<typeof tokensMeta>>) : new Map() as Awaited<ReturnType<typeof tokensMeta>>,
+    referencePrice(id),
+    issuerPowers(mints),
+  ])
+  // Premiums are measured against the share price perp markets track; without one, against the tokenized average.
+  const base = reference?.priceUsd ?? tokenizedAvg
 
   return {
     id: r.id,
@@ -542,8 +576,13 @@ export async function stock(id: string) {
     name: r.name,
     image: imageOf(r.image),
     // Average price across all tokenized versions of this stock (not the stock exchange price).
-    tokenizedAvgPriceUsd: reference,
+    tokenizedAvgPriceUsd: tokenizedAvg,
     change24hPct: r.tokenized_market_data?.price_change_percentage_24h ?? null,
+    reference: reference
+      ? { priceUsd: reference.priceUsd, venues: reference.venues, source: 'Index price of stock perpetual markets on CoinGecko' }
+      : null,
+    market: usMarketStatus(),
+    rightsNote: SHAREHOLDER_RIGHTS_NOTE,
     tokens: onSolana.map((t) => {
       const mint = t.platforms.solana!
       const m = meta.get(mint)
@@ -555,7 +594,10 @@ export async function stock(id: string) {
         issuer: t.issuer_details?.name ?? null,
         priceUsd: price,
         liquidityUsd: m?.liquidityUsd ?? null,
-        spreadVsAvgPct: price !== null && reference ? (price / reference - 1) * 100 : null,
+        spreadVsAvgPct: price !== null && tokenizedAvg ? (price / tokenizedAvg - 1) * 100 : null,
+        /** Price against the real share (or the tokenized average when no reference exists). */
+        premiumPct: price !== null && base ? (price / base - 1) * 100 : null,
+        powers: powers.get(mint) ?? null,
       }
     }),
     otherChains: (r.tokens ?? []).length - onSolana.length,

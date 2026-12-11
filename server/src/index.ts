@@ -3,6 +3,7 @@ import { Hono, type Context } from 'hono'
 import { UpstreamError } from './coingecko.js'
 import { ConfigError, env } from './env.js'
 import { buildSwap, quote } from './jupiter.js'
+import * as discover from './discover.js'
 import * as market from './market.js'
 import * as practice from './practice.js'
 import { LogoError, logo } from './logo.js'
@@ -93,6 +94,10 @@ app.get('/v1/tokens/:address/chart', async (c) =>
 app.get('/v1/prices', async (c) => c.json(await market.prices(v.solanaAddresses(c.req.query('addresses'), 100))))
 app.get('/v1/wallets/:address/portfolio', async (c) => c.json(await market.walletPortfolio(v.solanaAddress(c.req.param('address')))))
 app.get('/v1/stocks', async (c) => c.json(await market.stocks()))
+app.get('/v1/discover/movers', async (c) => c.json(await discover.movers(v.oneOf(c.req.query('window'), ['24h', '7d'] as const, '24h'))))
+app.get('/v1/themes', async (c) => c.json(await discover.themes()))
+app.get('/v1/themes/:id', async (c) => c.json(await discover.theme(v.oneOf(c.req.param('id'), discover.THEME_IDS, discover.THEME_IDS[0]!))))
+app.get('/v1/tokens/:address/story', async (c) => c.json(await market.tokenStory(v.solanaAddress(c.req.param('address')))))
 app.get('/v1/stocks/:id', async (c) => c.json(await market.stock(v.slug(c.req.param('id')))))
 
 // ---------- Trading (mainnet, Jupiter route, user signs in their wallet) ----------
