@@ -2,13 +2,16 @@ import Ionicons from '@expo/vector-icons/Ionicons'
 import Constants from 'expo-constants'
 import { useRouter } from 'expo-router'
 import { useMobileWallet } from '@wallet-ui/react-native-kit'
+import { useState } from 'react'
 import { Linking, Text, View } from 'react-native'
+import { requestPinWidget } from 'react-native-android-widget'
 
 import { SKR_MINT } from '@/features/alioth/config'
 import { price } from '@/features/alioth/format'
 import { usePerks, useToken } from '@/features/alioth/queries'
 import { ChangeText, CoinGeckoAttribution, SectionTitle, TokenAvatar } from '@/features/alioth/ui/common'
-import { Card, Figure, PageTitle, PressableScale, SkyGlow, Sparkle } from '@/features/alioth/ui/kit'
+import { Button, Card, Figure, PageTitle, PressableScale, SkyGlow, Sparkle } from '@/features/alioth/ui/kit'
+import { MOVERS_WIDGET } from '@/features/alioth/widget/movers-widget'
 import { useAppCluster } from '@/features/cluster/data-access/cluster-provider'
 import { PALETTE, useTheme } from '@/features/shell/data-access/use-theme'
 import { ShellUiPage } from '@/features/shell/ui/shell-ui-page'
@@ -25,6 +28,16 @@ export function ProfileScreen() {
   const perks = usePerks(wallet.account?.address)
   const isSeeker = perks.data?.seekerGenesisToken === true
   const used = perks.data ? Math.min(1, perks.data.practiceUsedToday / Math.max(1, perks.data.practiceDailyLimit)) : 0
+  const [widgetHint, setWidgetHint] = useState<string | null>(null)
+
+  async function addWidget() {
+    const asked = await requestPinWidget({ widgetName: MOVERS_WIDGET }).catch(() => false)
+    setWidgetHint(
+      asked
+        ? null
+        : 'Your launcher can’t add widgets from an app. Long-press your home screen, tap Widgets, and find Alioth.',
+    )
+  }
 
   return (
     <ShellUiPage>
@@ -89,6 +102,16 @@ export function ProfileScreen() {
           <NavRow detail="Your address and QR code" icon="arrow-down-circle-outline" label="Receive" onPress={() => router.push('/receive')} />
           <NavRow detail="SOL, USDC or any token" icon="arrow-up-circle-outline" label="Send" onPress={() => router.push('/send')} />
         </View>
+        <Card className="gap-3" tone="surface">
+          <View className="gap-1.5">
+            <Text className="font-body-medium text-[15px] text-foreground">Today’s risers on your home screen</Text>
+            <Text className="font-body text-sm leading-5 text-muted">
+              A widget with the top three risers on Solana. Tap one to open its check.
+            </Text>
+          </View>
+          <Button icon="add" label="Add the widget" onPress={() => void addWidget()} size="md" variant="secondary" />
+          {widgetHint ? <Text className="font-body text-xs leading-4 text-muted">{widgetHint}</Text> : null}
+        </Card>
         <Card className="gap-1.5" tone="surface">
           <Text className="font-body-medium text-[15px] text-foreground">Check a token from any app</Text>
           <Text className="font-body text-sm leading-5 text-muted">

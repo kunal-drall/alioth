@@ -7,6 +7,7 @@ import * as SplashScreen from 'expo-splash-screen'
 import { useEffect } from 'react'
 
 import { useAlertWatcher } from '@/features/alioth/alerts/use-alert-watcher'
+import { useWidgetRefresh } from '@/features/alioth/widget/use-widget-refresh'
 import { AppProviders } from '@/features/core/data-access/app-providers'
 import { useTheme } from '@/features/shell/data-access/use-theme'
 
@@ -37,6 +38,7 @@ export default function Layout() {
 function RootStack() {
   const { backgroundColor, navigationHeaderOptions } = useTheme()
   useAlertWatcher()
+  useWidgetRefresh()
   return (
     <Stack
       screenOptions={{

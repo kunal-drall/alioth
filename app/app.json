@@ -53,7 +53,26 @@
       ],
       "./plugins/with-check-from-anywhere",
       "expo-background-task",
-      "expo-sharing"
+      "expo-sharing",
+      [
+        "react-native-android-widget",
+        {
+          "widgets": [
+            {
+              "name": "Movers",
+              "label": "Alioth: rising today",
+              "description": "Today's top risers on Solana, with prices from CoinGecko",
+              "minWidth": "250dp",
+              "minHeight": "110dp",
+              "targetCellWidth": 4,
+              "targetCellHeight": 2,
+              "resizeMode": "horizontal|vertical",
+              "updatePeriodMillis": 1800000,
+              "previewImage": "./assets/images/widget-preview.png"
+            }
+          ]
+        }
+      ]
     ],
     "scheme": "alioth",
     "slug": "alioth",
