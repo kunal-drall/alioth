@@ -130,26 +130,26 @@ export function TradeScreen({ address, side }: { address: string; side: 'buy' | 
           </Text>
         </View>
 
-        <View className="items-center gap-4 py-4">
+        <View className="items-center gap-4 py-6">
           <View className="flex-row items-center gap-2">
             {t ? <TokenAvatar size={26} symbol={t.symbol} uri={t.image} /> : null}
-            <Text className="font-body-bold text-sm text-muted">
+            <Text className="font-body-medium text-sm text-muted">
               {verb} {t?.symbol ?? ''} with
             </Text>
           </View>
           <View className="flex-row items-center justify-center">
-            <Text className="font-display text-[56px] leading-[64px]" style={{ color: mutedColor }}>
+            <Text className="font-display text-[68px] leading-[76px]" style={{ color: mutedColor }}>
               $
             </Text>
             <TextInput
               accessibilityLabel="Amount in US dollars"
-              className="min-w-[80px] font-display text-[56px] leading-[64px] text-foreground"
+              className="min-w-[80px] font-display text-[68px] leading-[76px] text-foreground"
               inputMode="decimal"
               keyboardType="decimal-pad"
               maxLength={8}
               onChangeText={setUsdText}
               selectionColor={mutedColor}
-              style={{ fontVariant: ['tabular-nums'] }}
+              style={{ fontVariant: ['tabular-nums'], letterSpacing: -1 }}
               value={usdText}
             />
           </View>
@@ -166,7 +166,7 @@ export function TradeScreen({ address, side }: { address: string; side: 'buy' | 
         {!wallet.account ? null : isReal ? (
           <RealQuote quote={quote} side={side} />
         ) : (
-          <Card className="gap-1" tone="surface">
+          <Card className="gap-0 py-3" tone="surface">
             <LineItem label={`${verb} at the CoinGecko price`} value={price(t?.priceUsd)} />
             <LineItem
               label={side === 'buy' ? 'You get' : 'You sell'}
@@ -174,8 +174,8 @@ export function TradeScreen({ address, side }: { address: string; side: 'buy' | 
             />
             <LineItem label="Alioth fee" value="$0.00" />
             <LineItem label="Network fee" value="Paid by Alioth" />
-            <Divider />
-            <Text className="pt-3 font-body text-xs leading-[18px] text-muted">
+            <Divider className="my-1" />
+            <Text className="pt-2 font-body text-xs leading-[18px] text-muted">
               Recorded on devnet as a memo that your wallet signs. Your practice portfolio is rebuilt from these memos.
             </Text>
           </Card>
@@ -222,7 +222,7 @@ function RealQuote({ quote, side }: { quote: ReturnType<typeof useQuote>; side: 
   const q = quote.data
   const c = q.costs
   return (
-    <Card className="gap-1" tone="surface">
+    <Card className="gap-0 py-3" tone="surface">
       <LineItem label="You pay" value={`${fmtAmount(q.input.amount)} ${q.input.symbol}`} />
       <LineItem label="You get, estimated" value={`${fmtAmount(q.output.amount)} ${q.output.symbol}`} />
       <LineItem
@@ -230,7 +230,7 @@ function RealQuote({ quote, side }: { quote: ReturnType<typeof useQuote>; side: 
         label="You get at least"
         value={`${fmtAmount(q.output.minAmount)} ${q.output.symbol}`}
       />
-      <Divider />
+      <Divider className="my-1" />
       <LineItem
         hint="Pool fees, price impact and spread, compared with the CoinGecko price"
         label="Trading cost"
@@ -245,7 +245,7 @@ function RealQuote({ quote, side }: { quote: ReturnType<typeof useQuote>; side: 
           value={usd(c.tokenAccountDepositUsd)}
         />
       ) : null}
-      <Divider />
+      <Divider className="my-1" />
       <LineItem label="Total cost, at most" strong value={usd(c.totalMaxUsd)} />
       <Text className="pt-2 font-body text-xs leading-[18px] text-muted">
         Routed by Jupiter through {q.route.join(', ') || 'the best pools'}. {side === 'buy' ? 'Paid' : 'Paid out'} in

@@ -13,9 +13,9 @@ import {
   Pill,
   SectionTitle,
 } from '@/features/alioth/ui/common'
-import { Button, Card, IconButton, PageTitle, Sparkle } from '@/features/alioth/ui/kit'
+import { Button, Card, Divider, IconButton, PageTitle, SkyGlow, Sparkle } from '@/features/alioth/ui/kit'
 import { TokenRow } from '@/features/alioth/ui/token-row'
-import { PALETTE, useTheme } from '@/features/shell/data-access/use-theme'
+import { useTheme } from '@/features/shell/data-access/use-theme'
 import { ShellUiPage } from '@/features/shell/ui/shell-ui-page'
 
 const TRENDING = 'trending'
@@ -44,6 +44,7 @@ export function DiscoverScreen() {
 
   return (
     <ShellUiPage>
+      <SkyGlow />
       <PageTitle
         right={<IconButton icon="scan" label="Scan a QR code" onPress={() => router.push('/scan')} />}
         subtitle="Tokens moving on Solana right now"
@@ -51,13 +52,13 @@ export function DiscoverScreen() {
       />
 
       <View className="gap-1.5">
-        <View className="h-14 flex-row items-center gap-2.5 rounded-full bg-surface px-5">
-          <Ionicons color={mutedColor} name="search" size={19} />
+        <View className="h-[52px] flex-row items-center gap-2.5 rounded-full border border-border bg-surface px-5">
+          <Ionicons color={mutedColor} name="search" size={18} />
           <TextInput
             accessibilityLabel="Token address or link"
             autoCapitalize="none"
             autoCorrect={false}
-            className="flex-1 font-body text-base text-foreground"
+            className="flex-1 font-body text-[15px] text-foreground"
             onChangeText={setQuery}
             onSubmitEditing={submitQuery}
             placeholder="Paste a token address or link"
@@ -73,23 +74,21 @@ export function DiscoverScreen() {
         ) : null}
       </View>
 
-      <Card className="gap-3" tone="star">
-        <View className="flex-row items-center gap-2">
-          <Sparkle color={PALETTE.sky} size={16} />
-          <Text className="font-body-extrabold text-sm text-sky">Before you buy</Text>
-        </View>
-        <Text className="font-display text-[26px] leading-[30px] text-sky">Check any token in one tap.</Text>
-        <Text className="font-body text-sm leading-5 text-sky/80">
+      <Card className="gap-3 p-6" tone="glow">
+        <Sparkle size={18} />
+        <Text className="font-body-semibold text-[28px] leading-[32px] text-foreground" style={{ letterSpacing: -0.9 }}>
+          Check any token in one tap.
+        </Text>
+        <Text className="font-body text-sm leading-5 text-muted">
           Paste an address or scan a QR code. Alioth checks liquidity, holders, mint and freeze rights, and the honeypot
           test, then explains each finding in plain words.
         </Text>
         <Button
-          className="mt-1 self-start"
-          icon="qr-code"
+          className="mt-2 self-start"
+          icon="qr-code-outline"
           label="Scan a QR code"
           onPress={() => router.push('/scan')}
           size="md"
-          variant="ink"
         />
       </Card>
 
@@ -123,11 +122,14 @@ export function DiscoverScreen() {
           title="No tokens right now"
         />
       ) : (
-        <View className="gap-2">
-          {active.data.tokens.slice(0, 25).map((t) => (
-            <TokenRow key={t.address} onPress={() => openToken(t.address)} token={t} />
+        <Card className="p-0 py-1" tone="surface">
+          {active.data.tokens.slice(0, 25).map((t, i) => (
+            <View key={t.address}>
+              {i > 0 ? <Divider className="mx-4" /> : null}
+              <TokenRow onPress={() => openToken(t.address)} token={t} />
+            </View>
           ))}
-        </View>
+        </Card>
       )}
 
       <Text className="text-center font-body text-xs text-muted">

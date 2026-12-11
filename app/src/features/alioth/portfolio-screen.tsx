@@ -15,8 +15,8 @@ import {
   SectionTitle,
   TokenAvatar,
 } from '@/features/alioth/ui/common'
-import { Button, Card, PageTitle, PressableScale, Segmented, Sparkle } from '@/features/alioth/ui/kit'
-import { PALETTE } from '@/features/shell/data-access/use-theme'
+import { Button, Card, Divider, Figure, PageTitle, PressableScale, Segmented, SkyGlow } from '@/features/alioth/ui/kit'
+import { useTheme } from '@/features/shell/data-access/use-theme'
 import { ShellUiPage } from '@/features/shell/ui/shell-ui-page'
 import { WalletUiConnectButton } from '@/features/wallet/ui/wallet-ui-connect-button'
 
@@ -34,19 +34,21 @@ export function PortfolioScreen() {
   const practice = usePracticePortfolio(tab === 'practice' ? address : undefined)
   const real = useWalletPortfolio(tab === 'wallet' ? address : undefined)
   const active = tab === 'practice' ? practice : real
+  const { colors } = useTheme()
 
   return (
     <ShellUiPage
       refreshControl={
         <RefreshControl
-          colors={[PALETTE.sky]}
+          colors={[colors.background]}
           onRefresh={() => void active.refetch()}
-          progressBackgroundColor={PALETTE.star}
+          progressBackgroundColor={colors.foreground}
           refreshing={active.isRefetching}
-          tintColor={PALETTE.star}
+          tintColor={colors.foreground}
         />
       }
     >
+      <SkyGlow />
       <PageTitle subtitle="Practice and real, kept apart" title="Portfolio" />
       <Segmented onChange={setTab} options={TABS} value={tab} />
 
@@ -78,31 +80,23 @@ function Total({
   pnl: number | null
   pnlLabel: string
 }) {
+  const { colors, isLight } = useTheme()
+  const tone = pnl === null || pnl === 0 ? colors.muted : pnl > 0 ? colors.up : colors.down
+  // Sits on the screen's glow, not in a box: the balance is the screen.
   return (
-    <Card className="gap-1 pb-6" tone="star">
-      <View className="flex-row items-center gap-2">
-        <Sparkle color={PALETTE.sky} size={14} />
-        <Text className="font-body-bold text-sm text-sky">{label}</Text>
-      </View>
-      <Text
-        adjustsFontSizeToFit
-        className="font-display text-[48px] leading-[54px] text-sky"
-        numberOfLines={1}
-        style={{ fontVariant: ['tabular-nums'] }}
-      >
-        {usd(value)}
-      </Text>
+    <View className="items-center gap-2 pb-2 pt-3">
+      <Text className="font-body text-[15px] text-muted">{label}</Text>
+      <Figure size={52}>{usd(value)}</Figure>
       <View
-        className={cn(
-          'mt-1 self-start rounded-full px-3 py-1',
-          pnl === null ? 'bg-sky/10' : pnl >= 0 ? 'bg-mint' : 'bg-ember',
-        )}
+        className="flex-row items-center gap-1.5 rounded-full border border-border px-3 py-1.5"
+        style={{ backgroundColor: isLight ? 'rgba(255,255,255,0.75)' : 'rgba(255,255,255,0.06)' }}
       >
-        <Text className="font-body-extrabold text-sm text-sky" style={{ fontVariant: ['tabular-nums'] }}>
-          {usd(pnl, { sign: true })} {pnlLabel}
+        <Text className="font-body-medium text-[13px]" style={{ color: tone, fontVariant: ['tabular-nums'] }}>
+          {usd(pnl, { sign: true })}
         </Text>
+        <Text className="font-body text-[13px] text-muted">{pnlLabel}</Text>
       </View>
-    </Card>
+    </View>
   )
 }
 
@@ -122,20 +116,20 @@ function AssetRow({
   return (
     <PressableScale
       accessibilityRole="button"
-      className="flex-row items-center gap-3 rounded-3xl bg-surface px-3.5 py-3"
+      className="flex-row items-center gap-3.5 px-4 py-3.5"
       disabled={!onPress}
       onPress={onPress}
-      pressedScale={0.98}
+      pressedScale={0.985}
     >
       <TokenAvatar symbol={symbol} uri={null} />
-      <View className="flex-1 gap-0.5">
-        <Text className="font-body-extrabold text-base text-foreground">{symbol}</Text>
+      <View className="flex-1 gap-1">
+        <Text className="font-body-medium text-base text-foreground">{symbol}</Text>
         <Text className="font-body text-xs text-muted" numberOfLines={1}>
           {detail}
         </Text>
       </View>
-      <View className="items-end gap-0.5">
-        <Text className="font-body-extrabold text-base text-foreground" style={{ fontVariant: ['tabular-nums'] }}>
+      <View className="items-end gap-1">
+        <Text className="font-body-medium text-base text-foreground" style={{ fontVariant: ['tabular-nums'] }}>
           {value}
         </Text>
         {change}
@@ -148,7 +142,7 @@ function Signed({ value }: { value: number | null }) {
   return (
     <Text
       className={cn(
-        'font-body-bold text-xs',
+        'font-body-medium text-xs',
         value === null ? 'text-muted' : value >= 0 ? 'text-success' : 'text-danger',
       )}
       style={{ fontVariant: ['tabular-nums'] }}
@@ -185,7 +179,7 @@ function PracticeView({ query }: { query: ReturnType<typeof usePracticePortfolio
       <View className="gap-3">
         <SectionTitle>Positions</SectionTitle>
         {open.length === 0 ? <Text className="font-body text-muted">All positions are closed.</Text> : null}
-        <View className="gap-2">
+        <List>
           {open.map((p) => (
             <AssetRow
               change={<Signed value={p.unrealizedUsd} />}
@@ -196,20 +190,20 @@ function PracticeView({ query }: { query: ReturnType<typeof usePracticePortfolio
               value={usd(p.valueUsd)}
             />
           ))}
-        </View>
+        </List>
       </View>
       <View className="gap-3">
         <SectionTitle>Recent practice trades</SectionTitle>
         <Card className="gap-0 py-2" tone="surface">
           {d.trades.slice(0, 10).map((t) => (
-            <View className="flex-row items-center justify-between gap-3 py-2.5" key={t.signature}>
-              <View className="flex-1 gap-0.5">
-                <Text className="font-body-bold text-sm text-foreground">
+            <View className="flex-row items-center justify-between gap-3 py-3" key={t.signature}>
+              <View className="flex-1 gap-1">
+                <Text className="font-body-medium text-sm text-foreground">
                   {t.side === 'buy' ? 'Bought' : 'Sold'} {amount(t.quantity)} {t.symbol}
                 </Text>
                 <Text className="font-body text-xs text-muted">{timeAgo(t.blockTime)}</Text>
               </View>
-              <Text className="font-body-semibold text-sm text-foreground" style={{ fontVariant: ['tabular-nums'] }}>
+              <Text className="font-body-medium text-sm text-foreground" style={{ fontVariant: ['tabular-nums'] }}>
                 {price(t.priceUsd)}
               </Text>
             </View>
@@ -235,10 +229,10 @@ function WalletView({ query }: { query: ReturnType<typeof useWalletPortfolio> })
           <SectionTitle>What moved it today</SectionTitle>
           <Card className="gap-0 py-2" tone="surface">
             {d.movers.map((m) => (
-              <View className="flex-row items-center justify-between py-2.5" key={m.address}>
-                <Text className="font-body-bold text-foreground">{m.symbol}</Text>
+              <View className="flex-row items-center justify-between py-3" key={m.address}>
+                <Text className="font-body-medium text-foreground">{m.symbol}</Text>
                 <Text
-                  className={cn('font-body-bold', m.changeUsd >= 0 ? 'text-success' : 'text-danger')}
+                  className={cn('font-body-medium', m.changeUsd >= 0 ? 'text-success' : 'text-danger')}
                   style={{ fontVariant: ['tabular-nums'] }}
                 >
                   {usd(m.changeUsd, { sign: true })} ({m.changePct >= 0 ? '+' : ''}
@@ -255,7 +249,7 @@ function WalletView({ query }: { query: ReturnType<typeof useWalletPortfolio> })
         {visible.length === 0 ? (
           <Text className="font-body text-muted">No priced tokens in this wallet yet.</Text>
         ) : null}
-        <View className="gap-2">
+        <List>
           {visible.map((h) => (
             <AssetRow
               change={
@@ -276,8 +270,23 @@ function WalletView({ query }: { query: ReturnType<typeof useWalletPortfolio> })
               value={usd(h.valueUsd)}
             />
           ))}
-        </View>
+        </List>
       </View>
     </View>
+  )
+}
+
+/** Rows in one card, split by hairlines. */
+function List({ children }: { children: React.ReactNode[] }) {
+  if (children.length === 0) return null
+  return (
+    <Card className="p-0 py-1" tone="surface">
+      {children.map((child, i) => (
+        <View key={i}>
+          {i > 0 ? <Divider className="mx-4" /> : null}
+          {child}
+        </View>
+      ))}
+    </Card>
   )
 }

@@ -76,6 +76,12 @@ export function WalletUiConnectButton({
   }
 
   return (
-    <Button className={className} icon="wallet" label={children} onPress={() => void handleConnect()} size={size} />
+    <Button
+      className={className}
+      icon="wallet-outline"
+      label={children}
+      onPress={() => void handleConnect()}
+      size={size}
+    />
   )
 }

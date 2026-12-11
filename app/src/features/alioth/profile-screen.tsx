@@ -8,7 +8,7 @@ import { SKR_MINT } from '@/features/alioth/config'
 import { price } from '@/features/alioth/format'
 import { usePerks, useToken } from '@/features/alioth/queries'
 import { ChangeText, CoinGeckoAttribution, SectionTitle, TokenAvatar } from '@/features/alioth/ui/common'
-import { Card, PageTitle, PressableScale, Sparkle } from '@/features/alioth/ui/kit'
+import { Card, Figure, PageTitle, PressableScale, SkyGlow, Sparkle } from '@/features/alioth/ui/kit'
 import { useAppCluster } from '@/features/cluster/data-access/cluster-provider'
 import { PALETTE, useTheme } from '@/features/shell/data-access/use-theme'
 import { ShellUiPage } from '@/features/shell/ui/shell-ui-page'
@@ -21,20 +21,23 @@ export function ProfileScreen() {
   const router = useRouter()
   const wallet = useMobileWallet()
   const { cluster } = useAppCluster()
-  const { mutedColor } = useTheme()
+  const { colors, mutedColor } = useTheme()
   const perks = usePerks(wallet.account?.address)
   const isSeeker = perks.data?.seekerGenesisToken === true
   const used = perks.data ? Math.min(1, perks.data.practiceUsedToday / Math.max(1, perks.data.practiceDailyLimit)) : 0
 
   return (
     <ShellUiPage>
+      <SkyGlow />
       <PageTitle title="You" />
 
       {wallet.account ? (
         <WalletFeatureAccount account={wallet.account} disconnect={wallet.disconnect} />
       ) : (
-        <Card className="gap-3" tone="surface">
-          <Text className="font-display text-2xl text-foreground">Connect your wallet</Text>
+        <Card className="gap-3 p-6" tone="glow">
+          <Text className="font-body-semibold text-2xl text-foreground" style={{ letterSpacing: -0.6 }}>
+            Connect your wallet
+          </Text>
           <Text className="font-body text-sm leading-5 text-muted">
             Alioth works with any Mobile Wallet Adapter wallet, including the Seed Vault wallet built into Seeker. Your
             keys stay in your wallet.
@@ -43,19 +46,17 @@ export function ProfileScreen() {
         </Card>
       )}
 
-      <Card className="gap-3" tone={isSeeker ? 'bloom' : 'surface'}>
-        <View className="flex-row items-center gap-2">
-          <Sparkle color={isSeeker ? PALETTE.sky : PALETTE.bloom} size={18} />
-          <Text className={`flex-1 font-display text-xl ${isSeeker ? 'text-sky' : 'text-foreground'}`}>
-            Seeker perks
-          </Text>
+      <Card className="gap-3" edge={isSeeker ? `${PALETTE.royal}88` : undefined} tone="surface">
+        <View className="flex-row items-center gap-2.5">
+          <Sparkle size={16} />
+          <Text className="flex-1 font-body-medium text-[17px] text-foreground">Seeker perks</Text>
           {isSeeker ? (
-            <View className="rounded-full bg-sky px-3 py-1">
-              <Text className="font-body-extrabold text-xs text-bloom">On</Text>
+            <View className="rounded-full bg-foreground px-3 py-1">
+              <Text className="font-body-semibold text-xs text-background">On</Text>
             </View>
           ) : null}
         </View>
-        <Text className={`font-body text-sm leading-5 ${isSeeker ? 'text-sky/85' : 'text-muted'}`}>
+        <Text className="font-body text-sm leading-5 text-muted">
           {wallet.account
             ? isSeeker
               ? 'This wallet holds a Seeker Genesis Token, checked on mainnet.'
@@ -64,13 +65,13 @@ export function ProfileScreen() {
         </Text>
         {perks.data ? (
           <View className="gap-1.5">
-            <View className={`h-2.5 overflow-hidden rounded-full ${isSeeker ? 'bg-sky/15' : 'bg-surface-secondary'}`}>
+            <View className="h-1.5 overflow-hidden rounded-full bg-surface-secondary">
               <View
-                className={`h-full rounded-full ${isSeeker ? 'bg-sky' : 'bg-star'}`}
-                style={{ width: `${Math.max(2, used * 100)}%` }}
+                className="h-full rounded-full"
+                style={{ backgroundColor: colors.accent, width: `${Math.max(2, used * 100)}%` }}
               />
             </View>
-            <Text className={`font-body-bold text-xs ${isSeeker ? 'text-sky' : 'text-muted'}`}>
+            <Text className="font-body text-xs text-muted">
               {perks.data.practiceUsedToday} of {perks.data.practiceDailyLimit} practice trades used today
             </Text>
           </View>
@@ -82,10 +83,8 @@ export function ProfileScreen() {
       <View className="gap-3">
         <SectionTitle>How Alioth makes money</SectionTitle>
         <Card className="gap-2" tone="surface">
-          <Text className="font-display text-[34px] leading-[38px] text-foreground">
-            {((perks.data?.aliothFeeBps ?? 0) / 100).toFixed(2)}%
-          </Text>
-          <Text className="font-body-bold text-sm text-foreground">Alioth fee on real trades during the alpha</Text>
+          <Figure size={40}>{`${((perks.data?.aliothFeeBps ?? 0) / 100).toFixed(2)}%`}</Figure>
+          <Text className="font-body-medium text-sm text-foreground">Alioth fee on real trades during the alpha</Text>
           <Text className="font-body text-sm leading-5 text-muted">
             Every quote and receipt puts the Alioth fee, the trading cost, the network fee and any refundable deposit on
             separate lines. Alioth never holds your money: your wallet signs every trade.
@@ -97,12 +96,12 @@ export function ProfileScreen() {
         <SectionTitle>Settings</SectionTitle>
         <PressableScale
           accessibilityRole="button"
-          className="flex-row items-center gap-3 rounded-3xl bg-surface px-4 py-4"
+          className="flex-row items-center gap-3 rounded-3xl border border-border bg-surface px-4 py-4"
           onPress={() => router.push('/cluster')}
-          pressedScale={0.98}
+          pressedScale={0.985}
         >
           <Ionicons color={mutedColor} name="git-network-outline" size={20} />
-          <Text className="flex-1 font-body-bold text-foreground">Network</Text>
+          <Text className="flex-1 font-body-medium text-foreground">Network</Text>
           <Text className="font-body text-sm text-muted">{cluster.label}</Text>
           <Ionicons color={mutedColor} name="chevron-forward" size={18} />
         </PressableScale>
@@ -128,17 +127,17 @@ function SkrCard() {
     <View className="gap-1">
       <PressableScale
         accessibilityRole="button"
-        className="flex-row items-center gap-3 rounded-3xl bg-surface px-3.5 py-3"
+        className="flex-row items-center gap-3.5 rounded-3xl border border-border bg-surface px-4 py-3.5"
         onPress={() => router.push({ pathname: '/token/[address]', params: { address: SKR_MINT } })}
-        pressedScale={0.98}
+        pressedScale={0.985}
       >
         <TokenAvatar symbol="SKR" uri={t?.image} />
-        <View className="flex-1 gap-0.5">
-          <Text className="font-body-extrabold text-base text-foreground">SKR</Text>
+        <View className="flex-1 gap-1">
+          <Text className="font-body-medium text-base text-foreground">SKR</Text>
           <Text className="font-body text-xs text-muted">The Seeker ecosystem token</Text>
         </View>
-        <View className="items-end gap-0.5">
-          <Text className="font-body-extrabold text-base text-foreground" style={{ fontVariant: ['tabular-nums'] }}>
+        <View className="items-end gap-1">
+          <Text className="font-body-medium text-base text-foreground" style={{ fontVariant: ['tabular-nums'] }}>
             {price(t?.priceUsd)}
           </Text>
           <ChangeText className="text-xs" value={t?.change24hPct} />

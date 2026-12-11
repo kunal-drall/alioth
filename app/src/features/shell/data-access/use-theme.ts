@@ -5,24 +5,59 @@ import { Uniwind, useUniwind } from 'uniwind'
 export type Theme = 'dark' | 'light' | 'system'
 export type ThemeOption = { label: string; name: Theme }
 
-// Alioth palette (see src/global.css): Sky, Paper, Starlight.
+// Fixed brand colours (see src/global.css). Theme-aware colours come from useTheme() below.
+// Royal, Violet and Ice are light, not ink: use them for glows and gradients only.
 export const PALETTE = {
-  sky: '#17124A',
-  dusk: '#241D63',
-  twilight: '#30287F',
-  lilac: '#C9C2FF',
-  paper: '#F6F4FF',
-  star: '#FFD23F',
-  bloom: '#FF7AC6',
-  mint: '#48E5A4',
-  ember: '#FF6B5E',
+  night: '#0A0A23',
+  royal: '#3D5BFF',
+  violet: '#8B5CFF',
+  ice: '#BFD0FF',
 } as const
-const BG_DARK = PALETTE.sky
-const BG_LIGHT = PALETTE.paper
-const FG_DARK = PALETTE.paper
-const FG_LIGHT = PALETTE.sky
-const MUTED_DARK = '#A9A2DC'
-const MUTED_LIGHT = '#645E94'
+
+type Colors = {
+  background: string
+  surface: string
+  raised: string
+  foreground: string
+  muted: string
+  faint: string
+  accent: string
+  up: string
+  down: string
+  caution: string
+  hairline: string
+  segment: string
+}
+
+const DARK: Colors = {
+  background: '#0A0A23',
+  surface: '#141432',
+  raised: '#1C1C40',
+  foreground: '#F5F6FF',
+  muted: '#9497C2',
+  faint: '#5C5F8E',
+  accent: '#8FA3FF',
+  up: '#5BE3A6',
+  down: '#FF7D8A',
+  caution: '#F6C667',
+  hairline: 'rgba(255,255,255,0.08)',
+  segment: '#2C2C5A',
+}
+
+const LIGHT: Colors = {
+  background: '#F4F5FA',
+  surface: '#FFFFFF',
+  raised: '#EDEEF6',
+  foreground: '#0A0A23',
+  muted: '#686B8F',
+  faint: '#A6A8C2',
+  accent: '#3D5BFF',
+  up: '#0E8F5A',
+  down: '#D2394A',
+  caution: '#A26A00',
+  hairline: 'rgba(10,10,35,0.08)',
+  segment: '#FFFFFF',
+}
 
 const themes: ThemeOption[] = [
   { label: 'Dark', name: 'dark' },
@@ -33,10 +68,10 @@ const themes: ThemeOption[] = [
 export interface UseThemeResult {
   activeTheme: Theme
   backgroundColor: string
+  colors: Colors
   downColor: string
   foregroundColor: string
   iconColor: { default: string; selected: string }
-  indicatorColor: string
   isDark: boolean
   isLight: boolean
   mutedColor: string
@@ -62,40 +97,33 @@ export function useTheme(): UseThemeResult {
   const { hasAdaptiveThemes, theme } = useUniwind()
   const isDark = theme === 'dark'
   const isLight = theme === 'light'
-  const backgroundColor = isLight ? BG_LIGHT : BG_DARK
-  const foregroundColor = isLight ? FG_LIGHT : FG_DARK
-  const mutedColor = isLight ? MUTED_LIGHT : MUTED_DARK
-  // Starlight reads on the night sky; on Paper the ink colour carries the tint instead.
-  const tintColor = isLight ? PALETTE.sky : PALETTE.star
-  const surfaceColor = isLight ? '#FFFFFF' : PALETTE.dusk
-  const upColor = isLight ? '#0A9A5E' : PALETTE.mint
-  const downColor = isLight ? '#D93A2E' : PALETTE.ember
+  const colors = isLight ? LIGHT : DARK
 
   useEffect(() => {
-    SystemUI.setBackgroundColorAsync(backgroundColor).catch(() => undefined)
-  }, [backgroundColor])
+    SystemUI.setBackgroundColorAsync(colors.background).catch(() => undefined)
+  }, [colors.background])
 
   return {
     activeTheme: hasAdaptiveThemes ? 'system' : theme,
-    backgroundColor,
-    foregroundColor,
-    iconColor: { default: mutedColor, selected: tintColor },
-    downColor,
-    indicatorColor: isLight ? '#ECE9FF' : PALETTE.twilight,
+    backgroundColor: colors.background,
+    colors,
+    downColor: colors.down,
+    foregroundColor: colors.foreground,
+    iconColor: { default: colors.muted, selected: colors.foreground },
     isDark,
     isLight,
-    mutedColor,
+    mutedColor: colors.muted,
     navigationHeaderOptions: {
       headerShadowVisible: false,
-      headerStyle: { backgroundColor },
+      headerStyle: { backgroundColor: colors.background },
       headerTitleAlign: 'left',
-      headerTintColor: tintColor,
-      headerTitleStyle: { color: foregroundColor, fontFamily: 'Manrope_700Bold' },
+      headerTintColor: colors.foreground,
+      headerTitleStyle: { color: colors.foreground, fontFamily: 'Geist_500Medium' },
     },
     theme,
     themes,
-    surfaceColor,
-    tintColor,
-    upColor,
+    surfaceColor: colors.surface,
+    tintColor: colors.foreground,
+    upColor: colors.up,
   }
 }

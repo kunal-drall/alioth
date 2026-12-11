@@ -4,17 +4,17 @@ import type { BottomTabBarProps } from 'expo-router/js-tabs'
 import { cn } from 'heroui-native/utils'
 import type { ComponentProps } from 'react'
 import { Pressable, Text, View } from 'react-native'
-import Animated, { LinearTransition } from 'react-native-reanimated'
+import Animated, { FadeIn, LinearTransition } from 'react-native-reanimated'
 
-import { PALETTE, useTheme } from '@/features/shell/data-access/use-theme'
+import { useTheme } from '@/features/shell/data-access/use-theme'
 
 type IconName = ComponentProps<typeof Ionicons>['name']
 
 export type TabMeta = { icon: IconName; iconActive: IconName }
 
 /**
- * A floating pill: the chosen tab grows into a Starlight capsule with its name,
- * the others stay as icons.
+ * A floating bar: the chosen tab opens into a white capsule with its name,
+ * the others stay as quiet icons.
  */
 export function AliothTabBar({
   state,
@@ -24,15 +24,12 @@ export function AliothTabBar({
   insets,
   meta,
 }: BottomTabBarProps & { meta: Record<string, TabMeta> }) {
-  const { backgroundColor, isLight, mutedColor } = useTheme()
+  const { colors } = useTheme()
   return (
-    <View style={{ backgroundColor, paddingBottom: Math.max(insets.bottom, 12), paddingTop: 8 }}>
+    <View style={{ backgroundColor: colors.background, paddingBottom: Math.max(insets.bottom, 12), paddingTop: 6 }}>
       <View
         accessibilityRole="tablist"
-        className={cn(
-          'mx-5 flex-row items-center justify-between rounded-full p-1.5',
-          isLight ? 'bg-sky' : 'bg-surface',
-        )}
+        className="mx-6 flex-row items-center justify-between rounded-full border border-border bg-surface p-1.5"
       >
         {state.routes.map((route, index) => {
           const focused = index === state.index
@@ -42,7 +39,7 @@ export function AliothTabBar({
           return (
             <Animated.View
               key={route.key}
-              layout={LinearTransition.springify().damping(18).stiffness(220)}
+              layout={LinearTransition.springify().damping(20).stiffness(240)}
               style={{ flexGrow: focused ? 1 : 0 }}
             >
               <Pressable
@@ -50,8 +47,8 @@ export function AliothTabBar({
                 accessibilityRole="tab"
                 accessibilityState={{ selected: focused }}
                 className={cn(
-                  'h-12 flex-row items-center justify-center gap-2 rounded-full',
-                  focused ? 'bg-star px-4' : 'w-14',
+                  'h-11 flex-row items-center justify-center gap-2 rounded-full',
+                  focused ? 'bg-foreground px-4' : 'w-14',
                 )}
                 onLongPress={() => emitter.emit({ type: 'tabLongPress', target: route.key })}
                 onPress={() => {
@@ -63,14 +60,16 @@ export function AliothTabBar({
                 }}
               >
                 <Ionicons
-                  color={focused ? PALETTE.sky : isLight ? PALETTE.lilac : mutedColor}
+                  color={focused ? colors.background : colors.muted}
                   name={(focused ? icon?.iconActive : icon?.icon) ?? 'ellipse'}
-                  size={21}
+                  size={20}
                 />
                 {focused ? (
-                  <Text className="font-body-extrabold text-sm text-sky" numberOfLines={1}>
-                    {label}
-                  </Text>
+                  <Animated.View entering={FadeIn.duration(180)}>
+                    <Text className="font-body-semibold text-sm text-background" numberOfLines={1}>
+                      {label}
+                    </Text>
+                  </Animated.View>
                 ) : null}
               </Pressable>
             </Animated.View>

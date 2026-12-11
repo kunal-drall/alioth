@@ -28,8 +28,8 @@ export function AppClusterSwitcher({
           <Pressable
             accessibilityRole="button"
             className={cn(
-              'w-full flex-row items-center justify-between gap-3 rounded-3xl border-2 px-4 py-3',
-              isSelected ? 'border-star bg-surface-secondary' : 'border-transparent bg-surface-secondary',
+              'w-full flex-row items-center justify-between gap-3 rounded-3xl border px-4 py-3.5',
+              isSelected ? 'border-foreground bg-surface-secondary' : 'border-transparent bg-surface-secondary',
             )}
             key={cluster.id}
             onPress={() => {
@@ -42,8 +42,8 @@ export function AppClusterSwitcher({
           >
             <View className="flex-1 gap-1">
               <View className="flex-row items-center gap-2">
-                <Label className={cn('font-body-extrabold text-base text-foreground')}>{cluster.label}</Label>
-                {isActive ? <Ionicons color="#48E5A4" name="checkmark-circle" size={16} /> : null}
+                <Label className={cn('font-body-medium text-base text-foreground')}>{cluster.label}</Label>
+                {isActive ? <Ionicons color="#5BE3A6" name="checkmark-circle" size={16} /> : null}
               </View>
               <Description>{cluster.url || 'No RPC URL configured.'}</Description>
             </View>

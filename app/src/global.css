@@ -6,27 +6,24 @@
 
 /*
  * Alioth: the brightest star in the Big Dipper.
- * Night sky (Sky, Dusk) with one bright guide colour (Starlight). Gains are Mint, losses Ember.
- * Keep these in step with landing/ and brand/.
+ * A deep navy night, white type, and a blue-violet glow where the light is. Colour in text is
+ * for meaning (gains, losses, warnings), never decoration. Keep in step with landing/ and brand/.
+ *
+ * Theme-aware colours come from the heroui variables below (bg-background, bg-surface,
+ * bg-surface-secondary, text-foreground, text-muted, text-accent, text-success, text-danger,
+ * text-warning, border-border). Fixed glow colours: royal, violet, ice.
  */
 @theme {
-  --color-sky: #17124a;
-  --color-dusk: #241d63;
-  --color-twilight: #30287f;
-  --color-lilac: #c9c2ff;
-  --color-paper: #f6f4ff;
-  --color-star: #ffd23f;
-  --color-bloom: #ff7ac6;
-  --color-mint: #48e5a4;
-  --color-ember: #ff6b5e;
+  --color-night: #0a0a23;
+  --color-royal: #3d5bff;
+  --color-violet: #8b5cff;
+  --color-ice: #bfd0ff;
 
-  /* Each weight is its own family on Android, so name them instead of using font-bold. */
-  --font-display: 'BricolageGrotesque_800ExtraBold';
-  --font-display-semibold: 'BricolageGrotesque_600SemiBold';
-  --font-body: 'Manrope_500Medium';
-  --font-body-semibold: 'Manrope_600SemiBold';
-  --font-body-bold: 'Manrope_700Bold';
-  --font-body-extrabold: 'Manrope_800ExtraBold';
+  /* One family, Geist. Each weight is its own family on Android, so name them. */
+  --font-display: 'Geist_500Medium';
+  --font-body: 'Geist_400Regular';
+  --font-body-medium: 'Geist_500Medium';
+  --font-body-semibold: 'Geist_600SemiBold';
 
   --radius: 1rem;
 }
@@ -34,69 +31,69 @@
 @layer theme {
   :root {
     @variant dark {
-      --background: #17124a;
-      --foreground: #f6f4ff;
-      --surface: #241d63;
-      --surface-foreground: #f6f4ff;
-      --surface-secondary: #2c2475;
-      --surface-secondary-foreground: #f6f4ff;
-      --surface-tertiary: #362d88;
-      --surface-tertiary-foreground: #f6f4ff;
-      --overlay: #241d63;
-      --overlay-foreground: #f6f4ff;
-      --backdrop: rgb(10 7 36 / 60%);
-      --muted: #a9a2dc;
-      --default: #2c2475;
-      --default-foreground: #f6f4ff;
-      --accent: #ffd23f;
-      --accent-foreground: #17124a;
-      --field-background: #241d63;
-      --field-foreground: #f6f4ff;
-      --field-placeholder: #8f88c6;
-      --success: #48e5a4;
-      --success-foreground: #17124a;
-      --warning: #ffb547;
-      --warning-foreground: #17124a;
-      --danger: #ff6b5e;
-      --danger-foreground: #17124a;
-      --segment: #3a318f;
-      --segment-foreground: #f6f4ff;
-      --border: rgb(201 194 255 / 14%);
-      --separator: rgb(201 194 255 / 22%);
-      --focus: #ffd23f;
-      --link: #ffd23f;
+      --background: #0a0a23;
+      --foreground: #f5f6ff;
+      --surface: #141432;
+      --surface-foreground: #f5f6ff;
+      --surface-secondary: #1c1c40;
+      --surface-secondary-foreground: #f5f6ff;
+      --surface-tertiary: #26264f;
+      --surface-tertiary-foreground: #f5f6ff;
+      --overlay: #141432;
+      --overlay-foreground: #f5f6ff;
+      --backdrop: rgb(5 5 20 / 70%);
+      --muted: #9497c2;
+      --default: #1c1c40;
+      --default-foreground: #f5f6ff;
+      --accent: #8fa3ff;
+      --accent-foreground: #0a0a23;
+      --field-background: #141432;
+      --field-foreground: #f5f6ff;
+      --field-placeholder: #6a6d9c;
+      --success: #5be3a6;
+      --success-foreground: #0a0a23;
+      --warning: #f6c667;
+      --warning-foreground: #0a0a23;
+      --danger: #ff7d8a;
+      --danger-foreground: #0a0a23;
+      --segment: #2c2c5a;
+      --segment-foreground: #f5f6ff;
+      --border: rgb(255 255 255 / 8%);
+      --separator: rgb(255 255 255 / 12%);
+      --focus: #8fa3ff;
+      --link: #f5f6ff;
     }
     @variant light {
-      --background: #f6f4ff;
-      --foreground: #17124a;
+      --background: #f4f5fa;
+      --foreground: #0a0a23;
       --surface: #ffffff;
-      --surface-foreground: #17124a;
-      --surface-secondary: #ece9ff;
-      --surface-secondary-foreground: #17124a;
-      --surface-tertiary: #e0dbff;
-      --surface-tertiary-foreground: #17124a;
+      --surface-foreground: #0a0a23;
+      --surface-secondary: #edeef6;
+      --surface-secondary-foreground: #0a0a23;
+      --surface-tertiary: #e2e4f0;
+      --surface-tertiary-foreground: #0a0a23;
       --overlay: #ffffff;
-      --overlay-foreground: #17124a;
-      --muted: #645e94;
-      --default: #ece9ff;
-      --default-foreground: #17124a;
-      --accent: #ffd23f;
-      --accent-foreground: #17124a;
+      --overlay-foreground: #0a0a23;
+      --muted: #686b8f;
+      --default: #edeef6;
+      --default-foreground: #0a0a23;
+      --accent: #3d5bff;
+      --accent-foreground: #ffffff;
       --field-background: #ffffff;
-      --field-foreground: #17124a;
-      --field-placeholder: #8a84b8;
-      --success: #0a9a5e;
+      --field-foreground: #0a0a23;
+      --field-placeholder: #9a9cb8;
+      --success: #0e8f5a;
       --success-foreground: #ffffff;
-      --warning: #b86e00;
+      --warning: #a26a00;
       --warning-foreground: #ffffff;
-      --danger: #d93a2e;
+      --danger: #d2394a;
       --danger-foreground: #ffffff;
       --segment: #ffffff;
-      --segment-foreground: #17124a;
-      --border: rgb(23 18 74 / 10%);
-      --separator: rgb(23 18 74 / 18%);
-      --focus: #17124a;
-      --link: #17124a;
+      --segment-foreground: #0a0a23;
+      --border: rgb(10 10 35 / 8%);
+      --separator: rgb(10 10 35 / 12%);
+      --focus: #0a0a23;
+      --link: #0a0a23;
     }
   }
 }
