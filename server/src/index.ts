@@ -10,6 +10,7 @@ import { LogoError, logo } from './logo.js'
 import { receipt } from './receipt.js'
 import { buildTransfer, NATIVE_SOL } from './transfer.js'
 import { earnOptions } from './earn.js'
+import { createOnrampSession, ONRAMP_ASSETS, onrampConfigured, plainIp, type OnrampAsset } from './onramp.js'
 import { league } from './league.js'
 import { practiceTradesCsv, realTradesCsv } from './export.js'
 import * as v from './validate.js'
@@ -17,10 +18,18 @@ import * as v from './validate.js'
 const app = new Hono()
 
 // ---------- Per-IP rate limits ----------
+/**
+ * The caller's IP. Railway's edge sets X-Real-IP to the client's remote address; X-Forwarded-For is not used
+ * because a client can put anything in it.
+ */
+function clientIp(c: Context): string | null {
+  return plainIp(c.req.header('x-real-ip'))
+}
+
 function perMinute(limit: number) {
   const hits = new Map<string, { windowStart: number; count: number }>()
   return async (c: Context, next: () => Promise<void>) => {
-    const ip = c.req.header('x-forwarded-for')?.split(',')[0]?.trim() || c.req.header('x-real-ip') || 'local'
+    const ip = clientIp(c) ?? 'local'
     const now = Date.now()
     const h = hits.get(ip)
     if (!h || now - h.windowStart > 60_000) hits.set(ip, { windowStart: now, count: 1 })
@@ -60,7 +69,7 @@ app.onError((err, c) => {
           ? 'CoinGecko has no data for that yet.'
           : 'Market data is temporarily unavailable.'
         : err.message
-    return c.json({ error: message, source: err.source }, status)
+    return c.json({ error: message, source: err.source }, err.source === 'coinbase' && err.status === 401 ? 503 : status)
   }
   console.error(err)
   return c.json({ error: 'Something went wrong on our side.' }, 500)
@@ -79,6 +88,8 @@ app.get('/health', async (c) => {
     coingeckoPlan: env.coingecko.plan,
     practiceSponsor: sponsorAddress,
     aliothFeeBps: env.aliothFeeBps,
+    onrampConfigured: onrampConfigured(),
+    onrampSandbox: env.cdp.sandbox,
   })
 })
 
@@ -136,6 +147,27 @@ app.post('/v1/swap', async (c) => {
   const quoteId = str(body.quoteId)
   if (!quoteId || quoteId.length > 64) throw new v.BadRequest('quoteId is required')
   return c.json(await buildSwap(quoteId, v.solanaAddress(str(body.wallet), 'wallet')))
+})
+
+// ---------- Card purchases (Coinbase Onramp) ----------
+app.post('/v1/onramp/session', async (c) => {
+  const body = await jsonBody(c)
+  const asset = (str(body.asset) ?? '').toUpperCase()
+  if (!ONRAMP_ASSETS.includes(asset as OnrampAsset)) throw new v.BadRequest(`asset must be one of ${ONRAMP_ASSETS.join(', ')}`)
+  const rawAmount = body.amountUsd
+  let amountUsd: number | null = null
+  if (rawAmount !== undefined && rawAmount !== null) {
+    amountUsd = Number(rawAmount)
+    if (!Number.isFinite(amountUsd) || amountUsd < 5 || amountUsd > 2500) throw new v.BadRequest('amountUsd must be from 5 to 2,500')
+  }
+  return c.json(
+    await createOnrampSession({
+      wallet: v.solanaAddress(str(body.wallet), 'wallet'),
+      asset: asset as OnrampAsset,
+      amountUsd,
+      clientIp: clientIp(c),
+    }),
+  )
 })
 
 // ---------- Earn ----------

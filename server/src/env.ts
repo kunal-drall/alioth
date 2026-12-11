@@ -35,6 +35,15 @@ export const env = {
   // Alioth's own fee in basis points. 0 during the alpha; shown on every quote and receipt either way.
   aliothFeeBps: num('ALIOTH_FEE_BPS', 0),
   rateLimitPerMinute: num('RATE_LIMIT_PER_MINUTE', 240),
+  // Coinbase Onramp (card purchases). A CDP Secret API key: never shipped in the app.
+  cdp: {
+    apiKeyId: process.env.CDP_API_KEY_ID ?? '',
+    apiKeySecret: (process.env.CDP_API_KEY_SECRET ?? '').replace(/\\n/g, '\n'),
+    // "true" runs every purchase as a Coinbase sandbox transaction: the full flow, no charge.
+    sandbox: process.env.CDP_ONRAMP_SANDBOX === 'true',
+    // Optional: where Coinbase sends the user afterwards. Must be on the CDP portal's Onramp allowlist.
+    redirectUrl: process.env.CDP_ONRAMP_REDIRECT_URL ?? '',
+  },
 } as const
 
 export class ConfigError extends Error {}

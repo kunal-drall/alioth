@@ -10,7 +10,7 @@ export class UpstreamError extends Error {
   constructor(
     message: string,
     readonly status: number,
-    readonly source: 'coingecko' | 'jupiter' | 'solana',
+    readonly source: 'coingecko' | 'jupiter' | 'solana' | 'coinbase',
   ) {
     super(message)
   }
