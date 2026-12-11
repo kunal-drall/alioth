@@ -26,13 +26,13 @@ const ASSETS = [
 
 const short = (a: string) => `${a.slice(0, 4)}…${a.slice(-4)}`
 
-export function AddMoneyScreen() {
+export function AddMoneyScreen({ initialAsset = 'USDC' }: { initialAsset?: Asset }) {
   const insets = useSafeAreaInsets()
   const { toast } = useToast()
   const queryClient = useQueryClient()
   const wallet = useMobileWallet()
   const health = useServerHealth()
-  const [asset, setAsset] = useState<Asset>('USDC')
+  const [asset, setAsset] = useState<Asset>(initialAsset)
   const [amount, setAmount] = useState<number | null>(50)
   const address = wallet.account?.address
 

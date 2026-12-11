@@ -405,6 +405,8 @@ export interface League {
 
 export interface EarnOption {
   id: string
+  /** staking: earns network rewards (JitoSOL). lending: earns interest from borrowers (jlUSDC). */
+  kind?: 'staking' | 'lending'
   mint: string
   symbol: string
   name: string
@@ -414,9 +416,20 @@ export interface EarnOption {
   liquidityUsd: number | null
   title: string
   provider: string
-  base: { mint: string; symbol: string; priceUsd: number | null }
+  base: { mint: string; symbol: string; priceUsd: number | null; decimals?: number; native?: boolean }
   /** Measured from CoinGecko: how much more of the base one token was worth at the end of the period. */
   earned: { pct: number; days: number } | null
+  /** A lending protocol's current yearly rate, which changes with demand to borrow. Not measured by Alioth. */
+  rate?: {
+    pct: number
+    lendingPct: number
+    rewardsPct: number
+    source: string
+    depositsUsd: number
+    withdrawableUsd: number | null
+  } | null
+  /** Checked onchain: the provider's program mints the token on deposit. */
+  mintedByProvider?: boolean | null
   valueInBase: number | null
 }
 

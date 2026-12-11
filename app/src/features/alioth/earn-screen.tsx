@@ -23,11 +23,16 @@ import { formatError } from '@/features/wallet/util/format-error'
 
 /** SOL left in the wallet after "Max": network fees plus a possible token-account deposit. */
 const SOL_RESERVE = 0.005
+/** Below this, a wallet can't pay the network fee and token-account deposit for a USDC deposit. */
+const SOL_FOR_FEES = 0.003
 
 type Direction = 'in' | 'out'
 
 export function EarnScreen() {
   const earn = useEarn()
+  const [picked, setPicked] = useState<string | null>(null)
+  const options = earn.data?.options ?? []
+  const current = options.find((o) => o.id === picked) ?? options[0]
   return (
     <View className="flex-1 bg-background">
       <Stack.Screen options={{ title: 'Earn' }} />
@@ -39,14 +44,27 @@ export function EarnScreen() {
         <ShellUiPage>
           <ErrorState error={earn.error} onRetry={() => void earn.refetch()} />
         </ShellUiPage>
-      ) : earn.data.options[0] ? (
-        <EarnOptionView option={earn.data.options[0]} />
+      ) : current ? (
+        <EarnOptionView
+          key={current.id}
+          onPick={options.length > 1 ? setPicked : undefined}
+          option={current}
+          options={options}
+        />
       ) : null}
     </View>
   )
 }
 
-function EarnOptionView({ option: o }: { option: EarnOption }) {
+function EarnOptionView({
+  option: o,
+  options,
+  onPick,
+}: {
+  option: EarnOption
+  options: EarnOption[]
+  onPick?: (id: string) => void
+}) {
   const router = useRouter()
   const insets = useSafeAreaInsets()
   const { mutedColor } = useTheme()
@@ -62,30 +80,42 @@ function EarnOptionView({ option: o }: { option: EarnOption }) {
   const [direction, setDirection] = useState<Direction>('in')
   const [text, setText] = useState('')
 
+  const base = o.base.symbol
+  const native = o.base.native ?? o.base.mint === SOL_MINT
+  const baseMint = native ? SOL_MINT : o.base.mint
+  const baseDecimals = o.base.decimals ?? (native ? 9 : 6)
+  const lending = o.kind === 'lending'
+
   const holdings = portfolio.data?.holdings ?? []
   const solHeld = holdings.find((h) => h.native)?.amount ?? 0
+  const baseHeld = native ? solHeld : (holdings.find((h) => h.address === o.base.mint)?.amount ?? 0)
   const tokenHeld = holdings.find((h) => h.address === o.mint)?.amount ?? 0
-  const available = direction === 'in' ? Math.max(0, solHeld - SOL_RESERVE) : tokenHeld
-  const unit = direction === 'in' ? o.base.symbol : o.symbol
+  const available = direction === 'in' ? (native ? Math.max(0, solHeld - SOL_RESERVE) : baseHeld) : tokenHeld
+  const unit = direction === 'in' ? base : o.symbol
   const value = Number(text.replace(',', '.'))
-  const tooSmall = !Number.isFinite(value) || value < 0.001
+  const tooSmall = !Number.isFinite(value) || value < (native ? 0.001 : 0.01)
   const tooBig = portfolio.isSuccess && value > available + 1e-9
   const valid = !tooSmall && !tooBig
+  // Network fees are paid in SOL, so a USDC-only wallet can't send the swap.
+  const needsSol = !native && portfolio.isSuccess && solHeld < SOL_FOR_FEES
 
   const quoteParams = useMemo(() => {
     if (!isReal || !valid) return null
-    const decimals = direction === 'in' ? 9 : o.decimals
+    const decimals = direction === 'in' ? baseDecimals : o.decimals
     return {
-      inputMint: direction === 'in' ? SOL_MINT : o.mint,
-      outputMint: direction === 'in' ? o.mint : SOL_MINT,
+      inputMint: direction === 'in' ? baseMint : o.mint,
+      outputMint: direction === 'in' ? o.mint : baseMint,
       amount: BigInt(Math.floor(value * 10 ** decimals)),
       wallet: address,
     }
-  }, [isReal, valid, direction, o.mint, o.decimals, value, address])
+  }, [isReal, valid, direction, baseDecimals, baseMint, o.mint, o.decimals, value, address])
   const quote = useQuote(quoteParams)
 
   function presets(): { label: string; amount: number }[] {
-    if (direction === 'in') return [0.1, 0.5, 1].map((a) => ({ label: `${a} SOL`, amount: a })).concat([{ label: 'Max', amount: available }])
+    if (direction === 'in') {
+      const steps = native ? [0.1, 0.5, 1] : [10, 50, 100]
+      return steps.map((a) => ({ label: `${a} ${base}`, amount: a })).concat([{ label: 'Max', amount: available }])
+    }
     return [0.25, 0.5, 1].map((f) => ({ label: f === 1 ? 'All' : `${f * 100}%`, amount: tokenHeld * f }))
   }
 
@@ -105,6 +135,14 @@ function EarnOptionView({ option: o }: { option: EarnOption }) {
   return (
     <>
       <ShellUiPage>
+        {onPick ? (
+          <Segmented
+            onChange={onPick}
+            options={options.map((x) => ({ value: x.id, label: `Earn on ${x.base.symbol}` }))}
+            value={o.id}
+          />
+        ) : null}
+
         <Card className="gap-3" tone="glow">
           <View className="flex-row items-center gap-3">
             <TokenAvatar size={40} symbol={o.symbol} uri={o.image} />
@@ -121,13 +159,24 @@ function EarnOptionView({ option: o }: { option: EarnOption }) {
                 {pct(o.earned.pct, { digits: 1 })}
               </Text>
               <Text className="font-body text-[15px] leading-6 text-foreground">
-                more {o.base.symbol} over the last {o.earned.days >= 360 ? '12 months' : `${o.earned.days} days`}
+                more {base} over the last {o.earned.days >= 360 ? '12 months' : `${o.earned.days} days`}
               </Text>
+            </View>
+          ) : o.rate ? (
+            <View className="gap-1">
+              <Text className="font-display text-5xl text-foreground" style={{ letterSpacing: -1 }}>
+                {o.rate.pct.toFixed(2)}%
+              </Text>
+              <Text className="font-body text-[15px] leading-6 text-foreground">a year, at today’s rate</Text>
             </View>
           ) : null}
           <Text className="font-body text-sm leading-5 text-muted">
-            {o.valueInBase ? `1 ${o.symbol} is worth ${o.valueInBase.toFixed(4)} ${o.base.symbol} today. ` : ''}
-            Measured from CoinGecko prices. Past results, not a promise.
+            {o.valueInBase ? `1 ${o.symbol} is worth ${o.valueInBase.toFixed(4)} ${base} today. ` : ''}
+            {o.earned
+              ? 'Measured from CoinGecko prices. Past results, not a promise.'
+              : o.rate
+                ? `Price from CoinGecko. The rate is ${o.rate.source}’s: ${o.rate.lendingPct.toFixed(2)}% interest plus ${o.rate.rewardsPct.toFixed(2)}% rewards. It moves every day with demand to borrow ${base}.`
+                : 'Price from CoinGecko.'}
           </Text>
         </Card>
 
@@ -138,7 +187,7 @@ function EarnOptionView({ option: o }: { option: EarnOption }) {
               {fmtAmount(tokenHeld)} {o.symbol}
             </Text>
             <Text className="font-body text-sm text-muted">
-              {o.valueInBase ? `about ${fmtAmount(tokenHeld * o.valueInBase)} ${o.base.symbol}, ` : ''}
+              {o.valueInBase ? `about ${fmtAmount(tokenHeld * o.valueInBase)} ${base}, ` : ''}
               {usd(o.priceUsd ? tokenHeld * o.priceUsd : null)}
             </Text>
           </Card>
@@ -147,32 +196,63 @@ function EarnOptionView({ option: o }: { option: EarnOption }) {
         <View className="gap-2">
           <SectionTitle>How it earns</SectionTitle>
           <Text className="font-body text-[15px] leading-6 text-muted">
-            Solana pays validators for securing the network. {o.provider} stakes the {o.base.symbol} it receives across many
-            validators and passes the rewards on. Instead of sending you payments, each {o.symbol} becomes worth a little more{' '}
-            {o.base.symbol} every few days.
+            {lending
+              ? `${o.provider} lends your ${base} to borrowers, who must lock up more than they borrow as collateral and pay interest. Instead of sending you payments, each ${o.symbol} becomes worth a little more ${base} over time.${o.rate ? ` ${usd(o.rate.depositsUsd, { compact: true })} is deposited today.` : ''}`
+              : `Solana pays validators for securing the network. ${o.provider} stakes the ${base} it receives across many validators and passes the rewards on. Instead of sending you payments, each ${o.symbol} becomes worth a little more ${base} every few days.`}
           </Text>
         </View>
 
         <View className="gap-0">
           <SectionTitle>What to know</SectionTitle>
-          <FindingRow
-            detail={`${o.symbol} grows in ${o.base.symbol}. Its dollar value still rises and falls with ${o.base.symbol}’s price.`}
-            level="info"
-            title="The dollar value still moves"
-          />
-          <FindingRow
-            detail={`You can swap back to ${o.base.symbol} at any time. Each swap has a small trading cost, shown before you approve it.`}
-            level="info"
-            title="No lock-up"
-          />
-          <FindingRow
-            detail={`Your ${o.base.symbol} sits in ${o.provider}’s stake pool program. A bug in it, or penalties on its validators, could lose some of it.`}
-            level="warn"
-            title="Smart-contract risk"
-          />
-          {check.data ? (
-            <FindingRow detail={check.data.headline} level={checkLevel} title="Alioth’s check of the token" />
-          ) : null}
+          {lending ? (
+            <>
+              <FindingRow
+                detail={`${o.symbol} grows in ${base}. ${base} is a stablecoin meant to stay at $1, so its dollar value moves very little.`}
+                level="info"
+                title="Stays close to a dollar"
+              />
+              <FindingRow
+                detail={`You can swap back to ${base} at any time, and each swap’s cost is shown before you approve it. To protect the pool, ${o.provider} paces how much can leave within a few hours across all users.${o.rate?.withdrawableUsd ? ` Right now ${usd(o.rate.withdrawableUsd, { compact: true })} can be withdrawn.` : ''}`}
+                level="info"
+                title="No lock-up"
+              />
+              <FindingRow
+                detail={`Your ${base} sits in ${o.provider}’s lending program. A bug in it, or loans whose collateral falls faster than it can be sold, could lose some of it.`}
+                level="warn"
+                title="Smart-contract and borrower risk"
+              />
+              {o.mintedByProvider ? (
+                <FindingRow
+                  detail={`Checked onchain: ${o.provider}’s lending program creates ${o.symbol} when you deposit and removes it when you withdraw. You leave through ${o.provider}, not by selling in a pool, so Alioth’s usual check for traded tokens doesn’t apply.`}
+                  level="ok"
+                  title={`Issued by ${o.provider}`}
+                />
+              ) : check.data ? (
+                <FindingRow detail={check.data.headline} level={checkLevel} title="Alioth’s check of the token" />
+              ) : null}
+            </>
+          ) : (
+            <>
+              <FindingRow
+                detail={`${o.symbol} grows in ${base}. Its dollar value still rises and falls with ${base}’s price.`}
+                level="info"
+                title="The dollar value still moves"
+              />
+              <FindingRow
+                detail={`You can swap back to ${base} at any time. Each swap has a small trading cost, shown before you approve it.`}
+                level="info"
+                title="No lock-up"
+              />
+              <FindingRow
+                detail={`Your ${base} sits in ${o.provider}’s stake pool program. A bug in it, or penalties on its validators, could lose some of it.`}
+                level="warn"
+                title="Smart-contract risk"
+              />
+              {check.data ? (
+                <FindingRow detail={check.data.headline} level={checkLevel} title="Alioth’s check of the token" />
+              ) : null}
+            </>
+          )}
         </View>
 
         {!address ? null : !isReal ? (
@@ -180,12 +260,12 @@ function EarnOptionView({ option: o }: { option: EarnOption }) {
             <Text className="font-body-semibold text-lg text-foreground">Try it first with practice money</Text>
             <Text className="font-body text-[15px] leading-6 text-muted">
               Buy {o.symbol} in practice mode at its live price and watch it in your practice portfolio. Earning for real needs{' '}
-              {o.base.symbol} on Solana mainnet.
+              {base} on Solana mainnet.
             </Text>
             <View className="flex-row gap-3">
               <Button
                 className="flex-1"
-                label={`Practice buy`}
+                label="Practice buy"
                 onPress={() => router.push({ pathname: '/trade/[address]', params: { address: o.mint, side: 'buy' } })}
                 size="md"
               />
@@ -207,7 +287,7 @@ function EarnOptionView({ option: o }: { option: EarnOption }) {
               }}
               options={[
                 { value: 'in' as const, label: 'Start earning', icon: 'trending-up-outline' as const },
-                { value: 'out' as const, label: `Back to ${o.base.symbol}`, icon: 'arrow-undo-outline' as const },
+                { value: 'out' as const, label: `Back to ${base}`, icon: 'arrow-undo-outline' as const },
               ]}
               value={direction}
             />
@@ -243,27 +323,40 @@ function EarnOptionView({ option: o }: { option: EarnOption }) {
               </View>
               {text !== '' && tooBig ? (
                 <Text className="font-body-semibold text-sm text-danger">
-                  {direction === 'in'
-                    ? `That’s more than you have. Alioth leaves ${SOL_RESERVE} SOL for network fees.`
-                    : `You hold ${fmtAmount(tokenHeld)} ${o.symbol}.`}
+                  {direction === 'out'
+                    ? `You hold ${fmtAmount(tokenHeld)} ${o.symbol}.`
+                    : native
+                      ? `That’s more than you have. Alioth leaves ${SOL_RESERVE} SOL for network fees.`
+                      : `You have ${fmtAmount(baseHeld)} ${base}.`}
+                </Text>
+              ) : null}
+              {needsSol && (baseHeld > 0 || tokenHeld > 0) ? (
+                <Text className="text-center font-body-semibold text-sm text-danger">
+                  Network fees are paid in SOL. Add about {SOL_RESERVE} SOL to this wallet first.
                 </Text>
               ) : null}
             </View>
-            {valid ? <RealQuote quote={quote} side={direction === 'in' ? 'buy' : 'sell'} /> : null}
-            {direction === 'in' && portfolio.isSuccess && available < 0.01 ? (
+            {valid && !needsSol ? <RealQuote quote={quote} side={direction === 'in' ? 'buy' : 'sell'} /> : null}
+            {direction === 'in' && portfolio.isSuccess && available < (native ? 0.01 : 1) ? (
               health.data?.onrampConfigured ? (
                 <Card className="gap-3" tone="surface">
                   <Text className="font-body text-[15px] leading-6 text-muted">
-                    This wallet has no SOL to put to work yet. You can buy some with a card on Coinbase.
+                    This wallet has no {base} to put to work yet. You can buy some with a card on Coinbase.
                   </Text>
-                  <Button icon="card-outline" label="Add SOL with a card" onPress={() => router.push('/add-money')} size="md" variant="secondary" />
+                  <Button
+                    icon="card-outline"
+                    label={`Add ${base} with a card`}
+                    onPress={() => router.push({ pathname: '/add-money', params: { asset: base } })}
+                    size="md"
+                    variant="secondary"
+                  />
                 </Card>
               ) : (
                 <Card className="gap-3" tone="surface">
                   <Text className="font-body text-[15px] leading-6 text-muted">
-                    This wallet has no SOL to put to work yet. Send some to it from an exchange or another wallet.
+                    This wallet has no {base} to put to work yet. Send some to it from an exchange or another wallet.
                   </Text>
-                  <Button icon="arrow-down" label="Receive SOL" onPress={() => router.push('/receive')} size="md" variant="secondary" />
+                  <Button icon="arrow-down" label={`Receive ${base}`} onPress={() => router.push('/receive')} size="md" variant="secondary" />
                 </Card>
               )
             ) : null}
@@ -278,15 +371,15 @@ function EarnOptionView({ option: o }: { option: EarnOption }) {
           <WalletUiConnectButton connect={wallet.connect}>Connect wallet to earn</WalletUiConnectButton>
         ) : isReal ? (
           <Button
-            disabled={!quote.data || !valid}
+            disabled={!quote.data || !valid || needsSol}
             label={
               swap.isPending
                 ? 'Waiting for your wallet'
                 : !valid
                   ? 'Enter an amount'
                   : direction === 'in'
-                    ? `Start earning with ${fmtAmount(value)} SOL`
-                    : `Swap ${fmtAmount(value)} ${o.symbol} back to SOL`
+                    ? `Start earning with ${fmtAmount(value)} ${base}`
+                    : `Swap ${fmtAmount(value)} ${o.symbol} back to ${base}`
             }
             loading={swap.isPending}
             onPress={() => void run()}

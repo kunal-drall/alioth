@@ -10,6 +10,7 @@ import { useMobileWallet } from '@wallet-ui/react-native-kit'
 
 import {
   api,
+  ApiError,
   type PracticeOrder,
   type PracticeSubmitResult,
   type Quote,
@@ -37,11 +38,18 @@ export function usePracticeTrade() {
         body: { wallet: wallet.account.address, ...input },
       })
       const signed = await wallet.signTransactions(decodeTransaction(order.transaction))
-      const result = await api<PracticeSubmitResult>(`/v1/practice/orders/${order.orderId}/submit`, {
-        method: 'POST',
-        body: { transaction: getBase64EncodedWireTransaction(signed) },
-      })
-      return { order, result }
+      const body = { transaction: getBase64EncodedWireTransaction(signed) }
+      // Coming back from the wallet app, the first request can fail before it reaches the server.
+      // Sending the same signed order again is safe: the server returns the first result.
+      for (let attempt = 1; ; attempt++) {
+        try {
+          const result = await api<PracticeSubmitResult>(`/v1/practice/orders/${order.orderId}/submit`, { method: 'POST', body })
+          return { order, result }
+        } catch (error) {
+          if (!(error instanceof ApiError) || error.status !== 0 || attempt >= 3) throw error
+          await new Promise((r) => setTimeout(r, 1_000 * attempt))
+        }
+      }
     },
     onSuccess: () => {
       // The trade counts toward today's practice limit (perks) and this week's league.
