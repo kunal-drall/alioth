@@ -64,6 +64,8 @@ function RootStack() {
       <Stack.Screen name="alerts/index" options={{ title: 'Price alerts' }} />
       <Stack.Screen name="alerts/new" options={{ title: 'New price alert' }} />
       <Stack.Screen name="digest" options={{ title: 'Your week' }} />
+      <Stack.Screen name="export" options={{ title: 'Export trades' }} />
+      <Stack.Screen name="fees" options={{ title: 'Fees' }} />
       <Stack.Screen name="cluster" options={{ title: 'Network' }} />
     </Stack>
   )

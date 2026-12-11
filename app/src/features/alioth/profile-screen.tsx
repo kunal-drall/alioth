@@ -99,6 +99,7 @@ export function ProfileScreen() {
           <NavRow detail="Practice money, real prices" icon="trophy-outline" label="Weekly league" onPress={() => router.push('/league')} />
           <NavRow detail="Hear when a price crosses your line" icon="notifications-outline" label="Price alerts" onPress={() => router.push('/alerts')} />
           <NavRow detail="League place, movers and themes" icon="calendar-outline" label="Your week" onPress={() => router.push('/digest')} />
+          <NavRow detail="A spreadsheet of real or practice trades" icon="document-text-outline" label="Export trades" onPress={() => router.push('/export')} />
           <NavRow detail="Your address and QR code" icon="arrow-down-circle-outline" label="Receive" onPress={() => router.push('/receive')} />
           <NavRow detail="SOL, USDC or any token" icon="arrow-up-circle-outline" label="Send" onPress={() => router.push('/send')} />
         </View>
@@ -129,6 +130,13 @@ export function ProfileScreen() {
           <Text className="font-body text-sm leading-5 text-muted">
             Every quote and receipt puts the Alioth fee, the trading cost, the network fee and any refundable deposit on
             separate lines. Alioth never holds your money: your wallet signs every trade.
+          </Text>
+          <Text
+            accessibilityRole="link"
+            className="font-body-medium text-sm text-foreground underline"
+            onPress={() => router.push('/fees')}
+          >
+            See every fee
           </Text>
         </Card>
       </View>
