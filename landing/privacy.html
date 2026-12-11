@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Privacy policy (draft) | Alioth: The Internet Invest App</title>
+  <meta name="description" content="How Alioth handles your data: no accounts, no ads, no trackers. Your keys stay in your wallet app.">
+  <meta name="theme-color" content="#17124A">
+  <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+  <link rel="icon" href="assets/favicon.png" type="image/png" sizes="48x48">
+  <link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wdth,wght@12..96,75..100,600..800&family=Manrope:wght@400..800&display=swap">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <!-- DRAFT: written from how the app and server work today. Have it reviewed before you publish it,
+       and update it whenever the app starts sending or storing anything new. -->
+  <a class="skip" href="#main">Skip to content</a>
+
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+    <symbol id="mark" viewBox="0 0 64 64">
+      <path d="M4.5 52L14.1 38.6L24.2 35.5L36.2 30.8L45.6 36.4L59.5 23.1L52.5 12L36.2 30.8" fill="none" stroke="#C9C2FF" stroke-opacity=".8" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round"/>
+      <circle cx="4.5" cy="52" r="4.2" fill="#F6F4FF"/><circle cx="14.1" cy="38.6" r="3.6" fill="#F6F4FF"/><circle cx="36.2" cy="30.8" r="2.8" fill="#F6F4FF"/><circle cx="45.6" cy="36.4" r="3.6" fill="#F6F4FF"/><circle cx="59.5" cy="23.1" r="3.6" fill="#F6F4FF"/><circle cx="52.5" cy="12" r="4.2" fill="#F6F4FF"/>
+      <path d="M24.2 16.5C26.4 28.7 29.2 32.5 38.3 35.5C29.2 38.6 26.4 42.4 24.2 54.6C21.9 42.4 19.1 38.6 10 35.5C19.1 32.5 21.9 28.7 24.2 16.5Z" fill="#FFD23F"/>
+    </symbol>
+  </svg>
+
+  <header class="doc-head">
+    <div class="site-head">
+      <div class="head-inner">
+        <a class="logo" href="index.html" aria-label="Alioth home">
+          <svg aria-hidden="true"><use href="#mark"/></svg>
+          <span>Alioth</span>
+        </a>
+        <nav aria-label="Main">
+          <ul>
+            <li><a href="index.html">Home</a></li>
+            <li><a href="index.html#check">How it works</a></li>
+          </ul>
+        </nav>
+      </div>
+    </div>
+    <div class="wrap">
+      <h1>Privacy policy</h1>
+      <p class="sticker sticker--star" style="--r:-3deg">Draft, last updated 11 December 2026</p>
+    </div>
+  </header>
+
+  <main id="main" class="doc">
+    <div class="wrap">
+      <p class="lead">Alioth has no accounts, no email sign-up, no ads and no trackers. Your keys stay in your wallet app. To show you prices, your portfolio and your practice history, the app sends your wallet’s public address and the token addresses you look at to the Alioth server.</p>
+
+      <h2>What the app sends to the Alioth server</h2>
+      <ul>
+        <li><strong>Your wallet’s public address.</strong> The server uses it to fetch your holdings and profit and loss, rebuild your practice history, and check whether you hold a Seeker Genesis Token for the higher practice limit.</li>
+        <li><strong>The addresses of tokens you open, check, scan or trade.</strong> The server uses them to fetch prices and charts and to run the check before you buy.</li>
+        <li><strong>The trades you ask for.</strong> That is the token, the amount, and whether you are buying or selling. For a practice trade, it also includes the memo transaction your wallet signed. For a real trade, the server builds the swap from a quote, and your wallet signs and sends it.</li>
+      </ul>
+      <p>A public address is not a secret: anyone can look it up on Solana. It does link what you do in Alioth to your history on the blockchain, which is why we list it here.</p>
+
+      <h2>Who else sees it</h2>
+      <ul>
+        <li><strong>CoinGecko.</strong> The server forwards requests for market data, token details, and your wallet’s balances and profit and loss. These requests include token addresses, and your public address for portfolio data. They come from the Alioth server, not from your phone.</li>
+        <li><strong>Jupiter.</strong> For real trades, the server asks Jupiter for a quote and a swap transaction for the tokens, amount and wallet address involved.</li>
+        <li><strong>Solana.</strong> The server reads public Solana data through RPC nodes, for example to check for a Seeker Genesis Token and to read your practice memos, and it sends practice trades to Solana devnet. The app also reads public Solana data directly to show your .skr name and the Seeker badge. Your wallet app connects to Solana when it sends a real trade.</li>
+      </ul>
+      <p>We don’t sell your data or share it for advertising.</p>
+
+      <h2>What is stored, and where</h2>
+      <ul>
+        <li><strong>Practice trades</strong> are recorded on Solana devnet as memos signed by your wallet. Like everything on a blockchain, they are public, permanent and linked to your wallet’s address. No real money is involved.</li>
+        <li><strong>Daily practice counts</strong>, meaning how many practice trades a wallet has made today, are kept in the server’s memory so the daily limit works. They are not written to disk and are cleared when the server restarts.</li>
+        <li><strong>Short-lived copies of market data</strong> are kept in the server’s memory for between 20 seconds and 24 hours, so the same data isn’t fetched twice.</li>
+        <li><strong>Your IP address</strong> is used, in memory only, to limit how many requests one device can make each minute. Depending on where the server is hosted, the hosting provider may keep standard access logs, such as IP addresses and request times.</li>
+        <li><strong>On your phone</strong>, the app may keep a cache of data it has already fetched so screens load faster. That cache stays on your phone.</li>
+      </ul>
+
+      <h2>What Alioth never gets</h2>
+      <ul>
+        <li>Your private keys or recovery phrase. They stay in your wallet app, every transaction is approved there, and Alioth never holds your funds.</li>
+        <li>Your name, email address or phone number. There are no accounts.</li>
+        <li>Pictures from your camera.</li>
+      </ul>
+
+      <h2>Camera</h2>
+      <p>Alioth uses the camera only to scan QR codes. The image is read on your phone to find a token address. It is not saved and not sent anywhere. Only the token address it finds is used, to open the check for that token.</p>
+
+      <h2>No ads, no trackers</h2>
+      <p>The app has no ads, no analytics and no third-party tracking.</p>
+      <p>This website has no analytics or trackers either. It loads its fonts from Google Fonts, so Google receives your IP address when you visit. The download link takes you to GitHub, which has its own privacy policy.</p>
+
+      <h2>Changes</h2>
+      <p>If any of this changes, we’ll update this page and the date at the top.</p>
+
+      <h2>Contact</h2>
+      <!-- TODO: replace CONTACT_EMAIL with a real address before publishing. -->
+      <p>Questions about privacy: <span class="placeholder">CONTACT_EMAIL</span></p>
+    </div>
+  </main>
+
+  <footer class="site-foot">
+    <div class="wrap foot-grid">
+      <div class="foot-brand">
+        <a class="logo" href="index.html" aria-label="Alioth home">
+          <svg aria-hidden="true"><use href="#mark"/></svg>
+          <span>Alioth</span>
+        </a>
+        <p>The Internet Invest App</p>
+      </div>
+      <ul class="foot-links">
+        <li><a href="https://www.coingecko.com/en/api">Market data by CoinGecko</a></li>
+        <li>Built on Solana</li>
+        <li><a href="privacy.html" aria-current="page">Privacy</a></li>
+      </ul>
+      <p class="foot-risk">Crypto prices are volatile and you can lose money. Alioth’s token check states facts from CoinGecko data and is not financial advice. Practice mode runs on Solana devnet and uses no real money.</p>
+    </div>
+  </footer>
+</body>
+</html>
