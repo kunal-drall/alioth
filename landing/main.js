@@ -1,5 +1,5 @@
 // Alioth landing page. Everything here is an enhancement: without JS the page shows
-// the High risk sample, both trade modes as plain text, and a still phone.
+// the High risk sample and both trade modes as plain text.
 (function () {
   var reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
 
@@ -50,23 +50,4 @@
     b.addEventListener('click', function () { setMode(b.getAttribute('data-mode-btn'), true); });
   });
   setMode('practice', false);
-
-  // Phone tilt follows the pointer (mouse and trackpad only, and never with reduced motion)
-  var phone = document.querySelector('[data-tilt]');
-  var stage = phone && phone.closest('.phone-stage');
-  var finePointer = window.matchMedia('(hover: hover) and (pointer: fine)');
-  if (phone && stage) {
-    stage.addEventListener('pointermove', function (e) {
-      if (reduceMotion.matches || !finePointer.matches) return;
-      var r = stage.getBoundingClientRect();
-      var x = (e.clientX - r.left) / r.width - 0.5;
-      var y = (e.clientY - r.top) / r.height - 0.5;
-      phone.style.setProperty('--ry', (x * 26).toFixed(2) + 'deg');
-      phone.style.setProperty('--rx', (-y * 18).toFixed(2) + 'deg');
-    });
-    stage.addEventListener('pointerleave', function () {
-      phone.style.removeProperty('--ry');
-      phone.style.removeProperty('--rx');
-    });
-  }
 })();

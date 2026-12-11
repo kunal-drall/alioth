@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Alioth: The Internet Invest App</title>
   <meta name="description" content="Alioth is a beginner-friendly crypto investing app for Solana Seeker and Android. Check any token in plain language, practice with live prices, and see every cost before you trade for real.">
-  <meta name="theme-color" content="#17124A">
+  <meta name="theme-color" content="#0A0A23">
 
   <!-- Social preview. Most social sites need absolute URLs here:
        once the site has a domain, change "assets/og-image-1200x630.png" to "https://YOUR-DOMAIN/assets/og-image-1200x630.png". -->
@@ -27,7 +27,7 @@
 
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wdth,wght@12..96,75..100,600..800&family=Manrope:wght@400..800&display=swap">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&display=swap">
   <link rel="stylesheet" href="styles.css">
   <script>document.documentElement.classList.add('js')</script>
   <script src="main.js" defer></script>
@@ -40,217 +40,253 @@
       <path d="M0 -100C12.2 -36 27.4 -16 76 0C27.4 16 12.2 36 0 100C-12.2 36 -27.4 16 -76 0C-27.4 -16 -12.2 -36 0 -100Z"/>
     </symbol>
     <symbol id="mark" viewBox="0 0 64 64">
-      <path d="M4.5 52L14.1 38.6L24.2 35.5L36.2 30.8L45.6 36.4L59.5 23.1L52.5 12L36.2 30.8" fill="none" stroke="#C9C2FF" stroke-opacity=".8" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round"/>
-      <circle cx="4.5" cy="52" r="4.2" fill="#F6F4FF"/><circle cx="14.1" cy="38.6" r="3.6" fill="#F6F4FF"/><circle cx="36.2" cy="30.8" r="2.8" fill="#F6F4FF"/><circle cx="45.6" cy="36.4" r="3.6" fill="#F6F4FF"/><circle cx="59.5" cy="23.1" r="3.6" fill="#F6F4FF"/><circle cx="52.5" cy="12" r="4.2" fill="#F6F4FF"/>
-      <path d="M24.2 16.5C26.4 28.7 29.2 32.5 38.3 35.5C29.2 38.6 26.4 42.4 24.2 54.6C21.9 42.4 19.1 38.6 10 35.5C19.1 32.5 21.9 28.7 24.2 16.5Z" fill="#FFD23F"/>
+      <path d="M4.5 52L14.1 38.6L24.2 35.5L36.2 30.8L45.6 36.4L59.5 23.1L52.5 12L36.2 30.8" fill="none" stroke="#BFD0FF" stroke-opacity=".7" stroke-width="3.2" stroke-linejoin="round" stroke-linecap="round"/>
+      <g fill="#FFFFFF"><circle cx="4.5" cy="52" r="4"/><circle cx="14.1" cy="38.6" r="3.4"/><circle cx="36.2" cy="30.8" r="2.7"/><circle cx="45.6" cy="36.4" r="3.4"/><circle cx="59.5" cy="23.1" r="3.4"/><circle cx="52.5" cy="12" r="4"/></g>
+      <path d="M24.2 16.5C26.4 28.7 29.2 32.5 38.3 35.5C29.2 38.6 26.4 42.4 24.2 54.6C21.9 42.4 19.1 38.6 10 35.5C19.1 32.5 21.9 28.7 24.2 16.5Z" fill="#FFFFFF"/>
     </symbol>
     <symbol id="download" viewBox="0 0 24 24">
-      <path d="M12 3v11m0 0-4.5-4.5M12 14l4.5-4.5M4 15.5V19a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3.5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+      <path d="M12 4v13m0 0-5.5-5.5M12 17l5.5-5.5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
     </symbol>
+    <symbol id="i-ok" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></symbol>
+    <symbol id="i-warn" viewBox="0 0 24 24"><path d="M12 6.5v7.5M12 18h.01"/></symbol>
+    <symbol id="i-risk" viewBox="0 0 24 24"><path d="M7 7l10 10M17 7L7 17"/></symbol>
   </svg>
 
   <header class="site-head">
-    <div class="head-inner">
+    <div class="head-inner glass">
       <a class="logo" href="#top" aria-label="Alioth, back to top">
         <svg aria-hidden="true"><use href="#mark"/></svg>
         <span>Alioth</span>
       </a>
       <nav aria-label="Main">
         <ul>
-          <li><a href="#check">How it works</a></li>
-          <li><a href="#practice">Practice mode</a></li>
+          <li><a href="#how">How it works</a></li>
+          <li><a href="#practice">Practice</a></li>
           <li><a href="#next">Coming next</a></li>
         </ul>
       </nav>
       <!-- Replace OWNER/REPO with the GitHub owner and repository that publish the APK release. -->
-      <a class="btn btn-primary btn-small" href="https://github.com/OWNER/REPO/releases/latest">
-        <svg class="btn-icon" aria-hidden="true"><use href="#download"/></svg>Download the APK
-      </a>
+      <a class="btn btn-primary btn-sm" href="https://github.com/OWNER/REPO/releases/latest">Download the APK</a>
     </div>
   </header>
 
   <main id="main">
     <section class="hero" id="top" aria-labelledby="hero-title">
-      <svg class="starfield" viewBox="0 0 1440 900" preserveAspectRatio="xMidYMid slice" aria-hidden="true" focusable="false"><circle cx="466" cy="136" r="1.8" opacity="0.25"/><circle cx="104" cy="482" r="1" opacity="0.25"/><circle cx="1310" cy="193" r="0.8" opacity="0.7"/><circle cx="602" cy="217" r="1.5" opacity="0.7"/><circle cx="85" cy="509" r="1" opacity="0.25"/><circle cx="831" cy="357" r="1" opacity="0.25"/><circle cx="802" cy="120" r="1.2" opacity="0.35"/><circle cx="779" cy="514" r="1.5" opacity="0.35"/><circle cx="148" cy="514" r="1" opacity="0.5"/><circle cx="140" cy="641" r="1.5" opacity="0.25"/><circle cx="891" cy="447" r="1.5" opacity="0.7"/><circle cx="1119" cy="419" r="1.2" opacity="0.5"/><circle cx="432" cy="715" r="1.8" opacity="0.35"/><circle cx="118" cy="270" r="1.2" opacity="0.5"/><circle cx="1050" cy="259" r="0.8" opacity="0.25"/><circle cx="737" cy="148" r="1" opacity="0.35"/><circle cx="1344" cy="380" r="1.8" opacity="0.25"/><circle cx="1101" cy="516" r="1" opacity="0.5"/><circle cx="1001" cy="535" r="1.5" opacity="0.7"/><circle cx="932" cy="894" r="1.2" opacity="0.5"/><circle cx="1032" cy="798" r="1" opacity="0.25"/><circle cx="1355" cy="320" r="1.5" opacity="0.25"/><circle cx="711" cy="196" r="1" opacity="0.35"/><circle cx="1063" cy="358" r="1.2" opacity="0.25"/><circle cx="240" cy="361" r="1" opacity="0.35"/><circle cx="1180" cy="778" r="1" opacity="0.7"/><circle cx="1421" cy="614" r="1.2" opacity="0.35"/><circle cx="217" cy="159" r="1" opacity="0.35"/><circle cx="17" cy="748" r="1" opacity="0.5"/><circle cx="406" cy="131" r="1.5" opacity="0.5"/><circle cx="878" cy="287" r="1" opacity="0.25"/><circle cx="658" cy="784" r="1.8" opacity="0.7"/><circle cx="573" cy="355" r="1.2" opacity="0.7"/><circle cx="234" cy="306" r="0.8" opacity="0.25"/><circle cx="0" cy="136" r="0.8" opacity="0.5"/><circle cx="214" cy="227" r="1" opacity="0.5"/><circle cx="692" cy="281" r="1" opacity="0.25"/><circle cx="1080" cy="666" r="1.2" opacity="0.35"/><circle cx="744" cy="185" r="1.5" opacity="0.5"/><circle cx="211" cy="489" r="0.8" opacity="0.5"/><circle cx="1409" cy="777" r="1.8" opacity="0.5"/><circle cx="746" cy="817" r="1" opacity="0.35"/><circle cx="767" cy="701" r="1" opacity="0.35"/><circle cx="883" cy="710" r="1" opacity="0.35"/><circle cx="1178" cy="666" r="1" opacity="0.35"/><circle cx="745" cy="320" r="0.8" opacity="0.25"/><circle cx="1138" cy="425" r="1" opacity="0.5"/><circle cx="644" cy="843" r="1" opacity="0.5"/><circle cx="486" cy="434" r="1.5" opacity="0.25"/><circle cx="690" cy="588" r="1.8" opacity="0.25"/><circle cx="688" cy="161" r="1.8" opacity="0.5"/><circle cx="125" cy="852" r="1.8" opacity="0.7"/><circle cx="667" cy="669" r="0.8" opacity="0.35"/><circle cx="245" cy="114" r="1" opacity="0.7"/><circle cx="1161" cy="132" r="1.5" opacity="0.7"/><circle cx="946" cy="315" r="1.5" opacity="0.35"/><circle cx="31" cy="719" r="1.8" opacity="0.25"/><circle cx="758" cy="840" r="1.2" opacity="0.35"/><circle cx="1190" cy="190" r="1" opacity="0.35"/><circle cx="422" cy="216" r="1.5" opacity="0.5"/><circle cx="373" cy="377" r="1" opacity="0.25"/><circle cx="1310" cy="318" r="1.2" opacity="0.7"/><circle cx="1191" cy="790" r="1" opacity="0.35"/><circle cx="876" cy="698" r="1" opacity="0.35"/><circle cx="204" cy="557" r="0.8" opacity="0.25"/><circle cx="469" cy="467" r="1.5" opacity="0.7"/><circle cx="358" cy="249" r="0.8" opacity="0.7"/><circle cx="809" cy="684" r="0.8" opacity="0.7"/><circle cx="469" cy="876" r="1.5" opacity="0.35"/><circle cx="998" cy="407" r="1.5" opacity="0.7"/><circle cx="731" cy="223" r="1.5" opacity="0.5"/></svg>
+      <div class="hero-bg" aria-hidden="true">
+        <svg class="starfield" viewBox="0 0 1440 900" preserveAspectRatio="xMidYMid slice" aria-hidden="true" focusable="false"><circle cx="466" cy="136" r="1.8" opacity="0.25"/><circle cx="104" cy="482" r="1" opacity="0.25"/><circle cx="1310" cy="193" r="0.8" opacity="0.7"/><circle cx="602" cy="217" r="1.5" opacity="0.7"/><circle cx="85" cy="509" r="1" opacity="0.25"/><circle cx="831" cy="357" r="1" opacity="0.25"/><circle cx="802" cy="120" r="1.2" opacity="0.35"/><circle cx="779" cy="514" r="1.5" opacity="0.35"/><circle cx="148" cy="514" r="1" opacity="0.5"/><circle cx="140" cy="641" r="1.5" opacity="0.25"/><circle cx="891" cy="447" r="1.5" opacity="0.7"/><circle cx="1119" cy="419" r="1.2" opacity="0.5"/><circle cx="432" cy="715" r="1.8" opacity="0.35"/><circle cx="118" cy="270" r="1.2" opacity="0.5"/><circle cx="1050" cy="259" r="0.8" opacity="0.25"/><circle cx="737" cy="148" r="1" opacity="0.35"/><circle cx="1344" cy="380" r="1.8" opacity="0.25"/><circle cx="1101" cy="516" r="1" opacity="0.5"/><circle cx="1001" cy="535" r="1.5" opacity="0.7"/><circle cx="932" cy="894" r="1.2" opacity="0.5"/><circle cx="1032" cy="798" r="1" opacity="0.25"/><circle cx="1355" cy="320" r="1.5" opacity="0.25"/><circle cx="711" cy="196" r="1" opacity="0.35"/><circle cx="1063" cy="358" r="1.2" opacity="0.25"/><circle cx="240" cy="361" r="1" opacity="0.35"/><circle cx="1180" cy="778" r="1" opacity="0.7"/><circle cx="1421" cy="614" r="1.2" opacity="0.35"/><circle cx="217" cy="159" r="1" opacity="0.35"/><circle cx="17" cy="748" r="1" opacity="0.5"/><circle cx="406" cy="131" r="1.5" opacity="0.5"/><circle cx="878" cy="287" r="1" opacity="0.25"/><circle cx="658" cy="784" r="1.8" opacity="0.7"/><circle cx="573" cy="355" r="1.2" opacity="0.7"/><circle cx="234" cy="306" r="0.8" opacity="0.25"/><circle cx="0" cy="136" r="0.8" opacity="0.5"/><circle cx="214" cy="227" r="1" opacity="0.5"/><circle cx="692" cy="281" r="1" opacity="0.25"/><circle cx="1080" cy="666" r="1.2" opacity="0.35"/><circle cx="744" cy="185" r="1.5" opacity="0.5"/><circle cx="211" cy="489" r="0.8" opacity="0.5"/><circle cx="1409" cy="777" r="1.8" opacity="0.5"/><circle cx="746" cy="817" r="1" opacity="0.35"/><circle cx="767" cy="701" r="1" opacity="0.35"/><circle cx="883" cy="710" r="1" opacity="0.35"/><circle cx="1178" cy="666" r="1" opacity="0.35"/><circle cx="745" cy="320" r="0.8" opacity="0.25"/><circle cx="1138" cy="425" r="1" opacity="0.5"/><circle cx="644" cy="843" r="1" opacity="0.5"/><circle cx="486" cy="434" r="1.5" opacity="0.25"/><circle cx="690" cy="588" r="1.8" opacity="0.25"/><circle cx="688" cy="161" r="1.8" opacity="0.5"/><circle cx="125" cy="852" r="1.8" opacity="0.7"/><circle cx="667" cy="669" r="0.8" opacity="0.35"/><circle cx="245" cy="114" r="1" opacity="0.7"/><circle cx="1161" cy="132" r="1.5" opacity="0.7"/><circle cx="946" cy="315" r="1.5" opacity="0.35"/><circle cx="31" cy="719" r="1.8" opacity="0.25"/><circle cx="758" cy="840" r="1.2" opacity="0.35"/><circle cx="1190" cy="190" r="1" opacity="0.35"/><circle cx="422" cy="216" r="1.5" opacity="0.5"/><circle cx="373" cy="377" r="1" opacity="0.25"/><circle cx="1310" cy="318" r="1.2" opacity="0.7"/><circle cx="1191" cy="790" r="1" opacity="0.35"/><circle cx="876" cy="698" r="1" opacity="0.35"/><circle cx="204" cy="557" r="0.8" opacity="0.25"/><circle cx="469" cy="467" r="1.5" opacity="0.7"/><circle cx="358" cy="249" r="0.8" opacity="0.7"/><circle cx="809" cy="684" r="0.8" opacity="0.7"/><circle cx="469" cy="876" r="1.5" opacity="0.35"/><circle cx="998" cy="407" r="1.5" opacity="0.7"/><circle cx="731" cy="223" r="1.5" opacity="0.5"/></svg>
+        <div class="beam"></div>
+      </div>
+      <div class="horizon" aria-hidden="true"></div>
 
-      <div class="hero-inner">
-        <div class="hero-type">
-          <svg class="dipper" viewBox="-20 -40 1040 600" aria-hidden="true" focusable="false">
-            <defs>
-              <radialGradient id="halo">
-                <stop offset="0" stop-color="#FFD23F" stop-opacity=".55"/>
-                <stop offset=".35" stop-color="#FFD23F" stop-opacity=".16"/>
-                <stop offset="1" stop-color="#FFD23F" stop-opacity="0"/>
-              </radialGradient>
-              <filter id="glow" x="-200%" y="-200%" width="500%" height="500%">
-                <feGaussianBlur stdDeviation="5" result="b"/>
-                <feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
-              </filter>
-            </defs>
-            <!-- Drawn as one stroke: the bowl first, then out along the handle. -->
-            <path class="dipper-line" pathLength="1" d="M585.5 270.5L707.8 384.3L960 229.4L890.6 40L585.5 270.5L388.6 303.7L227 317.2L40 488.7"/>
-            <g class="dipper-stars" filter="url(#glow)">
-              <circle class="star" style="--f:0" cx="585.5" cy="270.5" r="6"/>
-              <circle class="star" style="--f:.10" cx="707.8" cy="384.3" r="7.5"/>
-              <circle class="star" style="--f:.28" cx="960" cy="229.4" r="7.5"/>
-              <circle class="star" style="--f:.40" cx="890.6" cy="40" r="9.5"/>
-              <circle class="star" style="--f:.75" cx="388.6" cy="303.7" r="6"/>
-              <circle class="star" style="--f:.85" cx="227" cy="317.2" r="8"/>
-              <circle class="star" style="--f:1" cx="40" cy="488.7" r="9.5"/>
-            </g>
-            <g class="alioth">
-              <circle class="alioth-halo" cx="388.6" cy="303.7" r="120" fill="url(#halo)"/>
-              <circle class="alioth-ring" cx="388.6" cy="303.7" r="60"/>
-              <g class="alioth-spark"><use href="#spark" x="318.6" y="211.7" width="140" height="184"/></g>
-            </g>
-          </svg>
+      <div class="hero-copy">
+        <p class="tag glass"><svg aria-hidden="true"><use href="#spark"/></svg>Made for Solana Seeker</p>
+        <h1 class="hero-title" id="hero-title">
+          <span class="ln">Check it.</span>
+          <span class="ln">Practice it.</span>
+          <span class="ln ln--dim">Then maybe buy&nbsp;it.</span>
+        </h1>
+        <p class="hero-sub">Alioth is a beginner-friendly crypto investing app for Solana Seeker and Android. It checks any token in plain language, lets you practice with live prices, and shows every cost before you trade for real.</p>
+        <div class="hero-ctas">
+          <!-- Replace OWNER/REPO with the GitHub owner and repository that publish the APK release. -->
+          <a class="btn-pair" href="https://github.com/OWNER/REPO/releases/latest">
+            <span class="btn btn-primary">Download the APK</span>
+            <span class="btn-circle" aria-hidden="true"><svg><use href="#download"/></svg></span>
+          </a>
+          <a class="btn btn-glass" href="#how">See how it works</a>
+        </div>
+      </div>
 
-          <h1 class="hero-title" id="hero-title">
-            <span class="ln">Check it.</span>
-            <span class="ln">Practice it.</span>
-            <span class="ln">Then maybe buy&nbsp;it.</span>
-          </h1>
+      <div class="stage">
+        <p class="wordmark" aria-hidden="true">Alioth</p>
 
-          <ul class="hero-stickers" aria-label="Quick facts">
-            <li class="sticker sticker--bloom" style="--r:-7deg">Made for Seeker</li>
-            <li class="sticker sticker--mint" style="--r:5deg">Practice fees on us</li>
-          </ul>
+        <svg class="dipper" viewBox="-20 -40 1040 600" aria-hidden="true" focusable="false">
+          <defs>
+            <radialGradient id="halo">
+              <stop offset="0" stop-color="#BFD0FF" stop-opacity=".8"/>
+              <stop offset=".3" stop-color="#3D5BFF" stop-opacity=".38"/>
+              <stop offset="1" stop-color="#3D5BFF" stop-opacity="0"/>
+            </radialGradient>
+            <filter id="glow" x="-200%" y="-200%" width="500%" height="500%">
+              <feGaussianBlur stdDeviation="4" result="b"/>
+              <feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+            </filter>
+          </defs>
+          <!-- Drawn as one stroke: the bowl first, then out along the handle. -->
+          <path class="dipper-line" pathLength="1" d="M585.5 270.5L707.8 384.3L960 229.4L890.6 40L585.5 270.5L388.6 303.7L227 317.2L40 488.7"/>
+          <g filter="url(#glow)">
+            <circle class="star" style="--f:0" cx="585.5" cy="270.5" r="6"/>
+            <circle class="star" style="--f:.10" cx="707.8" cy="384.3" r="7.5"/>
+            <circle class="star" style="--f:.28" cx="960" cy="229.4" r="7.5"/>
+            <circle class="star" style="--f:.40" cx="890.6" cy="40" r="9"/>
+            <circle class="star" style="--f:.85" cx="227" cy="317.2" r="8"/>
+            <circle class="star" style="--f:1" cx="40" cy="488.7" r="9"/>
+          </g>
+          <circle class="alioth-halo" cx="388.6" cy="303.7" r="150" fill="url(#halo)"/>
+          <g class="alioth-spark"><use href="#spark" x="328.6" y="223.7" width="120" height="160"/></g>
+        </svg>
+
+        <div class="phone" aria-hidden="true">
+          <div class="screen">
+            <div class="ph-status"><span>9:41</span><span><i></i><i></i></span></div>
+            <p class="ph-h">Portfolio</p>
+            <div class="ph-seg"><span class="on">Practice</span><span>Real</span></div>
+            <div class="ph-total">
+              <span class="ph-label">Practice balance</span>
+              <span class="ph-big">$1,250<span class="dim">.40</span></span>
+              <span class="ph-chip"><b class="up">+$50.40</b> all time</span>
+            </div>
+            <div class="ph-card">
+              <div class="ph-row"><span class="ph-av">SO</span><span class="grow"><strong>Solana</strong><small>2.1 SOL</small></span><span class="end"><strong>$420.00</strong><small class="up">+3.1%</small></span></div>
+              <div class="ph-row"><span class="ph-av">JU</span><span class="grow"><strong>Jupiter</strong><small>310 JUP</small></span><span class="end"><strong>$248.00</strong><small class="down">−1.4%</small></span></div>
+              <div class="ph-row"><span class="ph-av">BO</span><span class="grow"><strong>Bonk</strong><small>1.2M BONK</small></span><span class="end"><strong>$31.20</strong><small class="up">+8.0%</small></span></div>
+            </div>
+            <div class="ph-tabs">
+              <span><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M15.5 8.5l-2 5-5 2 2-5z"/></svg></span>
+              <span class="on"><svg viewBox="0 0 24 24"><path d="M21 12A9 9 0 1 1 12 3v9z"/></svg>Portfolio</span>
+              <span><svg viewBox="0 0 24 24"><path d="M3 17l6-6 4 4 8-8"/></svg></span>
+              <span><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg></span>
+            </div>
+          </div>
         </div>
 
-        <div class="hero-foot">
-          <p class="hero-sub">Alioth is a beginner-friendly crypto investing app for Solana Seeker and Android. It checks any token in plain language, lets you practice with live prices, and shows every cost before you trade for real.</p>
-          <div class="hero-ctas">
-            <!-- Replace OWNER/REPO with the GitHub owner and repository that publish the APK release. -->
-            <a class="btn btn-primary" href="https://github.com/OWNER/REPO/releases/latest">
-              <svg class="btn-icon" aria-hidden="true"><use href="#download"/></svg>Download the APK
-            </a>
-            <a class="btn btn-ghost" href="#check">See how it works</a>
+        <div class="float float--a" aria-hidden="true">
+          <div class="float-card glass">
+            <p class="fc-top"><span class="dot dot--ok"></span>Looks standard</p>
+            <p class="fc-sub">Token check, from CoinGecko onchain data. Nothing serious stood out.</p>
+          </div>
+        </div>
+        <div class="float float--b" aria-hidden="true">
+          <div class="float-card glass">
+            <p class="fc-sub">Practice buy recorded</p>
+            <p class="fc-big">0.2500 SOL</p>
+            <svg class="spark-chart" viewBox="0 0 200 52" preserveAspectRatio="none">
+              <defs><linearGradient id="sc" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5BE3A6" stop-opacity=".28"/><stop offset="1" stop-color="#5BE3A6" stop-opacity="0"/></linearGradient></defs>
+              <path d="M0 40L18 36L34 41L52 30L70 33L88 22L106 27L124 18L142 21L160 11L180 14L200 6V52H0Z" fill="url(#sc)"/>
+              <path d="M0 40L18 36L34 41L52 30L70 33L88 22L106 27L124 18L142 21L160 11L180 14L200 6" fill="none" stroke="#5BE3A6" stroke-width="1.8" stroke-linejoin="round"/>
+            </svg>
+            <p class="fc-sub">No real money moved. Alioth paid the network fee.</p>
+          </div>
+        </div>
+        <div class="float float--c" aria-hidden="true">
+          <div class="float-card glass">
+            <p class="fc-top">Seeker perks on</p>
+            <p class="fc-sub">500 practice trades a day with a Seeker Genesis Token.</p>
+            <div class="bar"><i></i></div>
+          </div>
+        </div>
+
+      </div>
+    </section>
+    <p class="stage-note">Sample screens. The numbers are made up, not live prices.</p>
+
+    <section class="sec" id="how" aria-labelledby="how-title">
+      <div class="wrap">
+        <div class="sec-head">
+          <h2 id="how-title">Three steps, <span class="dim">in this order.</span></h2>
+          <p class="lede">Alioth is built around one habit: look first, practice second, spend real money last.</p>
+        </div>
+
+        <ol class="steps">
+          <li class="step glass">
+            <span class="step-n">1</span>
+            <h3>Check it</h3>
+            <p>Open any Solana token, or scan its QR code. Alioth checks it and explains what it found in plain words.</p>
+          </li>
+          <li class="step glass">
+            <span class="step-n">2</span>
+            <h3>Practice it</h3>
+            <p>Paper trade at the live CoinGecko price on Solana devnet. You sign each trade, and Alioth pays the network fee.</p>
+          </li>
+          <li class="step glass">
+            <span class="step-n">3</span>
+            <h3>Then maybe buy it</h3>
+            <p>When you’re ready, swap from your own wallet. Every cost is on its own line before you confirm.</p>
+          </li>
+        </ol>
+
+        <div class="check-grid" id="check">
+          <div class="check-copy">
+            <h3>Know what you’re buying <span class="dim">before you buy it.</span></h3>
+            <p>Alioth runs a check with CoinGecko onchain data. It looks at liquidity, how old the trading pools are, whether the creator can mint more or freeze your tokens, honeypot flags, how much the top wallets and the creator hold, launchpad status, recent buying and selling, and GT Score.</p>
+            <p>You get one of three verdicts, and every finding is explained.</p>
+            <div class="seg glass" role="group" aria-label="Sample verdicts">
+              <button type="button" data-verdict-btn="ok" aria-pressed="false" aria-controls="sample-check"><span class="dot dot--ok"></span>Looks standard</button>
+              <button type="button" data-verdict-btn="warn" aria-pressed="false" aria-controls="sample-check"><span class="dot dot--warn"></span>Be careful</button>
+              <button type="button" data-verdict-btn="risk" aria-pressed="true" aria-controls="sample-check"><span class="dot dot--risk"></span>High risk</button>
+            </div>
+            <p class="hint js-only">Pick a verdict to see a sample check.</p>
+          </div>
+
+          <figure class="check-demo">
+            <div id="sample-check" aria-live="polite">
+              <article class="check-card glass" data-verdict-card="risk" aria-label="Sample check, verdict High risk">
+                <header class="cc-head">
+                  <span class="cc-av" aria-hidden="true">EX</span>
+                  <span class="cc-name"><strong>Example token</strong><span>EXMPL</span></span>
+                </header>
+                <p class="cc-verdict cc-verdict--risk"><span class="dot dot--risk"></span>High risk</p>
+                <p class="cc-headline">EXMPL has 2 serious red flags.</p>
+                <ul class="findings">
+                  <li class="finding finding--risk"><span class="f-ic" aria-hidden="true"><svg><use href="#i-risk"/></svg></span><span class="sr-only">Red flag: </span><span class="f-text"><strong>Creator can freeze your tokens</strong><span>Whoever controls this token can stop you from selling or moving it.</span></span></li>
+                  <li class="finding finding--risk"><span class="f-ic" aria-hidden="true"><svg><use href="#i-risk"/></svg></span><span class="sr-only">Red flag: </span><span class="f-text"><strong>Brand new (under 1 day)</strong><span>Its oldest trading pool is less than a day old. New tokens fail often.</span></span></li>
+                  <li class="finding finding--warn"><span class="f-ic" aria-hidden="true"><svg><use href="#i-warn"/></svg></span><span class="sr-only">Worth knowing: </span><span class="f-text"><strong>Top 10 wallets hold 42%</strong><span>A few wallets hold a large share. If they sell, the price can drop fast.</span></span></li>
+                  <li class="finding finding--ok"><span class="f-ic" aria-hidden="true"><svg><use href="#i-ok"/></svg></span><span class="sr-only">Looks fine: </span><span class="f-text"><strong>Supply is fixed</strong><span>No one can mint more of this token.</span></span></li>
+                </ul>
+                <p class="cc-foot">Facts from CoinGecko onchain data, not advice.</p>
+              </article>
+
+              <article class="check-card glass" data-verdict-card="warn" aria-label="Sample check, verdict Be careful" hidden>
+                <header class="cc-head">
+                  <span class="cc-av" aria-hidden="true">EX</span>
+                  <span class="cc-name"><strong>Example token</strong><span>EXMPL</span></span>
+                </header>
+                <p class="cc-verdict cc-verdict--warn"><span class="dot dot--warn"></span>Be careful</p>
+                <p class="cc-headline">EXMPL has 2 things to know before buying.</p>
+                <ul class="findings">
+                  <li class="finding finding--warn"><span class="f-ic" aria-hidden="true"><svg><use href="#i-warn"/></svg></span><span class="sr-only">Worth knowing: </span><span class="f-text"><strong>Young (4 days)</strong><span>Its oldest trading pool is less than a week old.</span></span></li>
+                  <li class="finding finding--warn"><span class="f-ic" aria-hidden="true"><svg><use href="#i-warn"/></svg></span><span class="sr-only">Worth knowing: </span><span class="f-text"><strong>Creator holds 14%</strong><span>The wallet that launched the token still holds a large share.</span></span></li>
+                  <li class="finding finding--ok"><span class="f-ic" aria-hidden="true"><svg><use href="#i-ok"/></svg></span><span class="sr-only">Looks fine: </span><span class="f-text"><strong>Cannot be frozen</strong><span>No one can freeze your balance of this token.</span></span></li>
+                  <li class="finding finding--ok"><span class="f-ic" aria-hidden="true"><svg><use href="#i-ok"/></svg></span><span class="sr-only">Looks fine: </span><span class="f-text"><strong>Supply is fixed</strong><span>No one can mint more of this token.</span></span></li>
+                </ul>
+                <p class="cc-foot">Facts from CoinGecko onchain data, not advice.</p>
+              </article>
+
+              <article class="check-card glass" data-verdict-card="ok" aria-label="Sample check, verdict Looks standard" hidden>
+                <header class="cc-head">
+                  <span class="cc-av" aria-hidden="true">EX</span>
+                  <span class="cc-name"><strong>Example token</strong><span>EXMPL</span></span>
+                </header>
+                <p class="cc-verdict cc-verdict--ok"><span class="dot dot--ok"></span>Looks standard</p>
+                <p class="cc-headline">Nothing unusual found for EXMPL.</p>
+                <ul class="findings">
+                  <li class="finding finding--ok"><span class="f-ic" aria-hidden="true"><svg><use href="#i-ok"/></svg></span><span class="sr-only">Looks fine: </span><span class="f-text"><strong>Trading for 3+ years</strong><span>Age of its oldest trading pool on CoinGecko.</span></span></li>
+                  <li class="finding finding--ok"><span class="f-ic" aria-hidden="true"><svg><use href="#i-ok"/></svg></span><span class="sr-only">Looks fine: </span><span class="f-text"><strong>Supply is fixed</strong><span>No one can mint more of this token.</span></span></li>
+                  <li class="finding finding--ok"><span class="f-ic" aria-hidden="true"><svg><use href="#i-ok"/></svg></span><span class="sr-only">Looks fine: </span><span class="f-text"><strong>Cannot be frozen</strong><span>No one can freeze your balance of this token.</span></span></li>
+                  <li class="finding finding--ok"><span class="f-ic" aria-hidden="true"><svg><use href="#i-ok"/></svg></span><span class="sr-only">Looks fine: </span><span class="f-text"><strong>Top 10 wallets hold 18%</strong><span>Ownership is fairly spread out.</span></span></li>
+                </ul>
+                <p class="cc-foot">Facts from CoinGecko onchain data, not advice.</p>
+              </article>
+            </div>
+            <figcaption class="caption">Sample check for a made-up token, in the app’s own words.</figcaption>
+          </figure>
+        </div>
+
+        <div class="scan glass">
+          <svg class="qr" aria-hidden="true" focusable="false" viewBox="-2 -2 29 29"><path d="M0 0h1v1h-1zM1 0h1v1h-1zM2 0h1v1h-1zM3 0h1v1h-1zM4 0h1v1h-1zM5 0h1v1h-1zM6 0h1v1h-1zM8 0h1v1h-1zM11 0h1v1h-1zM14 0h1v1h-1zM18 0h1v1h-1zM19 0h1v1h-1zM20 0h1v1h-1zM21 0h1v1h-1zM22 0h1v1h-1zM23 0h1v1h-1zM24 0h1v1h-1zM0 1h1v1h-1zM6 1h1v1h-1zM9 1h1v1h-1zM10 1h1v1h-1zM11 1h1v1h-1zM14 1h1v1h-1zM18 1h1v1h-1zM24 1h1v1h-1zM0 2h1v1h-1zM2 2h1v1h-1zM3 2h1v1h-1zM4 2h1v1h-1zM6 2h1v1h-1zM10 2h1v1h-1zM11 2h1v1h-1zM13 2h1v1h-1zM14 2h1v1h-1zM15 2h1v1h-1zM16 2h1v1h-1zM18 2h1v1h-1zM20 2h1v1h-1zM21 2h1v1h-1zM22 2h1v1h-1zM24 2h1v1h-1zM0 3h1v1h-1zM2 3h1v1h-1zM3 3h1v1h-1zM4 3h1v1h-1zM6 3h1v1h-1zM8 3h1v1h-1zM9 3h1v1h-1zM15 3h1v1h-1zM16 3h1v1h-1zM18 3h1v1h-1zM20 3h1v1h-1zM21 3h1v1h-1zM22 3h1v1h-1zM24 3h1v1h-1zM0 4h1v1h-1zM2 4h1v1h-1zM3 4h1v1h-1zM4 4h1v1h-1zM6 4h1v1h-1zM12 4h1v1h-1zM13 4h1v1h-1zM14 4h1v1h-1zM15 4h1v1h-1zM18 4h1v1h-1zM20 4h1v1h-1zM21 4h1v1h-1zM22 4h1v1h-1zM24 4h1v1h-1zM0 5h1v1h-1zM6 5h1v1h-1zM8 5h1v1h-1zM10 5h1v1h-1zM13 5h1v1h-1zM14 5h1v1h-1zM16 5h1v1h-1zM18 5h1v1h-1zM24 5h1v1h-1zM0 6h1v1h-1zM1 6h1v1h-1zM2 6h1v1h-1zM3 6h1v1h-1zM4 6h1v1h-1zM5 6h1v1h-1zM6 6h1v1h-1zM9 6h1v1h-1zM10 6h1v1h-1zM13 6h1v1h-1zM14 6h1v1h-1zM15 6h1v1h-1zM18 6h1v1h-1zM19 6h1v1h-1zM20 6h1v1h-1zM21 6h1v1h-1zM22 6h1v1h-1zM23 6h1v1h-1zM24 6h1v1h-1zM9 7h1v1h-1zM10 7h1v1h-1zM11 7h1v1h-1zM12 7h1v1h-1zM14 7h1v1h-1zM16 7h1v1h-1zM0 8h1v1h-1zM2 8h1v1h-1zM4 8h1v1h-1zM5 8h1v1h-1zM6 8h1v1h-1zM7 8h1v1h-1zM10 8h1v1h-1zM12 8h1v1h-1zM13 8h1v1h-1zM16 8h1v1h-1zM18 8h1v1h-1zM19 8h1v1h-1zM21 8h1v1h-1zM22 8h1v1h-1zM23 8h1v1h-1zM24 8h1v1h-1zM1 9h1v1h-1zM3 9h1v1h-1zM4 9h1v1h-1zM9 9h1v1h-1zM10 9h1v1h-1zM13 9h1v1h-1zM14 9h1v1h-1zM17 9h1v1h-1zM21 9h1v1h-1zM22 9h1v1h-1zM23 9h1v1h-1zM0 10h1v1h-1zM2 10h1v1h-1zM5 10h1v1h-1zM6 10h1v1h-1zM8 10h1v1h-1zM9 10h1v1h-1zM13 10h1v1h-1zM15 10h1v1h-1zM16 10h1v1h-1zM17 10h1v1h-1zM18 10h1v1h-1zM19 10h1v1h-1zM20 10h1v1h-1zM21 10h1v1h-1zM23 10h1v1h-1zM24 10h1v1h-1zM5 11h1v1h-1zM6 11h1v1h-1zM7 11h1v1h-1zM11 11h1v1h-1zM15 11h1v1h-1zM17 11h1v1h-1zM0 12h1v1h-1zM4 12h1v1h-1zM9 12h1v1h-1zM12 12h1v1h-1zM17 12h1v1h-1zM20 12h1v1h-1zM22 12h1v1h-1zM24 12h1v1h-1zM2 13h1v1h-1zM7 13h1v1h-1zM8 13h1v1h-1zM9 13h1v1h-1zM11 13h1v1h-1zM12 13h1v1h-1zM15 13h1v1h-1zM17 13h1v1h-1zM19 13h1v1h-1zM20 13h1v1h-1zM24 13h1v1h-1zM1 14h1v1h-1zM2 14h1v1h-1zM8 14h1v1h-1zM9 14h1v1h-1zM10 14h1v1h-1zM11 14h1v1h-1zM12 14h1v1h-1zM13 14h1v1h-1zM16 14h1v1h-1zM19 14h1v1h-1zM20 14h1v1h-1zM21 14h1v1h-1zM23 14h1v1h-1zM1 15h1v1h-1zM3 15h1v1h-1zM4 15h1v1h-1zM5 15h1v1h-1zM6 15h1v1h-1zM8 15h1v1h-1zM9 15h1v1h-1zM10 15h1v1h-1zM12 15h1v1h-1zM18 15h1v1h-1zM19 15h1v1h-1zM20 15h1v1h-1zM21 15h1v1h-1zM22 15h1v1h-1zM24 15h1v1h-1zM0 16h1v1h-1zM1 16h1v1h-1zM6 16h1v1h-1zM9 16h1v1h-1zM12 16h1v1h-1zM13 16h1v1h-1zM16 16h1v1h-1zM21 16h1v1h-1zM23 16h1v1h-1zM11 17h1v1h-1zM17 17h1v1h-1zM20 17h1v1h-1zM21 17h1v1h-1zM22 17h1v1h-1zM0 18h1v1h-1zM1 18h1v1h-1zM2 18h1v1h-1zM3 18h1v1h-1zM4 18h1v1h-1zM5 18h1v1h-1zM6 18h1v1h-1zM9 18h1v1h-1zM11 18h1v1h-1zM13 18h1v1h-1zM14 18h1v1h-1zM16 18h1v1h-1zM17 18h1v1h-1zM0 19h1v1h-1zM6 19h1v1h-1zM8 19h1v1h-1zM9 19h1v1h-1zM11 19h1v1h-1zM17 19h1v1h-1zM18 19h1v1h-1zM21 19h1v1h-1zM0 20h1v1h-1zM2 20h1v1h-1zM3 20h1v1h-1zM4 20h1v1h-1zM6 20h1v1h-1zM9 20h1v1h-1zM13 20h1v1h-1zM16 20h1v1h-1zM21 20h1v1h-1zM23 20h1v1h-1zM0 21h1v1h-1zM2 21h1v1h-1zM3 21h1v1h-1zM4 21h1v1h-1zM6 21h1v1h-1zM9 21h1v1h-1zM10 21h1v1h-1zM11 21h1v1h-1zM12 21h1v1h-1zM15 21h1v1h-1zM16 21h1v1h-1zM17 21h1v1h-1zM20 21h1v1h-1zM22 21h1v1h-1zM23 21h1v1h-1zM24 21h1v1h-1zM0 22h1v1h-1zM2 22h1v1h-1zM3 22h1v1h-1zM4 22h1v1h-1zM6 22h1v1h-1zM9 22h1v1h-1zM10 22h1v1h-1zM12 22h1v1h-1zM14 22h1v1h-1zM16 22h1v1h-1zM17 22h1v1h-1zM19 22h1v1h-1zM20 22h1v1h-1zM21 22h1v1h-1zM23 22h1v1h-1zM24 22h1v1h-1zM0 23h1v1h-1zM6 23h1v1h-1zM14 23h1v1h-1zM18 23h1v1h-1zM19 23h1v1h-1zM21 23h1v1h-1zM24 23h1v1h-1zM0 24h1v1h-1zM1 24h1v1h-1zM2 24h1v1h-1zM3 24h1v1h-1zM4 24h1v1h-1zM5 24h1v1h-1zM6 24h1v1h-1zM8 24h1v1h-1zM10 24h1v1h-1zM11 24h1v1h-1zM13 24h1v1h-1zM15 24h1v1h-1zM16 24h1v1h-1zM18 24h1v1h-1zM19 24h1v1h-1zM23 24h1v1h-1z"/></svg>
+          <div>
+            <h4>Scan any token QR</h4>
+            <p>Point your camera at a QR code with a token in it: a token address, a Solana Pay link or an explorer link. Alioth opens the check for that token, so you can look before you tap buy.</p>
           </div>
         </div>
       </div>
     </section>
 
-    <div class="marquee">
-      <input class="marquee-toggle" type="checkbox" id="marquee-pause">
-      <label class="marquee-pause" for="marquee-pause">
-        <span class="sr-only">Pause the scrolling text</span>
-        <svg class="i-pause" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14M16 5v14" stroke="currentColor" stroke-width="3.2" stroke-linecap="round"/></svg>
-        <svg class="i-play" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l10.5-6.5z" fill="currentColor"/></svg>
-      </label>
-      <div class="marquee-track">
-        <ul class="marquee-list">
-          <li>Looks standard</li><li>Be careful</li><li>High risk</li><li>Every cost on its own line</li><li>Practice with live prices</li><li>Scan any token QR</li><li>A receipt after every trade</li><li>Tokenized stocks</li>
-        </ul>
-        <ul class="marquee-list" aria-hidden="true">
-          <li>Looks standard</li><li>Be careful</li><li>High risk</li><li>Every cost on its own line</li><li>Practice with live prices</li><li>Scan any token QR</li><li>A receipt after every trade</li><li>Tokenized stocks</li>
-        </ul>
-      </div>
-    </div>
-
-    <section class="sec sec-paper on-light" id="check" aria-labelledby="check-title">
-      <div class="wrap check-grid">
-        <div class="check-copy">
-          <h2 id="check-title">Know what you’re buying before you buy it.</h2>
-          <p>Open any Solana token and Alioth runs a check on it with CoinGecko onchain data. It looks at liquidity, how old the trading pools are, whether the creator can mint more or freeze your tokens, honeypot flags, how much the top wallets and the creator hold, launchpad status, recent buying and selling, and GT Score.</p>
-          <p>You get one of three verdicts, and every finding is explained in plain words.</p>
-
-          <ul class="verdicts">
-            <li>
-              <button class="verdict verdict--ok" type="button" data-verdict-btn="ok" aria-pressed="false" aria-controls="sample-check">
-                <span class="verdict-name">Looks standard</span>
-                <span class="verdict-desc">Nothing serious stood out.</span>
-              </button>
-            </li>
-            <li>
-              <button class="verdict verdict--warn" type="button" data-verdict-btn="warn" aria-pressed="false" aria-controls="sample-check">
-                <span class="verdict-name">Be careful</span>
-                <span class="verdict-desc">A few things worth knowing first.</span>
-              </button>
-            </li>
-            <li>
-              <button class="verdict verdict--risk" type="button" data-verdict-btn="risk" aria-pressed="true" aria-controls="sample-check">
-                <span class="verdict-name">High risk</span>
-                <span class="verdict-desc">At least one serious red flag.</span>
-              </button>
-            </li>
-          </ul>
-          <p class="hint js-only">Tap a verdict to see a sample check.</p>
-        </div>
-
-        <figure class="check-demo">
-          <div class="check-stack" id="sample-check" aria-live="polite">
-            <p class="sticker sticker--bloom check-sticker" style="--r:8deg" aria-hidden="true">Every finding explained</p>
-
-            <article class="check-card" data-verdict-card="risk" aria-label="Sample check, verdict High risk">
-              <header class="cc-head">
-                <span class="cc-avatar" aria-hidden="true">EX</span>
-                <span class="cc-name"><strong>Example token</strong><span>EXMPL</span></span>
-                <span class="pill pill--risk">High risk</span>
-              </header>
-              <p class="cc-headline">EXMPL has 2 serious red flags.</p>
-              <ul class="findings">
-                <li class="finding finding--risk"><span class="f-ic" aria-hidden="true"></span><span class="sr-only">Red flag: </span><span class="f-text"><strong>Creator can freeze your tokens</strong><span>Whoever controls this token can stop you from selling or moving it.</span></span></li>
-                <li class="finding finding--risk"><span class="f-ic" aria-hidden="true"></span><span class="sr-only">Red flag: </span><span class="f-text"><strong>Brand new (under 1 day)</strong><span>Its oldest trading pool is less than a day old. New tokens fail often.</span></span></li>
-                <li class="finding finding--warn"><span class="f-ic" aria-hidden="true"></span><span class="sr-only">Worth knowing: </span><span class="f-text"><strong>Top 10 wallets hold 42%</strong><span>A few wallets hold a large share. If they sell, the price can drop fast.</span></span></li>
-                <li class="finding finding--ok"><span class="f-ic" aria-hidden="true"></span><span class="sr-only">Looks fine: </span><span class="f-text"><strong>Supply is fixed</strong><span>No one can mint more of this token.</span></span></li>
-              </ul>
-              <p class="cc-foot">Facts from CoinGecko onchain data, not advice.</p>
-            </article>
-
-            <article class="check-card" data-verdict-card="warn" aria-label="Sample check, verdict Be careful" hidden>
-              <header class="cc-head">
-                <span class="cc-avatar" aria-hidden="true">EX</span>
-                <span class="cc-name"><strong>Example token</strong><span>EXMPL</span></span>
-                <span class="pill pill--warn">Be careful</span>
-              </header>
-              <p class="cc-headline">EXMPL has 2 things to know before buying.</p>
-              <ul class="findings">
-                <li class="finding finding--warn"><span class="f-ic" aria-hidden="true"></span><span class="sr-only">Worth knowing: </span><span class="f-text"><strong>Young (4 days)</strong><span>Its oldest trading pool is less than a week old.</span></span></li>
-                <li class="finding finding--warn"><span class="f-ic" aria-hidden="true"></span><span class="sr-only">Worth knowing: </span><span class="f-text"><strong>Creator holds 14%</strong><span>The wallet that launched the token still holds a large share.</span></span></li>
-                <li class="finding finding--ok"><span class="f-ic" aria-hidden="true"></span><span class="sr-only">Looks fine: </span><span class="f-text"><strong>Cannot be frozen</strong><span>No one can freeze your balance of this token.</span></span></li>
-                <li class="finding finding--ok"><span class="f-ic" aria-hidden="true"></span><span class="sr-only">Looks fine: </span><span class="f-text"><strong>Supply is fixed</strong><span>No one can mint more of this token.</span></span></li>
-              </ul>
-              <p class="cc-foot">Facts from CoinGecko onchain data, not advice.</p>
-            </article>
-
-            <article class="check-card" data-verdict-card="ok" aria-label="Sample check, verdict Looks standard" hidden>
-              <header class="cc-head">
-                <span class="cc-avatar" aria-hidden="true">EX</span>
-                <span class="cc-name"><strong>Example token</strong><span>EXMPL</span></span>
-                <span class="pill pill--ok">Looks standard</span>
-              </header>
-              <p class="cc-headline">Nothing unusual found for EXMPL.</p>
-              <ul class="findings">
-                <li class="finding finding--ok"><span class="f-ic" aria-hidden="true"></span><span class="sr-only">Looks fine: </span><span class="f-text"><strong>Trading for 3+ years</strong><span>Age of its oldest trading pool on CoinGecko.</span></span></li>
-                <li class="finding finding--ok"><span class="f-ic" aria-hidden="true"></span><span class="sr-only">Looks fine: </span><span class="f-text"><strong>Supply is fixed</strong><span>No one can mint more of this token.</span></span></li>
-                <li class="finding finding--ok"><span class="f-ic" aria-hidden="true"></span><span class="sr-only">Looks fine: </span><span class="f-text"><strong>Cannot be frozen</strong><span>No one can freeze your balance of this token.</span></span></li>
-                <li class="finding finding--ok"><span class="f-ic" aria-hidden="true"></span><span class="sr-only">Looks fine: </span><span class="f-text"><strong>Top 10 wallets hold 18%</strong><span>Ownership is fairly spread out.</span></span></li>
-              </ul>
-              <p class="cc-foot">Facts from CoinGecko onchain data, not advice.</p>
-            </article>
-          </div>
-          <figcaption class="caption">Sample check for a made-up token, in the app’s own words.</figcaption>
-        </figure>
-      </div>
-
-      <div class="wrap scan">
-        <div class="scan-visual" aria-hidden="true">
-          <svg class="qr" viewBox="-2 -2 29 29"><path d="M0 0h1v1h-1zM1 0h1v1h-1zM2 0h1v1h-1zM3 0h1v1h-1zM4 0h1v1h-1zM5 0h1v1h-1zM6 0h1v1h-1zM8 0h1v1h-1zM11 0h1v1h-1zM14 0h1v1h-1zM18 0h1v1h-1zM19 0h1v1h-1zM20 0h1v1h-1zM21 0h1v1h-1zM22 0h1v1h-1zM23 0h1v1h-1zM24 0h1v1h-1zM0 1h1v1h-1zM6 1h1v1h-1zM9 1h1v1h-1zM10 1h1v1h-1zM11 1h1v1h-1zM14 1h1v1h-1zM18 1h1v1h-1zM24 1h1v1h-1zM0 2h1v1h-1zM2 2h1v1h-1zM3 2h1v1h-1zM4 2h1v1h-1zM6 2h1v1h-1zM10 2h1v1h-1zM11 2h1v1h-1zM13 2h1v1h-1zM14 2h1v1h-1zM15 2h1v1h-1zM16 2h1v1h-1zM18 2h1v1h-1zM20 2h1v1h-1zM21 2h1v1h-1zM22 2h1v1h-1zM24 2h1v1h-1zM0 3h1v1h-1zM2 3h1v1h-1zM3 3h1v1h-1zM4 3h1v1h-1zM6 3h1v1h-1zM8 3h1v1h-1zM9 3h1v1h-1zM15 3h1v1h-1zM16 3h1v1h-1zM18 3h1v1h-1zM20 3h1v1h-1zM21 3h1v1h-1zM22 3h1v1h-1zM24 3h1v1h-1zM0 4h1v1h-1zM2 4h1v1h-1zM3 4h1v1h-1zM4 4h1v1h-1zM6 4h1v1h-1zM12 4h1v1h-1zM13 4h1v1h-1zM14 4h1v1h-1zM15 4h1v1h-1zM18 4h1v1h-1zM20 4h1v1h-1zM21 4h1v1h-1zM22 4h1v1h-1zM24 4h1v1h-1zM0 5h1v1h-1zM6 5h1v1h-1zM8 5h1v1h-1zM10 5h1v1h-1zM13 5h1v1h-1zM14 5h1v1h-1zM16 5h1v1h-1zM18 5h1v1h-1zM24 5h1v1h-1zM0 6h1v1h-1zM1 6h1v1h-1zM2 6h1v1h-1zM3 6h1v1h-1zM4 6h1v1h-1zM5 6h1v1h-1zM6 6h1v1h-1zM9 6h1v1h-1zM10 6h1v1h-1zM13 6h1v1h-1zM14 6h1v1h-1zM15 6h1v1h-1zM18 6h1v1h-1zM19 6h1v1h-1zM20 6h1v1h-1zM21 6h1v1h-1zM22 6h1v1h-1zM23 6h1v1h-1zM24 6h1v1h-1zM9 7h1v1h-1zM10 7h1v1h-1zM11 7h1v1h-1zM12 7h1v1h-1zM14 7h1v1h-1zM16 7h1v1h-1zM0 8h1v1h-1zM2 8h1v1h-1zM4 8h1v1h-1zM5 8h1v1h-1zM6 8h1v1h-1zM7 8h1v1h-1zM10 8h1v1h-1zM12 8h1v1h-1zM13 8h1v1h-1zM16 8h1v1h-1zM18 8h1v1h-1zM19 8h1v1h-1zM21 8h1v1h-1zM22 8h1v1h-1zM23 8h1v1h-1zM24 8h1v1h-1zM1 9h1v1h-1zM3 9h1v1h-1zM4 9h1v1h-1zM9 9h1v1h-1zM10 9h1v1h-1zM13 9h1v1h-1zM14 9h1v1h-1zM17 9h1v1h-1zM21 9h1v1h-1zM22 9h1v1h-1zM23 9h1v1h-1zM0 10h1v1h-1zM2 10h1v1h-1zM5 10h1v1h-1zM6 10h1v1h-1zM8 10h1v1h-1zM9 10h1v1h-1zM13 10h1v1h-1zM15 10h1v1h-1zM16 10h1v1h-1zM17 10h1v1h-1zM18 10h1v1h-1zM19 10h1v1h-1zM20 10h1v1h-1zM21 10h1v1h-1zM23 10h1v1h-1zM24 10h1v1h-1zM5 11h1v1h-1zM6 11h1v1h-1zM7 11h1v1h-1zM11 11h1v1h-1zM15 11h1v1h-1zM17 11h1v1h-1zM0 12h1v1h-1zM4 12h1v1h-1zM9 12h1v1h-1zM12 12h1v1h-1zM17 12h1v1h-1zM20 12h1v1h-1zM22 12h1v1h-1zM24 12h1v1h-1zM2 13h1v1h-1zM7 13h1v1h-1zM8 13h1v1h-1zM9 13h1v1h-1zM11 13h1v1h-1zM12 13h1v1h-1zM15 13h1v1h-1zM17 13h1v1h-1zM19 13h1v1h-1zM20 13h1v1h-1zM24 13h1v1h-1zM1 14h1v1h-1zM2 14h1v1h-1zM8 14h1v1h-1zM9 14h1v1h-1zM10 14h1v1h-1zM11 14h1v1h-1zM12 14h1v1h-1zM13 14h1v1h-1zM16 14h1v1h-1zM19 14h1v1h-1zM20 14h1v1h-1zM21 14h1v1h-1zM23 14h1v1h-1zM1 15h1v1h-1zM3 15h1v1h-1zM4 15h1v1h-1zM5 15h1v1h-1zM6 15h1v1h-1zM8 15h1v1h-1zM9 15h1v1h-1zM10 15h1v1h-1zM12 15h1v1h-1zM18 15h1v1h-1zM19 15h1v1h-1zM20 15h1v1h-1zM21 15h1v1h-1zM22 15h1v1h-1zM24 15h1v1h-1zM0 16h1v1h-1zM1 16h1v1h-1zM6 16h1v1h-1zM9 16h1v1h-1zM12 16h1v1h-1zM13 16h1v1h-1zM16 16h1v1h-1zM21 16h1v1h-1zM23 16h1v1h-1zM11 17h1v1h-1zM17 17h1v1h-1zM20 17h1v1h-1zM21 17h1v1h-1zM22 17h1v1h-1zM0 18h1v1h-1zM1 18h1v1h-1zM2 18h1v1h-1zM3 18h1v1h-1zM4 18h1v1h-1zM5 18h1v1h-1zM6 18h1v1h-1zM9 18h1v1h-1zM11 18h1v1h-1zM13 18h1v1h-1zM14 18h1v1h-1zM16 18h1v1h-1zM17 18h1v1h-1zM0 19h1v1h-1zM6 19h1v1h-1zM8 19h1v1h-1zM9 19h1v1h-1zM11 19h1v1h-1zM17 19h1v1h-1zM18 19h1v1h-1zM21 19h1v1h-1zM0 20h1v1h-1zM2 20h1v1h-1zM3 20h1v1h-1zM4 20h1v1h-1zM6 20h1v1h-1zM9 20h1v1h-1zM13 20h1v1h-1zM16 20h1v1h-1zM21 20h1v1h-1zM23 20h1v1h-1zM0 21h1v1h-1zM2 21h1v1h-1zM3 21h1v1h-1zM4 21h1v1h-1zM6 21h1v1h-1zM9 21h1v1h-1zM10 21h1v1h-1zM11 21h1v1h-1zM12 21h1v1h-1zM15 21h1v1h-1zM16 21h1v1h-1zM17 21h1v1h-1zM20 21h1v1h-1zM22 21h1v1h-1zM23 21h1v1h-1zM24 21h1v1h-1zM0 22h1v1h-1zM2 22h1v1h-1zM3 22h1v1h-1zM4 22h1v1h-1zM6 22h1v1h-1zM9 22h1v1h-1zM10 22h1v1h-1zM12 22h1v1h-1zM14 22h1v1h-1zM16 22h1v1h-1zM17 22h1v1h-1zM19 22h1v1h-1zM20 22h1v1h-1zM21 22h1v1h-1zM23 22h1v1h-1zM24 22h1v1h-1zM0 23h1v1h-1zM6 23h1v1h-1zM14 23h1v1h-1zM18 23h1v1h-1zM19 23h1v1h-1zM21 23h1v1h-1zM24 23h1v1h-1zM0 24h1v1h-1zM1 24h1v1h-1zM2 24h1v1h-1zM3 24h1v1h-1zM4 24h1v1h-1zM5 24h1v1h-1zM6 24h1v1h-1zM8 24h1v1h-1zM10 24h1v1h-1zM11 24h1v1h-1zM13 24h1v1h-1zM15 24h1v1h-1zM16 24h1v1h-1zM18 24h1v1h-1zM19 24h1v1h-1zM23 24h1v1h-1z"/></svg>
-          <span class="scan-line"></span>
-        </div>
-        <div class="scan-copy">
-          <h3>Scan any token QR</h3>
-          <p>Point your camera at a QR code with a token in it: a token address, a Solana Pay link or an explorer link. Alioth opens the check for that token, so you can look before you tap buy.</p>
-        </div>
-      </div>
-    </section>
-
-    <section class="sec sec-sky" id="practice" data-mode="practice" aria-labelledby="practice-title">
+    <section class="sec" id="practice" data-mode="practice" aria-labelledby="practice-title">
       <div class="wrap practice-grid">
         <div class="practice-copy">
-          <h2 id="practice-title">Practice with live prices. Trade for real when you’re ready.</h2>
+          <h2 id="practice-title">Practice with live prices.<br> <span class="dim">Trade for real when you’re ready.</span></h2>
 
-          <div class="mode-toggle js-only" role="group" aria-label="Show how it works in">
+          <div class="seg glass js-only" role="group" aria-label="Show how it works in">
             <button type="button" data-mode-btn="practice" aria-pressed="true">Practice</button>
             <button type="button" data-mode-btn="real" aria-pressed="false">Real money</button>
           </div>
@@ -259,8 +295,8 @@
             <h3>Practice</h3>
             <p>Paper trades at the live CoinGecko price, on Solana devnet. You sign each trade with your wallet and Alioth pays the network fee, so you don’t need any SOL. Each trade is saved onchain as a memo you signed, and your practice portfolio is rebuilt from those memos.</p>
             <ul class="ticks">
-              <li>No real money moves</li>
-              <li>50 practice trades a day, or 500 with a Seeker Genesis Token</li>
+              <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>No real money moves</li>
+              <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>50 practice trades a day, or 500 with a Seeker Genesis Token</li>
             </ul>
           </div>
 
@@ -268,53 +304,54 @@
             <h3>Real money</h3>
             <p>Swap USDC for any Solana token and back, routed by Jupiter. Before you confirm, the quote puts every cost on its own line: the trading cost compared with the CoinGecko price, the Alioth fee, the most the network fee can be, and any refundable account deposit.</p>
             <ul class="ticks">
-              <li>You sign and send from your own wallet</li>
-              <li>A receipt after the trade prices each line with the market price from that minute</li>
+              <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>You sign and send from your own wallet</li>
+              <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>A receipt after the trade prices each line with the market price from that minute</li>
             </ul>
           </div>
         </div>
 
         <figure class="phone-fig">
-          <div class="phone-stage">
-            <p class="sticker sticker--mint phone-sticker" data-for="practice" style="--r:-8deg" aria-hidden="true">No real money</p>
-            <p class="sticker sticker--star phone-sticker" data-for="real" style="--r:-8deg" aria-hidden="true">Every cost, line by line</p>
-            <div class="phone" data-tilt>
-              <div class="phone-screen">
-                <div class="ph-status" aria-hidden="true"><span>9:41</span><span class="ph-dots"><i></i><i></i><i></i></span></div>
+          <div class="phone" aria-hidden="true">
+            <div class="screen">
+              <div class="ph-status"><span>9:41</span><span><i></i><i></i></span></div>
 
-                <div class="screen" data-mode-screen="practice">
-                  <div class="ph-bar"><span class="ph-back" aria-hidden="true"></span><span class="ph-chip ph-chip--mint">Practice</span></div>
-                  <p class="ph-title">Practice buy recorded</p>
-                  <p class="ph-sub">Confirmed on Solana devnet.</p>
-                  <dl class="ph-card">
-                    <div><dt>Bought</dt><dd>0.2500 SOL</dd></div>
+              <div data-mode-screen="practice">
+                <span class="rc-ring"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span>
+                <p class="rc-title">Practice buy recorded</p>
+                <p class="rc-sub">Confirmed on Solana devnet</p>
+                <div class="rc-card">
+                  <span class="k">You bought</span>
+                  <p class="v">0.2500 SOL</p>
+                  <dl>
                     <div><dt>Price (CoinGecko)</dt><dd>$200.00</dd></div>
                     <div><dt>Amount</dt><dd>$50.00</dd></div>
                     <div><dt>Alioth fee</dt><dd>$0.00</dd></div>
                     <div><dt>Network fee</dt><dd>Paid by Alioth</dd></div>
                   </dl>
-                  <p class="ph-note">This is a paper trade. It is stored as a memo you signed on devnet, and no real tokens moved.</p>
-                  <span class="ph-btn">View on Solana Explorer</span>
-                  <span class="ph-primary">See my portfolio</span>
                 </div>
+                <p class="rc-note">A paper trade, saved as a memo you signed on devnet. No real tokens moved.</p>
+                <span class="rc-btn">See my portfolio</span>
+                <span class="rc-btn rc-btn--ghost">View on Solana Explorer</span>
+              </div>
 
-                <div class="screen" data-mode-screen="real" hidden>
-                  <div class="ph-bar"><span class="ph-back" aria-hidden="true"></span><span class="ph-chip ph-chip--star">Real money</span></div>
-                  <p class="ph-title">Swap complete</p>
-                  <p class="ph-sub">Confirmed on Solana mainnet.</p>
-                  <dl class="ph-card">
+              <div data-mode-screen="real" hidden>
+                <span class="rc-ring"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span>
+                <p class="rc-title">Swap complete</p>
+                <p class="rc-sub">Confirmed on Solana mainnet</p>
+                <div class="rc-card">
+                  <span class="k">You received</span>
+                  <p class="v">0.2489 SOL</p>
+                  <dl>
                     <div><dt>You paid</dt><dd>50.00 USDC</dd></div>
-                    <div><dt>You received</dt><dd>0.2489 SOL</dd></div>
-                    <div class="ph-rule"><dt>Trading cost</dt><dd>$0.22 (0.44%)</dd></div>
+                    <div><dt>Trading cost</dt><dd>$0.22 (0.44%)</dd></div>
                     <div><dt>Alioth fee</dt><dd>$0.00</dd></div>
                     <div><dt>Network fee</dt><dd>$0.01</dd></div>
-                    <div class="ph-total"><dt>Total cost</dt><dd>$0.23</dd></div>
+                    <div class="total"><dt>Total cost</dt><dd>$0.23</dd></div>
                   </dl>
-                  <p class="ph-note">Priced with CoinGecko’s 1-minute candle from the minute of the trade.</p>
-                  <span class="ph-btn">View on Solana Explorer</span>
-                  <span class="ph-primary">See my portfolio</span>
                 </div>
-                <span class="ph-home" aria-hidden="true"></span>
+                <p class="rc-note">Priced with CoinGecko’s 1-minute candle from the minute of the trade.</p>
+                <span class="rc-btn">See my portfolio</span>
+                <span class="rc-btn rc-btn--ghost">View on Solana Explorer</span>
               </div>
             </div>
           </div>
@@ -323,50 +360,52 @@
       </div>
     </section>
 
-    <section class="sec sec-lilac on-light" id="more" aria-labelledby="more-title">
+    <section class="sec" id="more" aria-labelledby="more-title">
       <div class="wrap">
-        <h2 id="more-title">Also in the app today</h2>
-        <div class="rows">
-          <article class="row">
+        <div class="sec-head">
+          <h2 id="more-title">Also in the app today</h2>
+        </div>
+        <div class="bento">
+          <article class="tile tile--a glass">
             <h3>Discover</h3>
             <p>Trending tokens on Solana, plus four screeners that do the first round of filtering for you.</p>
             <ul class="chips" aria-label="Screeners">
-              <li style="--r:-2deg">Safer movers</li><li style="--r:1.5deg">New but liquid</li><li style="--r:-1deg">Widely held</li><li style="--r:2.5deg">Big dips</li>
+              <li>Safer movers</li><li>New but liquid</li><li>Widely held</li><li>Big dips</li>
             </ul>
           </article>
-          <article class="row">
+          <article class="tile tile--b glass">
             <h3>Portfolio</h3>
             <p>Your practice positions with profit and loss, and your real wallet holdings with unrealized and realized P&amp;L. It also shows what moved your portfolio today.</p>
             <ul class="chips" aria-label="What you see">
-              <li style="--r:1.5deg">Practice positions</li><li style="--r:-2deg">Real holdings</li><li style="--r:1deg">What moved today</li>
+              <li>Practice positions</li><li>Real holdings</li><li>What moved today</li>
             </ul>
           </article>
-          <article class="row">
+          <article class="tile tile--c glass">
             <h3>Tokenized stocks</h3>
             <p>Stocks you can hold as tokens. The price is the average across the tokenized versions, and each Solana version is compared on price and liquidity.</p>
-            <ul class="chips" aria-label="What you see">
-              <li style="--r:-1.5deg">Average price</li><li style="--r:2deg">Compare versions</li>
-            </ul>
           </article>
-          <article class="row row--seeker">
-            <h3>Seeker perks</h3>
-            <p>Hold a Seeker Genesis Token and you get 10x the daily practice trades: 500 instead of 50. The server checks this on mainnet after your wallet signs. The app also shows your <b>.skr</b> name in place of your wallet address, and a live price card for SKR.</p>
-            <div class="seeker-visual" aria-hidden="true">
-              <span class="ten-x">10x</span>
-              <span class="skr-chip">yourname.skr</span>
+          <article class="tile tile--d glass">
+            <div class="seeker">
+              <div>
+                <h3>Seeker perks</h3>
+                <p>Hold a Seeker Genesis Token and you get 10x the daily practice trades: 500 instead of 50. The server checks this on mainnet after your wallet signs. The app also shows your .skr name in place of your wallet address, and a live price card for SKR.</p>
+              </div>
+              <div aria-hidden="true">
+                <p class="ten-x">10x</p>
+                <span class="skr">yourname.skr</span>
+              </div>
             </div>
           </article>
         </div>
       </div>
     </section>
 
-    <section class="sec sec-sky sec-next" id="next" aria-labelledby="next-title">
+    <section class="sec" id="next" aria-labelledby="next-title">
       <div class="wrap">
-        <div class="next-head">
-          <h2 id="next-title">Coming next</h2>
-          <p class="sticker sticker--outline" style="--r:-4deg">Not in the app yet</p>
+        <div class="sec-head">
+          <h2 id="next-title">Coming next.<br> <span class="dim">Not in the app yet.</span></h2>
+          <p class="lede">Stars we haven’t drawn yet. None of these are available today, and plans can change.</p>
         </div>
-        <p class="next-lede">Stars we haven’t drawn yet. None of these are available today, and plans can change.</p>
         <ul class="next-list">
           <li>
             <svg class="unlit" aria-hidden="true"><use href="#spark"/></svg>
@@ -390,11 +429,12 @@
     <section class="sec cta-final" aria-labelledby="final-title">
       <div class="wrap cta-inner">
         <svg class="cta-spark" aria-hidden="true"><use href="#spark"/></svg>
-        <h2 id="final-title">Your first trade can be a practice one.</h2>
+        <h2 id="final-title">Your first trade can be <span class="dim">a practice one.</span></h2>
         <p>Alioth is an Android app. Get the APK from GitHub and install it on your Seeker or Android phone. You’ll need a Solana wallet app to sign your trades.</p>
         <!-- Replace OWNER/REPO with the GitHub owner and repository that publish the APK release. -->
-        <a class="btn btn-primary btn-big" href="https://github.com/OWNER/REPO/releases/latest">
-          <svg class="btn-icon" aria-hidden="true"><use href="#download"/></svg>Download the APK
+        <a class="btn-pair btn-pair--lg" href="https://github.com/OWNER/REPO/releases/latest">
+          <span class="btn btn-primary">Download the APK</span>
+          <span class="btn-circle" aria-hidden="true"><svg><use href="#download"/></svg></span>
         </a>
       </div>
     </section>
@@ -416,6 +456,7 @@
       </ul>
       <p class="foot-risk">Crypto prices are volatile and you can lose money. Alioth’s token check states facts from CoinGecko data and is not financial advice. Practice mode runs on Solana devnet and uses no real money.</p>
     </div>
+    <p class="foot-word" aria-hidden="true">Alioth</p>
   </footer>
 </body>
 </html>
