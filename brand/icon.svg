@@ -1,15 +1,15 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024">
 <defs>
-<radialGradient id="aliothHalo"><stop offset="0" stop-color="#FFD23F" stop-opacity=".5"/><stop offset=".4" stop-color="#FFD23F" stop-opacity=".12"/><stop offset="1" stop-color="#FFD23F" stop-opacity="0"/></radialGradient>
-<radialGradient id="skyGlow" cx="38%" cy="58%" r="75%"><stop offset="0" stop-color="#241D63"/><stop offset="1" stop-color="#17124A"/></radialGradient></defs>
+<radialGradient id="aliothHalo"><stop offset="0" stop-color="#BFD0FF" stop-opacity=".7"/><stop offset=".35" stop-color="#3D5BFF" stop-opacity=".32"/><stop offset="1" stop-color="#3D5BFF" stop-opacity="0"/></radialGradient>
+<radialGradient id="skyGlow" cx="36%" cy="40%" r="85%"><stop offset="0" stop-color="#2A2F9C"/><stop offset=".45" stop-color="#16164A"/><stop offset="1" stop-color="#0A0A23"/></radialGradient></defs>
 <rect width="1024" height="1024" fill="url(#skyGlow)"/>
-<path d="M112.6,802.7L251.7,607.6L398.3,563.4L573.6,494.1L708.9,575.2L911.4,382.6L810.1,221.3L573.6,494.1" fill="none" stroke="#C9C2FF" stroke-opacity="0.62" stroke-width="26.6" stroke-linejoin="round" stroke-linecap="round"/>
-<circle cx="112.6" cy="802.7" r="36.9" fill="#F6F4FF"/>
-<circle cx="251.7" cy="607.6" r="31.3" fill="#F6F4FF"/>
-<circle cx="573.6" cy="494.1" r="24.3" fill="#F6F4FF"/>
-<circle cx="708.9" cy="575.2" r="31.3" fill="#F6F4FF"/>
-<circle cx="911.4" cy="382.6" r="31.3" fill="#F6F4FF"/>
-<circle cx="810.1" cy="221.3" r="36.9" fill="#F6F4FF"/>
-<circle cx="398.3" cy="563.4" r="329.7" fill="url(#aliothHalo)"/>
-<path d="M398.3,327.9C426.1,478.6 460.9,525.7 572.3,563.4C460.9,601.1 426.1,648.2 398.3,798.9C370.4,648.2 335.6,601.1 224.2,563.4C335.6,525.7 370.4,478.6 398.3,327.9Z" fill="#FFD23F"/>
+<path d="M112.6,802.7L251.7,607.6L398.3,563.4L573.6,494.1L708.9,575.2L911.4,382.6L810.1,221.3L573.6,494.1" fill="none" stroke="#BFD0FF" stroke-opacity="0.55" stroke-width="26.6" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="112.6" cy="802.7" r="36.9" fill="#FFFFFF"/>
+<circle cx="251.7" cy="607.6" r="31.3" fill="#FFFFFF"/>
+<circle cx="573.6" cy="494.1" r="24.3" fill="#FFFFFF"/>
+<circle cx="708.9" cy="575.2" r="31.3" fill="#FFFFFF"/>
+<circle cx="911.4" cy="382.6" r="31.3" fill="#FFFFFF"/>
+<circle cx="810.1" cy="221.3" r="36.9" fill="#FFFFFF"/>
+<circle cx="398.3" cy="563.4" r="400.4" fill="url(#aliothHalo)"/>
+<path d="M398.3,327.9C426.1,478.6 460.9,525.7 572.3,563.4C460.9,601.1 426.1,648.2 398.3,798.9C370.4,648.2 335.6,601.1 224.2,563.4C335.6,525.7 370.4,478.6 398.3,327.9Z" fill="#FFFFFF"/>
 </svg>
