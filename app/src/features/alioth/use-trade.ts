@@ -27,6 +27,9 @@ const decodeTransaction = (base64: string): Transaction =>
  * Practice trade on devnet: the server builds a memo transaction with Alioth as fee payer,
  * the wallet signs it over Mobile Wallet Adapter, and the server verifies, co-signs and sends it.
  */
+/** Waits between attempts to send a signed practice order when the connection fails: about 23 seconds in all. */
+const SUBMIT_RETRY_DELAYS_MS = [1_000, 2_000, 4_000, 8_000, 8_000, null] as const
+
 export function usePracticeTrade() {
   const wallet = useMobileWallet()
   const queryClient = useQueryClient()
@@ -39,17 +42,19 @@ export function usePracticeTrade() {
       })
       const signed = await wallet.signTransactions(decodeTransaction(order.transaction))
       const body = { transaction: getBase64EncodedWireTransaction(signed) }
-      // Coming back from the wallet app, the first request can fail before it reaches the server.
-      // Sending the same signed order again is safe: the server returns the first result.
-      for (let attempt = 1; ; attempt++) {
+      // Coming back from the wallet app, the connection can take a few seconds to return. Sending
+      // the same signed order again is safe: the server returns the first result. The retries
+      // stop well inside the two minutes the server keeps the order.
+      for (const wait of SUBMIT_RETRY_DELAYS_MS) {
         try {
           const result = await api<PracticeSubmitResult>(`/v1/practice/orders/${order.orderId}/submit`, { method: 'POST', body })
           return { order, result }
         } catch (error) {
-          if (!(error instanceof ApiError) || error.status !== 0 || attempt >= 3) throw error
-          await new Promise((r) => setTimeout(r, 1_000 * attempt))
+          if (!(error instanceof ApiError) || error.status !== 0 || wait === null) throw error
+          await new Promise((r) => setTimeout(r, wait))
         }
       }
+      throw new Error('unreachable')
     },
     onSuccess: () => {
       // The trade counts toward today's practice limit (perks) and this week's league.
