@@ -207,7 +207,7 @@ export function TradeScreen({ address, side }: { address: string; side: 'buy' | 
   )
 }
 
-function RealQuote({ quote, side }: { quote: ReturnType<typeof useQuote>; side: 'buy' | 'sell' }) {
+export function RealQuote({ quote, side }: { quote: ReturnType<typeof useQuote>; side: 'buy' | 'sell' }) {
   const { mutedColor } = useTheme()
   if (quote.isPending && quote.fetchStatus === 'idle') return null
   if (quote.isPending) {
@@ -248,8 +248,8 @@ function RealQuote({ quote, side }: { quote: ReturnType<typeof useQuote>; side: 
       <Divider className="my-1" />
       <LineItem label="Total cost, at most" strong value={usd(c.totalMaxUsd)} />
       <Text className="pt-2 font-body text-xs leading-[18px] text-muted">
-        Routed by Jupiter through {q.route.join(', ') || 'the best pools'}. {side === 'buy' ? 'Paid' : 'Paid out'} in
-        USDC. The quote refreshes every 20 seconds.
+        Routed by Jupiter through {q.route.join(', ') || 'the best pools'}. {side === 'buy' ? `Paid in ${q.input.symbol}` : `Paid out in ${q.output.symbol}`}. The
+        quote refreshes every 20 seconds.
       </Text>
     </Card>
   )

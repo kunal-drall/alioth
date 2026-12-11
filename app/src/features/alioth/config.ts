@@ -8,6 +8,8 @@ export function logoUri(uri: string): string {
   return COINGECKO_LOGO.test(uri) ? `${API_URL}/logo?url=${encodeURIComponent(uri)}` : uri
 }
 
+/** Wrapped SOL: Jupiter wraps and unwraps native SOL around a swap. */
+export const SOL_MINT = 'So11111111111111111111111111111111111111112'
 export const USDC_MINT = 'EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v'
 export const USDC_DECIMALS = 6
 export const COINGECKO_API_URL = 'https://www.coingecko.com/en/api'

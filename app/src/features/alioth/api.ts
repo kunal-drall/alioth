@@ -398,5 +398,29 @@ export interface League {
   minTrades: number
   entries: LeagueEntry[]
   you: LeagueEntry | null
+  /** Last week's final standings, valued at the prices when it ended. Null when nobody qualified. */
+  lastWeek: { week: { start: string; end: string }; players: number; entries: LeagueEntry[] } | null
+  attribution: Attribution
+}
+
+export interface EarnOption {
+  id: string
+  mint: string
+  symbol: string
+  name: string
+  image: string | null
+  decimals: number
+  priceUsd: number | null
+  liquidityUsd: number | null
+  title: string
+  provider: string
+  base: { mint: string; symbol: string; priceUsd: number | null }
+  /** Measured from CoinGecko: how much more of the base one token was worth at the end of the period. */
+  earned: { pct: number; days: number } | null
+  valueInBase: number | null
+}
+
+export interface EarnOptions {
+  options: EarnOption[]
   attribution: Attribution
 }

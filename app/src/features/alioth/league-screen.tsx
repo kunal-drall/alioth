@@ -19,6 +19,15 @@ function endsIn(iso: string): string {
   return `Ends in ${hours} hour${hours === 1 ? '' : 's'}`
 }
 
+const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
+
+/** "30 Nov – 6 Dec", in UTC like the league itself. */
+function weekRange(start: string, end: string): string {
+  const a = new Date(start)
+  const b = new Date(new Date(end).getTime() - 1)
+  return `${a.getUTCDate()} ${MONTHS[a.getUTCMonth()]} – ${b.getUTCDate()} ${MONTHS[b.getUTCMonth()]}`
+}
+
 function ReturnText({ value }: { value: number }) {
   const { colors } = useTheme()
   return (
@@ -112,11 +121,26 @@ export function LeagueScreen() {
             )}
           </View>
 
+          {league.data.lastWeek ? (
+            <View className="gap-1">
+              <SectionTitle>Last week’s final</SectionTitle>
+              <Text className="font-body text-sm text-muted">
+                {weekRange(league.data.lastWeek.week.start, league.data.lastWeek.week.end)} · {league.data.lastWeek.players}{' '}
+                {league.data.lastWeek.players === 1 ? 'player' : 'players'} · valued at the prices when the week closed
+              </Text>
+              <Card className="gap-0 py-1" tone="surface">
+                {league.data.lastWeek.entries.map((e) => (
+                  <Row e={e} key={e.wallet} you={e.wallet === me} />
+                ))}
+              </Card>
+            </View>
+          ) : null}
+
           <View className="gap-2">
             <SectionTitle>How it works</SectionTitle>
             <Text className="font-body text-sm leading-5 text-muted">
               Ranked by the return on the practice money you put in since Monday 00:00 UTC, counting sales and what you still hold at
-              CoinGecko’s live prices. Every trade is recorded on Solana devnet, so anyone can check the board. A green tick means the
+              CoinGecko’s live prices. When the week ends, the board is frozen at the prices of that moment. Every trade is recorded on Solana devnet, so anyone can check the board. A green tick means the
               wallet holds a Seeker Genesis Token.
             </Text>
           </View>

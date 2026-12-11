@@ -19,6 +19,7 @@ import {
   type TokenList,
   type WalletPortfolio,
   type League,
+  type EarnOptions,
 } from '@/features/alioth/api'
 
 export const useTrending = () =>
@@ -116,4 +117,12 @@ export const useLeague = (wallet: string | undefined) =>
     queryKey: ['league', wallet],
     queryFn: () => api<League>(`/v1/league${wallet ? `?wallet=${wallet}` : ''}`),
     staleTime: 60_000,
+  })
+
+/** Ways to earn on a holding, with yields measured from CoinGecko history. */
+export const useEarn = () =>
+  useQuery({
+    queryKey: ['earn'],
+    queryFn: () => api<EarnOptions>('/v1/earn'),
+    staleTime: 30 * 60_000,
   })

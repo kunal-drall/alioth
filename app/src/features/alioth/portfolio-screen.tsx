@@ -262,6 +262,7 @@ function WalletView({ query }: { query: ReturnType<typeof useWalletPortfolio> })
       <View className="flex-row gap-3">
         <Button className="flex-1" icon="arrow-down" label="Receive" onPress={() => router.push('/receive')} size="md" variant="secondary" />
         <Button className="flex-1" icon="arrow-up" label="Send" onPress={() => router.push('/send')} size="md" variant="secondary" />
+        <Button className="flex-1" icon="trending-up" label="Earn" onPress={() => router.push('/earn')} size="md" variant="secondary" />
       </View>
 
       {d.movers.length > 0 ? (
