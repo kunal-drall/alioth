@@ -11,6 +11,7 @@ import {
   getSignatureFromTransaction,
   partiallySignTransaction,
 } from '@solana/kit'
+import { mainPools, type PoolRow } from '../src/market.js'
 import { runPreTradeCheck, type CheckInput } from '../src/precheck.js'
 import { computeDeltas } from '../src/receipt.js'
 import { buildPracticeTransaction, cosign, messageHash, parseMemo, positionsFrom } from '../src/practice.js'
@@ -193,4 +194,24 @@ test('practice transaction: wallet signs, server verifies and co-signs; tamperin
   const impostor = await createKeyPairSignerFromPrivateKeyBytes(seed(3))
   const forged = { ...userSigned, signatures: { ...userSigned.signatures, [user.address]: (await partiallySignTransaction([impostor.keyPair], buildPracticeTransaction({ feePayer: sponsor.address, wallet: impostor.address, memo: 'Alioth practice test', blockhash: lifetime }))).signatures[impostor.address] } }
   await assert.rejects(cosign(getBase64EncodedWireTransaction(forged as typeof userSigned), order, sponsor), /invalid/)
+})
+
+test('token page pools: fake reserves and empty pools are dropped, busy and liquid pools lead', () => {
+  const row = (name: string, liquidityUsd: number, volume24hUsd: number): PoolRow => ({ address: name, name, liquidityUsd, volume24hUsd, createdAt: null })
+  // Real CoinGecko figures for SOL on 11 Dec 2026.
+  const pools = mainPools([
+    row('MONERO / SOL a', 1_835_271_646, 4_001_755),
+    row('TENEO / SOL', 0, 40_540_109),
+    row('SOL / USDC orca', 14_173_501, 61_846_910),
+    row('MONERO / SOL b', 911_338_901, 3_874_269),
+    row('SOL / USDC humidifi', 96_230, 33_046_596),
+    row('SOL / USDC raydium', 4_888_075, 13_117_449),
+    row('quiet but real', 600_000, 2_000),
+  ])
+  assert.deepEqual(
+    pools.map((p) => p.name),
+    ['SOL / USDC orca', 'SOL / USDC raydium', 'SOL / USDC humidifi'],
+  )
+  // A small pool with little trading is kept: below $1M a high ratio is not suspicious on its own.
+  assert.equal(mainPools([row('quiet but real', 600_000, 2_000)]).length, 1)
 })

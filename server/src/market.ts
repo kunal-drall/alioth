@@ -152,16 +152,72 @@ function tokenData(address: string) {
   return cg<TokenDataResponse>(`/onchain/networks/${NET}/tokens/${address}`, { include: 'top_pools' }, 30_000)
 }
 
+/**
+ * Candidate pools for the token page: CoinGecko's top 20 by volume and liquidity together, plus its top 20
+ * by volume alone. The first list can lead with fake reserves, the second with meme pools; mainPools sorts it out.
+ */
+async function tokenPools(address: string): Promise<JsonApiItem<PoolAttributes>[]> {
+  const path = `/onchain/networks/${NET}/tokens/${address}/pools`
+  const lists = await Promise.all(
+    (['h24_volume_usd_liquidity_desc', 'h24_volume_usd_desc'] as const).map((sort) =>
+      cg<{ data: JsonApiItem<PoolAttributes>[] }>(path, { sort }, 60_000).then((r) => r.data, () => []),
+    ),
+  )
+  return lists.flat()
+}
+
+export interface PoolRow {
+  address: string
+  name: string
+  liquidityUsd: number | null
+  volume24hUsd: number | null
+  createdAt: string | null
+}
+
+/** A reserve over 100x a day's trading, above $1M, is the signature of a fake pool, not of a quiet one. */
+const MAX_LIQUIDITY_TO_VOLUME = 100
+const FAKE_RESERVE_FLOOR_USD = 1_000_000
+
+/**
+ * The pools worth showing: ones with real liquidity *and* real trading, ranked by the smaller of
+ * the two. Drops pools whose reported reserve dwarfs their trading (fake reserves, e.g. "MONERO / SOL"
+ * claiming $1.8B on $4M a day) and pools with no liquidity left (pump.fun curves). Exported for tests.
+ */
+export function mainPools(rows: PoolRow[], limit = 3): PoolRow[] {
+  return rows
+    .filter((r) => {
+      const liq = r.liquidityUsd ?? 0
+      const vol = r.volume24hUsd ?? 0
+      if (liq <= 0) return false
+      return !(liq > FAKE_RESERVE_FLOOR_USD && liq > MAX_LIQUIDITY_TO_VOLUME * vol)
+    })
+    .sort((a, b) => Math.min(b.liquidityUsd ?? 0, b.volume24hUsd ?? 0) - Math.min(a.liquidityUsd ?? 0, a.volume24hUsd ?? 0))
+    .slice(0, limit)
+}
+
+const poolRow = (p: JsonApiItem<PoolAttributes>): PoolRow => ({
+  address: p.attributes.address,
+  name: p.attributes.name,
+  liquidityUsd: n(p.attributes.reserve_in_usd),
+  volume24hUsd: n(p.attributes.volume_usd?.h24),
+  createdAt: p.attributes.pool_created_at,
+})
+
 function tokenInfo(address: string) {
   return cg<{ data: JsonApiItem<TokenInfoAttributes> }>(`/onchain/networks/${NET}/tokens/${address}/info`, {}, 10 * 60_000)
 }
 
 export async function token(address: string) {
-  const [data, info] = await Promise.all([tokenData(address), tokenInfo(address).catch(() => null)])
+  const [data, info, busiest, price] = await Promise.all([
+    tokenData(address),
+    tokenInfo(address).catch(() => null),
+    tokenPools(address),
+    prices([address]).catch(() => null),
+  ])
   const t = data.data.attributes
   const i = info?.data.attributes
-  const pools = (data.included ?? []).filter((x) => x.type === 'pool')
-  const topPool = pools[0]?.attributes
+  const included = (data.included ?? []).filter((x) => x.type === 'pool')
+  const pools = mainPools([...busiest, ...included].map(poolRow).filter((r, k, all) => all.findIndex((x) => x.address === r.address) === k))
   return {
     token: {
       address: t.address,
@@ -170,7 +226,8 @@ export async function token(address: string) {
       decimals: t.decimals,
       image: t.image_url && !t.image_url.includes('missing') ? t.image_url : null,
       priceUsd: n(t.price_usd),
-      change24hPct: n(topPool?.price_change_percentage?.h24),
+      // The token's own 24h change across its pools, not whichever pool happens to be listed first.
+      change24hPct: price?.prices[address]?.change24hPct ?? null,
       liquidityUsd: n(t.total_reserve_in_usd),
       volume24hUsd: n(t.volume_usd?.h24),
       fdvUsd: n(t.fdv_usd),
@@ -189,13 +246,7 @@ export async function token(address: string) {
           gtScore: i.gt_score,
         }
       : null,
-    pools: pools.slice(0, 3).map((p) => ({
-      address: p.attributes.address,
-      name: p.attributes.name,
-      liquidityUsd: n(p.attributes.reserve_in_usd),
-      volume24hUsd: n(p.attributes.volume_usd?.h24),
-      createdAt: p.attributes.pool_created_at,
-    })),
+    pools,
     attribution: ATTRIBUTION,
   }
 }
