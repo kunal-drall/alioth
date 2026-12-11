@@ -43,7 +43,10 @@ export function usePracticeTrade() {
       })
       return { order, result }
     },
-    onSuccess: () => void queryClient.invalidateQueries({ queryKey: ['practice'] }),
+    onSuccess: () => {
+      // The trade counts toward today's practice limit (perks) and this week's league.
+      for (const key of ['practice', 'perks', 'league']) void queryClient.invalidateQueries({ queryKey: [key] })
+    },
   })
 }
 

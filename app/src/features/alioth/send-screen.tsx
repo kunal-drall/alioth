@@ -44,6 +44,7 @@ export function SendScreen({ mint }: { mint?: string }) {
   const wallet = useMobileWallet()
   const { cluster, setCluster } = useAppCluster()
   const portfolio = useWalletPortfolio(wallet.account?.address)
+  const router = useRouter()
 
   if (!wallet.account) {
     return (
@@ -77,6 +78,7 @@ export function SendScreen({ mint }: { mint?: string }) {
     return (
       <Page>
         <EmptyState
+          action={<Button icon="arrow-down" label="Receive" onPress={() => router.replace('/receive')} size="md" />}
           detail="This wallet holds nothing on Solana mainnet yet. Receive some SOL or USDC first."
           icon="wallet-outline"
           title="Nothing to send"

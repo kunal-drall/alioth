@@ -124,7 +124,7 @@ export function Button({
   const v = BUTTON[variant]
   const inactive = disabled || loading
   const ink = variant === 'primary' ? colors.background : colors.foreground
-  return (
+  const button = (
     <PressableScale
       accessibilityLabel={accessibilityLabel ?? label}
       accessibilityRole="button"
@@ -134,7 +134,6 @@ export function Button({
         size === 'lg' ? 'h-14 px-6' : size === 'md' ? 'h-11 px-5' : 'h-9 px-4',
         v.box,
         inactive && 'opacity-40',
-        className,
       )}
       disabled={inactive}
       haptic
@@ -150,6 +149,9 @@ export function Button({
       )}
     </PressableScale>
   )
+  // Layout classes (flex-1, margins, self-*) go on a plain wrapper: PressableScale lays out an
+  // Animated.View around the Pressable, so flex-1 on the Pressable itself collapses its height.
+  return className ? <View className={className}>{button}</View> : button
 }
 
 type CardTone = 'surface' | 'raised' | 'outline' | 'glow'

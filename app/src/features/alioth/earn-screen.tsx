@@ -250,13 +250,22 @@ function EarnOptionView({ option: o }: { option: EarnOption }) {
               ) : null}
             </View>
             {valid ? <RealQuote quote={quote} side={direction === 'in' ? 'buy' : 'sell'} /> : null}
-            {direction === 'in' && portfolio.isSuccess && available < 0.01 && health.data?.onrampConfigured ? (
-              <Card className="gap-3" tone="surface">
-                <Text className="font-body text-[15px] leading-6 text-muted">
-                  This wallet has no SOL to put to work yet. You can buy some with a card on Coinbase.
-                </Text>
-                <Button icon="card-outline" label="Add SOL with a card" onPress={() => router.push('/add-money')} size="md" variant="secondary" />
-              </Card>
+            {direction === 'in' && portfolio.isSuccess && available < 0.01 ? (
+              health.data?.onrampConfigured ? (
+                <Card className="gap-3" tone="surface">
+                  <Text className="font-body text-[15px] leading-6 text-muted">
+                    This wallet has no SOL to put to work yet. You can buy some with a card on Coinbase.
+                  </Text>
+                  <Button icon="card-outline" label="Add SOL with a card" onPress={() => router.push('/add-money')} size="md" variant="secondary" />
+                </Card>
+              ) : (
+                <Card className="gap-3" tone="surface">
+                  <Text className="font-body text-[15px] leading-6 text-muted">
+                    This wallet has no SOL to put to work yet. Send some to it from an exchange or another wallet.
+                  </Text>
+                  <Button icon="arrow-down" label="Receive SOL" onPress={() => router.push('/receive')} size="md" variant="secondary" />
+                </Card>
+              )
             ) : null}
           </View>
         )}
@@ -273,9 +282,11 @@ function EarnOptionView({ option: o }: { option: EarnOption }) {
             label={
               swap.isPending
                 ? 'Waiting for your wallet'
-                : direction === 'in'
-                  ? `Start earning with ${valid ? fmtAmount(value) : ''} SOL`
-                  : `Swap ${valid ? fmtAmount(value) : ''} ${o.symbol} back to SOL`
+                : !valid
+                  ? 'Enter an amount'
+                  : direction === 'in'
+                    ? `Start earning with ${fmtAmount(value)} SOL`
+                    : `Swap ${fmtAmount(value)} ${o.symbol} back to SOL`
             }
             loading={swap.isPending}
             onPress={() => void run()}
