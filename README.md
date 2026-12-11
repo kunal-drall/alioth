@@ -2,14 +2,16 @@
 
 Alioth is a beginner-friendly investing app for Solana Seeker and Android. You can find a token, see plain-language facts about it before you buy, and practice with live prices before you trade for real. Every cost is shown on its own line.
 
-- **Discover.** Trending tokens on Solana, plus four screeners: Safer movers, New but liquid, Widely held, and Big dips.
+- **Discover.** Trending tokens on Solana and on Base, plus four screeners: Safer movers, New but liquid, Widely held, and Big dips.
 - **Before you buy.** A pre-trade check built from CoinGecko onchain data. It covers liquidity, pool age, mint and freeze authority, honeypot flag, holder concentration, developer holdings, launchpad status, recent buy/sell flow, and GT Score. It gives a verdict of *Looks standard*, *Be careful*, or *High risk*, with every finding explained.
 - **Scan to check.** Point the camera at any QR code that contains a token, such as an address, a Solana Pay link, or an explorer link. Alioth opens the check for that token.
-- **Practice mode on devnet.** Paper trades at the live CoinGecko price. You sign each one with your wallet over Mobile Wallet Adapter, and Alioth pays the network fee. The trade is recorded onchain as a signed memo, and your practice portfolio is rebuilt from those memos.
+- **Practice mode on devnet.** Paper trades at the live CoinGecko price, up to 200 a day. You sign each one with your wallet over Mobile Wallet Adapter, and Alioth pays the network fee. The trade is recorded onchain as a signed memo, and your practice portfolio is rebuilt from those memos.
+- **Base, in practice.** Paste or open any Base token (a `0x` address) to get the same check, chart and *why it moved* from CoinGecko's Base data, and practice-trade it. Real trades on Base are on the [roadmap](docs/ROADMAP.md). On Base the check also says what CoinGecko can't see: whether the contract's owner can mint, pause or block wallets.
+- **Autopilot.** Three rule-based strategies trade their own practice money: a *Trend picker* that buys tokens trending on Solana only if they pass Alioth's check, the same on Base, and a *Steady mix* of staked SOL, USDC lent on Jupiter Lend and the S&P 500 xStock. Every trade is a devnet memo that says why, from CoinGecko data. Put practice money into a strategy, or try to beat it in the weekly league.
 - **Real trades on mainnet.** USDC to any token and back, routed by Jupiter. The quote shows the trading cost compared with the CoinGecko price, the Alioth fee, the most the network fee can be, and any refundable account deposit. The receipt prices each line with CoinGecko's 1-minute candle at the time of the trade.
 - **Portfolio.** Your practice positions with P&L, and your real wallet holdings with unrealized and realized P&L. It also shows what moved your portfolio today.
 - **Tokenized stocks.** Prices are the average across tokenized versions, and each Solana version is compared on price and liquidity.
-- **Seeker perks.** Holders of the Seeker Genesis Token get 10x the daily practice trades. The server checks this on mainnet after the wallet signs. The app also shows your `.skr` name and an SKR price card.
+- **Seeker perks.** Holders of the Seeker Genesis Token get 10x the daily practice trades (2,000 instead of 200). The server checks this on mainnet after the wallet signs. The app also shows your `.skr` name and an SKR price card.
 - **Check with Alioth, from any app.** Select a token address in Telegram, X, Chrome or any other app, or share a link to Alioth, and tap *Check with Alioth*. The check opens for that token.
 - **Weekly practice league.** Ranked by the return on practice money since Monday 00:00 UTC, at CoinGecko's live prices. The board is rebuilt from the signed devnet memos, so anyone can audit it. When a week ends, its final standings are kept, valued at the prices of that moment.
 - **Price alerts and a weekly digest.** Alerts fire as notifications, also when the app is closed. The digest is a weekly notification that opens *Your week*: your league place, practice results, the week's risers and fallers, and the themes that moved.
@@ -19,6 +21,7 @@ Alioth is a beginner-friendly investing app for Solana Seeker and Android. You c
 - **Export.** A CSV of real trades, from CoinGecko's wallet trade history, or of practice trades, shared through Android's share sheet.
 - **Add money with a card.** Buy USDC or SOL through Coinbase Onramp, on Coinbase's own page in a Chrome Custom Tab. It lands in the connected wallet. Shown only when the server has a Coinbase key.
 - **Every fee on one page.** What each action costs: trading cost, Alioth fee, network fee, account deposits and slippage.
+- **Trust and privacy.** What Alioth can and can't do with your money and data, and how to check it yourself: the [privacy policy](docs/PRIVACY.md), the release signing certificate and the open code.
 
 > **APK:** [download the latest release](../../releases/latest) · **Demo video:** _link to be added_
 >
@@ -35,7 +38,7 @@ app/      Expo (React Native) Android app, from the official Solana Mobile expo-
 server/   Small Node/Hono proxy: holds the CoinGecko key, builds quotes, prices receipts, sponsors practice trades
 landing/  Static landing page and privacy policy (plain HTML, CSS and JS)
 brand/    App icon, splash, dApp Store feature graphic
-docs/     Build plan, demo script and screenshots
+docs/     Roadmap, privacy policy, build plan, demo script and screenshots
 ```
 
 ## How CoinGecko API is used
@@ -44,7 +47,8 @@ All market data in Alioth comes from the CoinGecko API, through the Alioth serve
 
 | Alioth feature | CoinGecko endpoint(s) |
 | --- | --- |
-| Trending | `GET /onchain/networks/solana/trending_pools` |
+| Trending | `GET /onchain/networks/{solana\|base}/trending_pools` |
+| Base tokens (practice) | The token page, check, chart, prices and *why it moved* rows below, with the `base` network for `0x` addresses |
 | Screeners | `GET /onchain/pools/megafilter` (presets that filter on GT Score, the honeypot check, liquidity, volume, pool age and price change) |
 | Token page | `GET /onchain/networks/solana/tokens/{address}?include=top_pools`, `…/tokens/{address}/info`, `…/tokens/{address}/pools` (main pools: pools whose reported reserve is over 100× their daily volume are dropped as fake), and the token's 24h change from `/onchain/simple/networks/solana/token_price` |
 | Price chart | `GET /onchain/networks/solana/tokens/{address}/ohlcv/{minute\|hour\|day}` |
@@ -61,6 +65,7 @@ All market data in Alioth comes from the CoinGecko API, through the Alioth serve
 | Why it moved | `GET /insights?coin_id=`, `GET /news?coin_id=`, and `GET /coins/list?include_platform=true` to match CoinGecko coin IDs to Solana mints |
 | Price alerts | `GET /onchain/simple/networks/solana/token_price/{addresses}`, checked every minute in the app and every 15 minutes in the background |
 | Weekly league | Live prices from `/onchain/simple/networks/solana/token_price`; last week's final standings at `…/tokens/{address}/ohlcv/minute?before_timestamp=` for the moment the week ended |
+| Autopilot | Trend pickers: `GET /onchain/networks/{solana\|base}/trending_pools?duration=24h`, then the pre-trade check on each candidate. Steady mix and every strategy's value: `/onchain/simple/networks/{network}/token_price`. JitoSOL's and jlUSDC's prices include what they earn, so no yield is assumed |
 | Earn | `GET /coins/jito-staked-sol/market_chart` and `GET /coins/solana/market_chart` (daily, 365 days): the yield is the growth of JitoSOL's value in SOL, with each end taken as a 7-day median. `GET /coins/jupiter-lend-usdc/market_chart` and `GET /coins/usd-coin/market_chart` for jlUSDC's value in USDC |
 | Export | `GET /onchain/networks/solana/wallets/{address}/trades` (cursor pagination) for real trades |
 | Send | `…/tokens/multi/{addresses}` for the token's symbol and decimals |
@@ -71,11 +76,12 @@ The server caches responses briefly, between 20 seconds and 24 hours depending o
 
 - **Official template.** The app is built on `expo-kit-wallet` from `npx solana-mobile@latest create`: Expo, `@solana/kit`, and `@wallet-ui/react-native-kit`.
 - **Mobile Wallet Adapter.** Connect and disconnect use MWA. Practice trades use MWA `signTransactions`: the wallet signs a memo transaction that the server built with Alioth as the fee payer. The server checks that the signed message is the one it built and that the wallet's signature is valid. Only then does it add its own signature and submit. Real swaps use MWA `signAndSendTransactions` with `minContextSlot`.
-- **Seeker Genesis Token.** `@solana-mobile/skr-genesis-token` shows a "Seeker verified" badge in the app. The server uses the same check to raise the practice limit from 50 to 500 trades a day for wallets that hold an SGT. The limit is only counted after the wallet has signed, so the address is proven.
+- **Seeker Genesis Token.** `@solana-mobile/skr-genesis-token` shows a "Seeker verified" badge in the app. The server uses the same check to raise the practice limit from 200 to 2,000 trades a day for wallets that hold an SGT. The limit is only counted after the wallet has signed, so the address is proven.
 - **.skr names.** `@solana-mobile/skr-domain` shows the wallet's primary `.skr` name in place of its address.
 - **SKR.** A live price card for the Seeker ecosystem token (mint `SKRbvo6Gf7GondiT3BbTfuRDPqLWei4j2Qy2NPGZhW3`).
 - **Transfers.** The server builds a v0 transfer with the wallet as fee payer, a TransferChecked instruction for Token or Token-2022, and an idempotent account create. The wallet signs and sends it with MWA `signAndSendTransactions`. It refuses program, token-account and off-curve recipients, and tokens with a transfer hook or paused transfers.
 - **Weekly league from the chain.** The board is rebuilt from devnet: a trade counts only if the fee payer is Alioth's sponsor and the wallet's signature is on the transaction, so a memo can't be forged into the league. A green tick marks wallets that hold a Seeker Genesis Token.
+- **Autopilot wallets.** Each strategy signs its memos with its own devnet key, derived on the server from the sponsor's key, so no new secret exists and anyone can audit the strategies' trades on devnet. The strategies run once a day on the hosted server only.
 - **Native Android only.** There is no web shell. The app uses Android's text-selection menu and share sheet (*Check with Alioth*), a home-screen widget, notification channels and background tasks for alerts, the camera to scan QR codes, and haptics to confirm trades.
 
 ## Setup
@@ -115,7 +121,10 @@ CDP_ONRAMP_SANDBOX=false
 CDP_ONRAMP_REDIRECT_URL=
 PORT=8790
 RATE_LIMIT_PER_MINUTE=240
+AUTOPILOT=
 ```
+
+`AUTOPILOT` runs the autopilot strategies once a day. It's on by default on Railway and off elsewhere, so a local server that shares the sponsor key doesn't trade for them as well; set it to `on` or `off` to override.
 
 **Card purchases (optional).** With a Coinbase Developer Platform *Secret* API key in `CDP_API_KEY_ID` and `CDP_API_KEY_SECRET`, the app shows *Add money*. The server creates a single-use Coinbase Onramp session (`POST https://api.cdp.coinbase.com/platform/v2/onramp/sessions`) for the connected wallet's Solana address, bound to the user's IP address. The app opens it in a Chrome Custom Tab. Coinbase takes the payment and runs identity checks, then sends USDC or SOL straight to the user's wallet. Alioth never sees card details or holds the funds. Without the key, the app hides card purchases.
 
@@ -164,7 +173,7 @@ EXPO_PUBLIC_ALIOTH_API_URL=http://10.0.2.2:8790
 ## Security notes
 
 - The CoinGecko key and the devnet sponsor key live only in `server/.env`, which git ignores. The APK contains only the public server URL.
-- The sponsor co-signs only a transaction that matches, byte for byte, the memo transaction it built for that order. Each order can be submitted once, expires after 2 minutes, and is limited per wallet per day.
+- The sponsor co-signs only a transaction that matches, byte for byte, the memo transaction it built for that order. Each order is recorded once (sending the same signed transaction again returns the first result, so the app can retry after a dropped connection), expires after 2 minutes, and is limited per wallet per day.
 - The Coinbase key is a server secret like the others. Each Onramp link is single-use and tied to the requesting user's IP address, which the server takes from Railway's `X-Real-IP` header, not from a header the client can set.
 - The server builds real swaps only from a quote it issued less than 60 seconds earlier. The user's wallet signs and sends them, and Alioth never holds funds.
 - The pre-trade check states facts from CoinGecko data. It is not financial advice.

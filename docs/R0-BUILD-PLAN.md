@@ -38,7 +38,7 @@ R0 is the closed alpha from the MVP plan. Its first public outing is the CoinGec
 | Prize payout | First to third place complete KYC with Solana Mobile. Phones ship subject to Seeker availability in the winner's country | note |
 
 **Bonus points the track mentions, and how we take them:**
-- **Seeker Genesis Token:** the "Seeker verified" badge comes with the template. Perk, enforced by the server: wallets holding an SGT get 500 practice trades a day instead of 50. The limit is counted only after the wallet signs, so the address is proven (`GET /v1/perks/:wallet`).
+- **Seeker Genesis Token:** the "Seeker verified" badge comes with the template. Perk, enforced by the server: wallets holding an SGT get 2,000 practice trades a day instead of 200. The limit is counted only after the wallet signs, so the address is proven (`GET /v1/perks/:wallet`).
 - **`.skr` domains:** shown in place of wallet addresses (the template has the helper).
 - **SKR:** an SKR price card on the You tab.
 - **Ready for the dApp Store:** a signed release APK (EAS `dapp-store` profile), app icon, feature graphic in `brand/`, and a privacy policy page in `landing/`.
@@ -114,7 +114,7 @@ Alioth app (Expo dev build, Android / Seeker)
   - It co-signs only after checking the signed message hash matches the order it created.
   - The user's signature must verify.
   - Each order can be submitted once.
-  - Each wallet gets at most 50 practice trades a day.
+  - Each wallet gets at most 200 practice trades a day.
   - The sponsor keypair is devnet-only.
 
 ## 5. Milestones to the deadline

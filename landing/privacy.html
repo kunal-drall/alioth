@@ -53,6 +53,7 @@
         <li><strong>Your wallet’s public address.</strong> The server uses it to fetch your holdings and profit and loss, rebuild your practice history, and check whether you hold a Seeker Genesis Token for the higher practice limit.</li>
         <li><strong>The addresses of tokens you open, check, scan or trade.</strong> The server uses them to fetch prices and charts and to run the check before you buy.</li>
         <li><strong>The trades you ask for.</strong> That is the token, the amount, and whether you are buying or selling. For a practice trade, it also includes the memo transaction your wallet signed. For a real trade, the server builds the swap from a quote, and your wallet signs and sends it.</li>
+        <li><strong>The prices your alerts watch.</strong> Your price alerts are stored on your phone. To check them, the app asks the server for those tokens’ prices, without your wallet address.</li>
       </ul>
       <p>A public address is not a secret: anyone can look it up on Solana. It does link what you do in Alioth to your history on the blockchain, which is why we list it here.</p>
 
@@ -61,16 +62,19 @@
         <li><strong>CoinGecko.</strong> The server forwards requests for market data, token details, and your wallet’s balances and profit and loss. These requests include token addresses, and your public address for portfolio data. They come from the Alioth server, not from your phone.</li>
         <li><strong>Jupiter.</strong> For real trades, the server asks Jupiter for a quote and a swap transaction for the tokens, amount and wallet address involved.</li>
         <li><strong>Solana.</strong> The server reads public Solana data through RPC nodes, for example to check for a Seeker Genesis Token and to read your practice memos, and it sends practice trades to Solana devnet. The app also reads public Solana data directly to show your .skr name and the Seeker badge. Your wallet app connects to Solana when it sends a real trade.</li>
+        <li><strong>Coinbase</strong>, only if you use Add money. The server asks Coinbase to open a card purchase for your wallet address, the asset and the amount, and passes on your IP address as Coinbase requires. The purchase happens in Coinbase’s own checkout, under Coinbase’s privacy policy.</li>
+        <li><strong>Railway</strong>, which hosts the Alioth server, keeps request logs: IP address, the request path (which can include a wallet or token address) and the time.</li>
       </ul>
       <p>We don’t sell your data or share it for advertising.</p>
 
       <h2>What is stored, and where</h2>
       <ul>
-        <li><strong>Practice trades</strong> are recorded on Solana devnet as memos signed by your wallet. Like everything on a blockchain, they are public, permanent and linked to your wallet’s address. No real money is involved.</li>
+        <li><strong>Practice trades</strong>, including practice money you put into an autopilot strategy, are recorded on Solana devnet as memos signed by your wallet. Like everything on a blockchain, they are public, permanent and linked to your wallet’s address. No real money is involved.</li>
+        <li><strong>The weekly league</strong> is rebuilt from those memos. If you make two practice trades in a week, it shows your wallet address, or your .skr name if you have one, with your results.</li>
         <li><strong>Daily practice counts</strong>, meaning how many practice trades a wallet has made today, are kept in the server’s memory so the daily limit works. They are not written to disk and are cleared when the server restarts.</li>
         <li><strong>Short-lived copies of market data</strong> are kept in the server’s memory for between 20 seconds and 24 hours, so the same data isn’t fetched twice.</li>
-        <li><strong>Your IP address</strong> is used, in memory only, to limit how many requests one device can make each minute. Depending on where the server is hosted, the hosting provider may keep standard access logs, such as IP addresses and request times.</li>
-        <li><strong>On your phone</strong>, the app may keep a cache of data it has already fetched so screens load faster. That cache stays on your phone.</li>
+        <li><strong>Your IP address</strong> is used, in memory only, to limit how many requests one device can make each minute. Railway’s request logs are described above.</li>
+        <li><strong>On your phone</strong>, the app keeps your price alerts, your network choice (practice or real), your wallet app’s authorization, and a cache of data it has already fetched so screens load faster. These stay on your phone.</li>
       </ul>
 
       <h2>What Alioth never gets</h2>
