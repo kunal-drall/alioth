@@ -152,7 +152,7 @@ test('receipt: USDC -> BONK with a new token account', () => {
 test('practice memo parsing and average-cost positions', () => {
   const memo = '[171] Alioth practice: Buy $25.00 of BONK at $0.00002 (CoinGecko) | alioth:v1|buy|DezXAZ8z7PnrnRJjz3wXBoRgixCa6xjnB7YaB1pPB263|1250000|0.00002|BONK'
   const p = parseMemo(memo)
-  assert.deepEqual(p, { side: 'buy', mint: BONK, quantity: 1_250_000, priceUsd: 0.00002, symbol: 'BONK' })
+  assert.deepEqual(p, { side: 'buy', mint: BONK, quantity: 1_250_000, priceUsd: 0.00002, symbol: 'BONK', wallet: null })
   assert.equal(parseMemo('random memo'), null)
   assert.equal(parseMemo('alioth:v1|buy|notanaddress|1|1|X'), null)
 
@@ -242,4 +242,33 @@ test('factLine states volume against market value and buy/sell balance', async (
     factLine({ change24hPct: 12, change7dPct: 40, volume24hUsd: 5_000_000, marketCapUsd: 10_000_000, buys24h: 700, sells24h: 300 }),
     'Traded $5.0M today, 50% of its market value, buys were 70% of trades, up 40% over 7 days.',
   )
+})
+
+test('league week starts Monday 00:00 UTC', async () => {
+  const { leagueWeek } = await import('../src/league.js')
+  const w = leagueWeek(new Date('2026-12-11T15:00:00Z')) // Friday
+  assert.equal(w.start.toISOString(), '2026-12-07T00:00:00.000Z')
+  assert.equal(w.end.toISOString(), '2026-12-14T00:00:00.000Z')
+  assert.equal(leagueWeek(new Date('2026-12-13T23:59:00Z')).start.toISOString(), '2026-12-07T00:00:00.000Z') // Sunday
+  assert.equal(leagueWeek(new Date('2026-12-14T00:00:00Z')).start.toISOString(), '2026-12-14T00:00:00.000Z') // Monday
+})
+
+test('league score is realized plus open P&L over money put in this week', async () => {
+  const { scoreWallet } = await import('../src/league.js')
+  const t = (side: 'buy' | 'sell', mint: string, quantity: number, priceUsd: number) => ({ side, mint, quantity, priceUsd, symbol: 'X', signature: 's', blockTime: 1 })
+  const A = 'So11111111111111111111111111111111111111112'
+  const B = 'EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v'
+  // Buy 10 A at $10, sell 5 at $12 (+$10 realized); buy 100 B at $1, now $0.90 (-$10 open); A now $11 (+$5 open on 5 left)
+  const s = scoreWallet([t('buy', A, 10, 10), t('sell', A, 5, 12), t('buy', B, 100, 1)], { [A]: { usd: 11 }, [B]: { usd: 0.9 } })!
+  assert.equal(s.investedUsd, 200)
+  assert.ok(Math.abs(s.pnlUsd - 5) < 1e-9)
+  assert.ok(Math.abs(s.returnPct - 2.5) < 1e-9)
+  assert.equal(scoreWallet([t('sell', A, 1, 1)], {}), null)
+})
+
+test('practice memos carry the wallet and older memos still parse', async () => {
+  const { parseMemo } = await import('../src/practice.js')
+  const W = '9WzDXwBbmkg8ZTbNMqUxvQRAyrZzDsGYdLVL9zYtAWWM'
+  assert.equal(parseMemo(`x | alioth:v1|buy|So11111111111111111111111111111111111111112|1.5|100|SOL|${W}`)?.wallet, W)
+  assert.equal(parseMemo('x | alioth:v1|buy|So11111111111111111111111111111111111111112|1.5|100|SOL')?.wallet, null)
 })

@@ -85,14 +85,17 @@ export interface PracticeTrade {
 }
 
 /** Parse a memo written by `buildOrder`. Exported for tests. */
-export function parseMemo(memo: string | null | undefined): Omit<PracticeTrade, 'signature' | 'blockTime'> | null {
+export function parseMemo(memo: string | null | undefined): (Omit<PracticeTrade, 'signature' | 'blockTime'> & { wallet: string | null }) | null {
   if (!memo) return null
-  const m = memo.match(/alioth:v1\|(buy|sell)\|([1-9A-HJ-NP-Za-km-z]{32,44})\|([0-9.eE+-]+)\|([0-9.eE+-]+)\|([^|\]"]{1,20})/)
+  const m = memo.match(
+    /alioth:v1\|(buy|sell)\|([1-9A-HJ-NP-Za-km-z]{32,44})\|([0-9.eE+-]+)\|([0-9.eE+-]+)\|([^|\]"]{1,20})(?:\|([1-9A-HJ-NP-Za-km-z]{32,44}))?/,
+  )
   if (!m) return null
   const quantity = Number(m[3])
   const priceUsd = Number(m[4])
   if (!Number.isFinite(quantity) || !Number.isFinite(priceUsd) || quantity <= 0 || priceUsd <= 0) return null
-  return { side: m[1] as 'buy' | 'sell', mint: m[2]!, quantity, priceUsd, symbol: m[5]! }
+  // Memos since the league launched also name the wallet (it is a signer either way).
+  return { side: m[1] as 'buy' | 'sell', mint: m[2]!, quantity, priceUsd, symbol: m[5]!, wallet: m[6] ?? null }
 }
 
 export async function history(wallet: string): Promise<PracticeTrade[]> {
@@ -105,7 +108,10 @@ export async function history(wallet: string): Promise<PracticeTrade[]> {
   for (const s of sigs) {
     if (s.err) continue
     const parsed = parseMemo(s.memo)
-    if (parsed) trades.push({ ...parsed, signature: s.signature, blockTime: s.blockTime })
+    if (parsed) {
+      const { wallet: _w, ...trade } = parsed
+      trades.push({ ...trade, signature: s.signature, blockTime: s.blockTime })
+    }
   }
   return trades.reverse() // oldest first
 }
@@ -226,7 +232,7 @@ export async function buildOrder(input: { wallet: string; mint: string; side: 'b
   const qty = Number(quantity.toPrecision(10))
   const px = Number(meta.priceUsd.toPrecision(10))
   const verb = input.side === 'buy' ? 'Buy' : 'Sell'
-  const memo = `Alioth practice: ${verb} $${input.usdAmount.toFixed(2)} of ${symbol} at $${px} (CoinGecko) | ${MEMO_TAG}|${input.side}|${input.mint}|${qty}|${px}|${symbol}`
+  const memo = `Alioth practice: ${verb} $${input.usdAmount.toFixed(2)} of ${symbol} at $${px} (CoinGecko) | ${MEMO_TAG}|${input.side}|${input.mint}|${qty}|${px}|${symbol}|${input.wallet}`
 
   const payer = await sponsor()
   const { value: blockhash } = await devnet().getLatestBlockhash({ commitment: 'confirmed' }).send()

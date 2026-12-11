@@ -9,6 +9,7 @@ import * as practice from './practice.js'
 import { LogoError, logo } from './logo.js'
 import { receipt } from './receipt.js'
 import { buildTransfer, NATIVE_SOL } from './transfer.js'
+import { league } from './league.js'
 import * as v from './validate.js'
 
 const app = new Hono()
@@ -133,6 +134,12 @@ app.post('/v1/swap', async (c) => {
   const quoteId = str(body.quoteId)
   if (!quoteId || quoteId.length > 64) throw new v.BadRequest('quoteId is required')
   return c.json(await buildSwap(quoteId, v.solanaAddress(str(body.wallet), 'wallet')))
+})
+
+// ---------- Weekly practice league (devnet, rebuilt from the chain) ----------
+app.get('/v1/league', async (c) => {
+  const w = c.req.query('wallet')
+  return c.json(await league(w ? v.solanaAddress(w, 'wallet') : undefined))
 })
 
 // ---------- Send (mainnet, the user's wallet signs and sends) ----------
