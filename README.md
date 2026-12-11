@@ -120,6 +120,8 @@ npm run build:apk             # profile "dapp-store": a signed release APK (the 
 
 The `dapp-store` profile in `app/eas.json` sets `EXPO_PUBLIC_ALIOTH_API_URL` to the hosted server. For your own server, change it there.
 
+Release APKs are signed with the EAS-held key whose certificate SHA-256 fingerprint is `44:01:60:22:B7:92:07:4B:C9:9D:8B:FA:65:95:BF:94:80:D3:21:46:1B:DA:50:70:98:2C:75:DB:C2:A3:B5:D9`. Check every new APK against it before publishing an update (`apksigner verify --print-certs`).
+
 The build stops early if the server URL is missing, is not `https`, or points at localhost (`app/scripts/check-build-env.js`). Release builds cannot reach plain-HTTP servers. EAS creates and stores the signing key. Every update to the dApp Store listing must be signed with that same key, so back it up with `eas credentials` and keep it out of the repository.
 
 With a local Android SDK (JDK 17), `npm run android` also builds and installs the development build directly.
