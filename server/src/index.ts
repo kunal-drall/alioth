@@ -8,6 +8,7 @@ import * as market from './market.js'
 import * as practice from './practice.js'
 import { LogoError, logo } from './logo.js'
 import { receipt } from './receipt.js'
+import { buildTransfer, NATIVE_SOL } from './transfer.js'
 import * as v from './validate.js'
 
 const app = new Hono()
@@ -132,6 +133,17 @@ app.post('/v1/swap', async (c) => {
   const quoteId = str(body.quoteId)
   if (!quoteId || quoteId.length > 64) throw new v.BadRequest('quoteId is required')
   return c.json(await buildSwap(quoteId, v.solanaAddress(str(body.wallet), 'wallet')))
+})
+
+// ---------- Send (mainnet, the user's wallet signs and sends) ----------
+app.post('/v1/transfers', async (c) => {
+  const body = await jsonBody(c)
+  const mint = str(body.mint) === NATIVE_SOL ? NATIVE_SOL : v.solanaAddress(str(body.mint), 'mint')
+  const amount = str(body.amount)
+  if (!amount || amount.length > 40) throw new v.BadRequest('amount is required')
+  return c.json(
+    await buildTransfer({ wallet: v.solanaAddress(str(body.wallet), 'wallet'), to: v.solanaAddress(str(body.to), 'to'), mint, amount }),
+  )
 })
 
 app.get('/v1/receipts/:signature', async (c) =>

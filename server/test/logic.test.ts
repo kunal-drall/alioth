@@ -215,3 +215,31 @@ test('token page pools: fake reserves and empty pools are dropped, busy and liqu
   // A small pool with little trading is kept: below $1M a high ratio is not suspicious on its own.
   assert.equal(mainPools([row('quiet but real', 600_000, 2_000)]).length, 1)
 })
+
+test('toBaseUnits converts decimal strings exactly', async () => {
+  const { toBaseUnits } = await import('../src/transfer.js')
+  assert.equal(toBaseUnits('1', 6), 1_000_000n)
+  assert.equal(toBaseUnits('0.000001', 6), 1n)
+  assert.equal(toBaseUnits('12.5', 9), 12_500_000_000n)
+  assert.throws(() => toBaseUnits('0.0000001', 6))
+  assert.throws(() => toBaseUnits('0', 6))
+  assert.throws(() => toBaseUnits('1e3', 6))
+  assert.throws(() => toBaseUnits('-1', 6))
+})
+
+test('US market status follows New York hours and the NYSE holiday list', async () => {
+  const { usMarketStatus } = await import('../src/stockcheck.js')
+  assert.equal(usMarketStatus(new Date('2026-12-11T15:00:00Z')).open, true) // Fri 10:00 New York
+  assert.equal(usMarketStatus(new Date('2026-12-11T21:30:00Z')).open, false) // Fri 16:30 New York
+  assert.equal(usMarketStatus(new Date('2026-12-12T16:00:00Z')).open, false) // Saturday
+  assert.equal(usMarketStatus(new Date('2026-12-25T16:00:00Z')).open, false) // Christmas
+  assert.equal(usMarketStatus(new Date('2026-12-24T19:00:00Z')).open, false) // 14:00 on an early-close day
+})
+
+test('factLine states volume against market value and buy/sell balance', async () => {
+  const { factLine } = await import('../src/discover.js')
+  assert.equal(
+    factLine({ change24hPct: 12, change7dPct: 40, volume24hUsd: 5_000_000, marketCapUsd: 10_000_000, buys24h: 700, sells24h: 300 }),
+    'Traded $5.0M today, 50% of its market value, buys were 70% of trades, up 40% over 7 days.',
+  )
+})
