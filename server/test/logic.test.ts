@@ -28,6 +28,7 @@ const base: CheckInput = {
   developerHoldingPct: 0,
   gtScore: 80,
   gtVerified: true,
+  listedOnCoinGecko: false,
   categories: ['Meme'],
   launchpad: null,
   recentFlow: { buysUsd: 60_000, sellsUsd: 40_000, window: 'the last 300 trades (2 h)' },
@@ -71,6 +72,49 @@ test('pre-trade check: new, thin, concentrated, sold-off token', () => {
   for (const id of ['liquidity', 'age', 'holders', 'launchpad']) assert.ok(ids.includes(id), `expected ${id} risk`)
   assert.equal(r.findings.find((f) => f.id === 'pressure')?.level, 'warn')
   assert.match(r.findings.find((f) => f.id === 'pressure')!.detail, /30 min/)
+})
+
+// Shapes taken from live CoinGecko data for SOL, USDC and a pump.fun token on 2026-12-11.
+const widelyHeld: CheckInput = {
+  ...base,
+  symbol: 'SOL',
+  holderCount: 3_918_797,
+  listedOnCoinGecko: true,
+  top10HolderPct: 60,
+  largestHolder: { pct: 30, label: 'LP' },
+  oldestPoolCreatedAt: '2026-12-05T21:51:01Z',
+  categories: [],
+}
+
+test('pre-trade check: widely held token is not flagged for exchange wallets or new pools', () => {
+  const r = runPreTradeCheck({ ...widelyHeld, recentFlow: { buysUsd: 10_000, sellsUsd: 90_000, window: 'the last 300 trades (5 min)' } })
+  assert.equal(r.verdict, 'looks-standard')
+  assert.equal(r.findings.find((f) => f.id === 'holders')?.level, 'info')
+  assert.equal(r.findings.find((f) => f.id === 'whale')?.level, 'info')
+  assert.equal(r.findings.find((f) => f.id === 'pressure')?.level, 'info')
+  assert.equal(r.findings.find((f) => f.id === 'age'), undefined, 'new pools do not make SOL young')
+  assert.equal(r.findings.find((f) => f.id === 'established')?.title, 'Widely held: 3.9M holders')
+})
+
+test('pre-trade check: a stablecoin issuer\'s powers are explained, verdict stays standard', () => {
+  const r = runPreTradeCheck({ ...widelyHeld, symbol: 'USDC', mintAuthority: 'yes', freezeAuthority: 'yes' })
+  assert.equal(r.findings.find((f) => f.id === 'mint')?.level, 'info')
+  assert.equal(r.findings.find((f) => f.id === 'freeze')?.level, 'warn')
+  assert.equal(r.verdict, 'looks-standard')
+  assert.equal(r.headline, 'USDC looks standard, with 1 thing to know.')
+})
+
+test('pre-trade check: verified and listed is not enough without a wide holder base', () => {
+  const r = runPreTradeCheck({ ...widelyHeld, symbol: 'TWO', holderCount: 7_480, oldestPoolCreatedAt: '2026-12-08T00:00:00Z' })
+  assert.equal(r.verdict, 'high-risk')
+  assert.equal(r.findings.find((f) => f.id === 'holders')?.level, 'risk')
+  assert.equal(r.findings.find((f) => f.id === 'age')?.level, 'warn')
+  assert.equal(r.findings.find((f) => f.id === 'established'), undefined)
+})
+
+test('pre-trade check: pool age is stated as a lower bound', () => {
+  const r = runPreTradeCheck({ ...base, oldestPoolCreatedAt: '2026-04-30T00:00:00Z' })
+  assert.equal(r.findings.find((f) => f.id === 'age')?.title, 'Trading for at least 224 days')
 })
 
 const WALLET = 'Bx8ZgYgRu7Q7jVd5gN5rPTk1tLLbSLhQ2ZVgkqWmYkVR'

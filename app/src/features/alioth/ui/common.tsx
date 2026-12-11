@@ -5,7 +5,7 @@ import { useState, type ReactNode } from 'react'
 import { Image, Linking, Pressable, Text, View } from 'react-native'
 
 import type { FindingLevel } from '@/features/alioth/api'
-import { COINGECKO_API_URL } from '@/features/alioth/config'
+import { COINGECKO_API_URL, logoUri } from '@/features/alioth/config'
 import { changeTone, pct } from '@/features/alioth/format'
 import { Button, PressableScale } from '@/features/alioth/ui/kit'
 import { useTheme } from '@/features/shell/data-access/use-theme'
@@ -58,7 +58,7 @@ export function TokenAvatar({
       <Image
         accessibilityIgnoresInvertColors
         onError={() => setFailed(true)}
-        source={{ uri }}
+        source={{ uri: logoUri(uri) }}
         style={{ borderRadius: size / 2, height: size, width: size, backgroundColor: colors.raised }}
       />
     )

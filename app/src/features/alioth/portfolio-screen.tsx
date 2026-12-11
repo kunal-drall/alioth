@@ -102,12 +102,14 @@ function Total({
 
 function AssetRow({
   symbol,
+  image,
   detail,
   value,
   change,
   onPress,
 }: {
   symbol: string
+  image: string | null
   detail: string
   value: string
   change: React.ReactNode
@@ -121,7 +123,7 @@ function AssetRow({
       onPress={onPress}
       pressedScale={0.985}
     >
-      <TokenAvatar symbol={symbol} uri={null} />
+      <TokenAvatar symbol={symbol} uri={image} />
       <View className="flex-1 gap-1">
         <Text className="font-body-medium text-base text-foreground">{symbol}</Text>
         <Text className="font-body text-xs text-muted" numberOfLines={1}>
@@ -184,6 +186,7 @@ function PracticeView({ query }: { query: ReturnType<typeof usePracticePortfolio
             <AssetRow
               change={<Signed value={p.unrealizedUsd} />}
               detail={`${amount(p.quantity)} at ${price(p.avgCostUsd)} average`}
+              image={p.image}
               key={p.mint}
               onPress={() => router.push({ pathname: '/token/[address]', params: { address: p.mint } })}
               symbol={p.symbol}
@@ -260,6 +263,7 @@ function WalletView({ query }: { query: ReturnType<typeof useWalletPortfolio> })
                 )
               }
               detail={`${amount(h.amount)} at ${price(h.priceUsd)}`}
+              image={h.image}
               key={h.address}
               onPress={
                 h.native

@@ -5,21 +5,42 @@ import { ConfigError, env } from './env.js'
 import { buildSwap, quote } from './jupiter.js'
 import * as market from './market.js'
 import * as practice from './practice.js'
+import { LogoError, logo } from './logo.js'
 import { receipt } from './receipt.js'
 import * as v from './validate.js'
 
 const app = new Hono()
 
-// ---------- Per-IP rate limit (protects the CoinGecko quota) ----------
-const hits = new Map<string, { windowStart: number; count: number }>()
-app.use('/v1/*', async (c, next) => {
-  const ip = c.req.header('x-forwarded-for')?.split(',')[0]?.trim() || c.req.header('x-real-ip') || 'local'
-  const now = Date.now()
-  const h = hits.get(ip)
-  if (!h || now - h.windowStart > 60_000) hits.set(ip, { windowStart: now, count: 1 })
-  else if (++h.count > env.rateLimitPerMinute) return c.json({ error: 'Too many requests. Slow down a little.' }, 429)
-  if (hits.size > 50_000) hits.clear()
-  await next()
+// ---------- Per-IP rate limits ----------
+function perMinute(limit: number) {
+  const hits = new Map<string, { windowStart: number; count: number }>()
+  return async (c: Context, next: () => Promise<void>) => {
+    const ip = c.req.header('x-forwarded-for')?.split(',')[0]?.trim() || c.req.header('x-real-ip') || 'local'
+    const now = Date.now()
+    const h = hits.get(ip)
+    if (!h || now - h.windowStart > 60_000) hits.set(ip, { windowStart: now, count: 1 })
+    else if (++h.count > limit) return c.json({ error: 'Too many requests. Slow down a little.' }, 429)
+    if (hits.size > 50_000) hits.clear()
+    await next()
+  }
+}
+// API calls protect the CoinGecko quota. Logos get their own, larger budget: one list shows 20 of them.
+app.use('/v1/*', perMinute(env.rateLimitPerMinute))
+app.use('/logo', perMinute(env.rateLimitPerMinute * 4))
+
+// ---------- Token logos (see logo.ts) ----------
+app.get('/logo', async (c) => {
+  try {
+    const l = await logo(c.req.query('url'))
+    return c.body(l.body, 200, {
+      'content-type': l.type,
+      'cache-control': 'public, max-age=86400',
+      'x-content-type-options': 'nosniff',
+    })
+  } catch (err) {
+    if (err instanceof LogoError) return c.json({ error: err.message }, err.status)
+    throw err
+  }
 })
 
 app.onError((err, c) => {

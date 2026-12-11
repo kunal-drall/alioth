@@ -129,6 +129,7 @@ export interface WalletPortfolio {
     address: string
     symbol: string
     name: string
+    image: string | null
     native: boolean
     amount: number
     priceUsd: number | null
@@ -156,6 +157,7 @@ export interface PracticePortfolio {
   positions: {
     mint: string
     symbol: string
+    image: string | null
     quantity: number
     costUsd: number
     realizedUsd: number

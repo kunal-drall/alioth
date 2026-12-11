@@ -253,6 +253,7 @@ export async function preTradeCheck(address: string): Promise<CheckResult & { sy
     developerHoldingPct: n(i?.developer_holding_percentage),
     gtScore: i?.gt_score ?? null,
     gtVerified: Boolean(i?.gt_verified),
+    listedOnCoinGecko: Boolean(t.coingecko_coin_id),
     categories: i?.categories ?? [],
     launchpad: (i?.launchpad_details ?? t.launchpad_details)
       ? { completed: (i?.launchpad_details ?? t.launchpad_details)?.completed ?? null, graduationPct: (i?.launchpad_details ?? t.launchpad_details)?.graduation_percentage ?? null }
@@ -330,6 +331,23 @@ export async function tokensMeta(addresses: string[]) {
   return out
 }
 
+const WSOL_MINT = 'So11111111111111111111111111111111111111112'
+
+/** Logo URLs for up to 30 tokens, cached for a day. A failed lookup only costs the logos. */
+export async function logos(addresses: string[]): Promise<Map<string, string>> {
+  const list = [...new Set(addresses)].slice(0, 30)
+  const out = new Map<string, string>()
+  if (list.length === 0) return out
+  const res = await cg<{ data: JsonApiItem<TokenAttributes>[] }>(`/onchain/networks/${NET}/tokens/multi/${list.join(',')}`, {}, 24 * 60 * 60_000).catch(
+    () => null,
+  )
+  for (const d of res?.data ?? []) {
+    const url = d.attributes.image_url
+    if (url && !url.includes('missing')) out.set(d.attributes.address, url)
+  }
+  return out
+}
+
 // ---------- Wallet portfolio and PnL ----------
 
 interface Balance {
@@ -374,6 +392,11 @@ export async function walletPortfolio(address: string) {
   const pnlByToken = new Map<string, PnlToken>()
   for (const s of pnl?.data.attributes.token_stats ?? []) pnlByToken.set(s.address, s)
 
+  // Logos for the 30 most valuable holdings; native SOL uses wrapped SOL's logo.
+  const mintOf = (b: Balance) => (b.token_type === 'native' ? WSOL_MINT : b.address)
+  const byValue = [...balances.data.attributes.balances].sort((a, b) => (n(b.value_usd) ?? 0) - (n(a.value_usd) ?? 0))
+  const logoByMint = await logos(byValue.slice(0, 30).map(mintOf))
+
   const holdings = balances.data.attributes.balances.map((b) => {
     const amount = b.balance !== null ? Number(b.balance) : Number(b.balance_raw) / 10 ** b.decimals
     const p = pnlByToken.get(b.address)
@@ -381,6 +404,7 @@ export async function walletPortfolio(address: string) {
       address: b.address,
       symbol: b.symbol,
       name: b.name,
+      image: logoByMint.get(mintOf(b)) ?? null,
       native: b.token_type === 'native',
       amount,
       priceUsd: n(b.price_usd),

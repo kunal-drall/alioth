@@ -30,7 +30,7 @@ import { hasSeekerGenesisToken } from '@solana-mobile/skr-genesis-token'
 import { cached } from './cache.js'
 import { UpstreamError } from './coingecko.js'
 import { env } from './env.js'
-import { ATTRIBUTION, prices, tokensMeta } from './market.js'
+import { ATTRIBUTION, logos, prices, tokensMeta } from './market.js'
 import { rpcCall } from './solana-rpc.js'
 import { BadRequest } from './validate.js'
 
@@ -134,12 +134,16 @@ export async function portfolio(wallet: string) {
   const trades = await history(wallet)
   const positions = positionsFrom(trades)
   const open = positions.filter((p) => p.quantity > 1e-12)
-  const live = open.length ? (await prices(open.map((p) => p.mint).slice(0, 100))).prices : {}
+  const [live, logoByMint] = await Promise.all([
+    open.length ? prices(open.map((p) => p.mint).slice(0, 100)).then((r) => r.prices) : Promise.resolve({} as Awaited<ReturnType<typeof prices>>['prices']),
+    logos(open.map((p) => p.mint)),
+  ])
   const rows = positions.map((p) => {
     const price = live[p.mint]?.usd ?? null
     const valueUsd = price !== null ? p.quantity * price : null
     return {
       ...p,
+      image: logoByMint.get(p.mint) ?? null,
       priceUsd: price,
       valueUsd,
       avgCostUsd: p.quantity > 0 ? p.costUsd / p.quantity : null,
