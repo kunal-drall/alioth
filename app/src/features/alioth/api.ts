@@ -72,6 +72,8 @@ export interface ScreenerResult extends TokenList {
 }
 
 export interface TokenDetail {
+  /** Added in 0.4.0 servers; derive it from the address otherwise. */
+  network?: 'solana' | 'base'
   token: {
     address: string
     symbol: string
@@ -165,8 +167,53 @@ export interface PracticePortfolio {
     valueUsd: number | null
     avgCostUsd: number | null
     unrealizedUsd: number | null
+    /** Set when this is practice money put into an autopilot strategy (0.4.0 servers). */
+    autopilot?: { id: string; name: string } | null
   }[]
   totals: { valueUsd: number; unrealizedUsd: number; realizedUsd: number }
+  attribution: Attribution
+}
+
+export interface AutopilotStrategy {
+  id: string
+  name: string
+  /** The holding's symbol when you put practice money into the strategy. */
+  symbol: string
+  summary: string
+  rules: string[]
+  /** The strategy's devnet wallet; practice orders for this address put money into the strategy. */
+  wallet: string
+  startUsd: number
+  startedAt: string | null
+  lastTradeAt: string | null
+  valueUsd: number
+  unitPriceUsd: number
+  returnPct: number
+  cashUsd: number
+  holdings: {
+    mint: string
+    symbol: string
+    image: string | null
+    quantity: number
+    priceUsd: number | null
+    valueUsd: number
+    sharePct: number
+  }[]
+  tradeCount: number
+}
+
+export interface AutopilotDetail extends AutopilotStrategy {
+  trades: {
+    signature: string
+    side: 'buy' | 'sell'
+    mint: string
+    symbol: string
+    quantity: number
+    priceUsd: number
+    usd: number
+    reason: string | null
+    at: string | null
+  }[]
   attribution: Attribution
 }
 
@@ -363,6 +410,9 @@ export interface PracticeSubmitResult {
 export interface Perks {
   seekerGenesisToken: boolean
   practiceDailyLimit: number
+  /** Added in 0.4.0 servers. */
+  practiceDailyLimitStandard?: number
+  practiceDailyLimitSeeker?: number
   practiceUsedToday: number
   aliothFeeBps: number
 }
@@ -390,6 +440,8 @@ export interface LeagueEntry {
   investedUsd: number
   trades: number
   seeker: boolean
+  /** Set when the player is one of Alioth's autopilot strategies (0.4.0 servers). */
+  autopilot?: string | null
 }
 
 export interface League {

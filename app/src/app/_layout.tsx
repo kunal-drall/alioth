@@ -68,6 +68,9 @@ function RootStack() {
       <Stack.Screen name="digest" options={{ title: 'Your week' }} />
       <Stack.Screen name="export" options={{ title: 'Export trades' }} />
       <Stack.Screen name="fees" options={{ title: 'Fees' }} />
+      <Stack.Screen name="trust" options={{ title: 'Trust and privacy' }} />
+      <Stack.Screen name="autopilot/index" options={{ title: 'Autopilot' }} />
+      <Stack.Screen name="autopilot/[id]" options={{ title: '' }} />
       <Stack.Screen name="cluster" options={{ title: 'Network' }} />
     </Stack>
   )

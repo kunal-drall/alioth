@@ -1,7 +1,7 @@
 import Ionicons from '@expo/vector-icons/Ionicons'
 import { Stack, useRouter } from 'expo-router'
 import { useMobileWallet } from '@wallet-ui/react-native-kit'
-import { Text, View } from 'react-native'
+import { Pressable, Text, View } from 'react-native'
 
 import type { LeagueEntry } from '@/features/alioth/api'
 import { pct, shortAddress, usd } from '@/features/alioth/format'
@@ -42,8 +42,15 @@ function ReturnText({ value }: { value: number }) {
 
 function Row({ e, you }: { e: LeagueEntry; you: boolean }) {
   const { colors } = useTheme()
+  const router = useRouter()
+  const autopilot = e.autopilot
   return (
-    <View className="flex-row items-center gap-3 py-3">
+    <Pressable
+      accessibilityRole={autopilot ? 'button' : undefined}
+      className="flex-row items-center gap-3 py-3"
+      disabled={!autopilot}
+      onPress={autopilot ? () => router.push({ pathname: '/autopilot/[id]', params: { id: autopilot } }) : undefined}
+    >
       <Text className="w-7 font-body-semibold text-base text-muted" style={{ fontVariant: ['tabular-nums'] }}>
         {e.rank}
       </Text>
@@ -54,13 +61,14 @@ function Row({ e, you }: { e: LeagueEntry; you: boolean }) {
             {you ? ' (you)' : ''}
           </Text>
           {e.seeker ? <Ionicons accessibilityLabel="Seeker verified" color={colors.up} name="checkmark-circle" size={14} /> : null}
+          {autopilot ? <Ionicons accessibilityLabel="Autopilot strategy" color={colors.muted} name="navigate-circle-outline" size={15} /> : null}
         </View>
         <Text className="font-body text-xs text-muted">
           {e.trades} trades · {usd(e.investedUsd, { compact: true })} put in
         </Text>
       </View>
       <ReturnText value={e.returnPct} />
-    </View>
+    </Pressable>
   )
 }
 
@@ -119,6 +127,12 @@ export function LeagueScreen() {
                 ))}
               </Card>
             )}
+            {league.data.entries.some((e) => e.autopilot) ? (
+              <Text className="pt-2 font-body text-xs leading-4 text-muted">
+                Autopilot strategies play too, with their own practice money. Practice money you put into one doesn’t count toward
+                your place: the league ranks your own picks.
+              </Text>
+            ) : null}
           </View>
 
           {league.data.lastWeek ? (

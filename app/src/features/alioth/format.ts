@@ -60,15 +60,27 @@ export function changeTone(value: number | null | undefined): 'up' | 'down' | 'f
 }
 
 const SOLANA_ADDRESS = /[1-9A-HJ-NP-Za-km-z]{32,44}/
+const EVM_ADDRESS = /0x[0-9a-fA-F]{40}/
+
+/** Base is the only EVM network Alioth covers, so a 0x address is a Base token. Base is practice-only for now. */
+export const isBaseToken = (address: string) => /^0x[0-9a-fA-F]{40}$/.test(address)
+
+export const tokenExplorer = (address: string) =>
+  isBaseToken(address)
+    ? { name: 'Basescan', url: `https://basescan.org/token/${address}` }
+    : { name: 'Solscan', url: `https://solscan.io/token/${address}` }
 
 /**
- * Pull a token mint out of whatever was scanned or pasted: a bare address, a Solana Pay URL
+ * Pull a token address out of whatever was scanned or pasted: a bare Solana or Base address, a Solana Pay URL
  * (solana:<recipient>?spl-token=<mint>), or a link from an explorer or DEX that contains one.
  */
 export function extractTokenAddress(input: string): string | null {
   const text = input.trim()
   const splToken = text.match(/[?&]spl-token=([1-9A-HJ-NP-Za-km-z]{32,44})/)
   if (splToken?.[1]) return splToken[1]
+  // Before Solana: hex digits other than 0 are valid base58, so part of a 0x address can look like a mint.
+  const evm = text.match(new RegExp(EVM_ADDRESS.source, 'g'))
+  if (evm) return evm[evm.length - 1]!.toLowerCase()
   const all = text.match(new RegExp(SOLANA_ADDRESS.source, 'g'))
   if (!all) return null
   // In URLs the token is usually the last path segment (e.g. .../token/<mint>).

@@ -2,6 +2,9 @@ import { useQuery } from '@tanstack/react-query'
 
 import {
   api,
+  type Attribution,
+  type AutopilotDetail,
+  type AutopilotStrategy,
   type ChartData,
   type ChartRange,
   type Perks,
@@ -23,10 +26,10 @@ import {
   type ServerHealth,
 } from '@/features/alioth/api'
 
-export const useTrending = () =>
+export const useTrending = (network: 'solana' | 'base' = 'solana') =>
   useQuery({
-    queryKey: ['trending'],
-    queryFn: () => api<TokenList>('/v1/discover/trending?duration=6h'),
+    queryKey: ['trending', network],
+    queryFn: () => api<TokenList>(`/v1/discover/trending?duration=6h&network=${network}`),
     staleTime: 60_000,
   })
 
@@ -113,6 +116,21 @@ export const useTokenStory = (address: string) =>
   })
 
 /** This week's practice league, with the connected wallet's own place. */
+/** Rule-based strategies that trade practice money by themselves. */
+export const useAutopilot = () =>
+  useQuery({
+    queryKey: ['autopilot'],
+    queryFn: () => api<{ strategies: AutopilotStrategy[]; attribution: Attribution }>('/v1/autopilot'),
+    staleTime: 60_000,
+  })
+
+export const useAutopilotStrategy = (id: string) =>
+  useQuery({
+    queryKey: ['autopilot', id],
+    queryFn: () => api<AutopilotDetail>(`/v1/autopilot/${id}`),
+    staleTime: 60_000,
+  })
+
 export const useLeague = (wallet: string | undefined) =>
   useQuery({
     queryKey: ['league', wallet],

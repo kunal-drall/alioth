@@ -8,7 +8,7 @@ import { ActivityIndicator, Text, TextInput, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 
 import { DEVNET_CLUSTER_ID, MAINNET_CLUSTER_ID, USDC_DECIMALS, USDC_MINT } from '@/features/alioth/config'
-import { amount as fmtAmount, pct, price, usd } from '@/features/alioth/format'
+import { amount as fmtAmount, isBaseToken, pct, price, usd } from '@/features/alioth/format'
 import { useToken } from '@/features/alioth/queries'
 import { CoinGeckoAttribution, ErrorState, Pill, TokenAvatar } from '@/features/alioth/ui/common'
 import { Button, Card, Divider, LineItem, Segmented } from '@/features/alioth/ui/kit'
@@ -37,7 +37,9 @@ export function TradeScreen({ address, side }: { address: string; side: 'buy' | 
   const { cluster, setCluster } = useAppCluster()
   const token = useToken(address)
   const [usdText, setUsdText] = useState('25')
-  const isReal = cluster.id === MAINNET_CLUSTER_ID
+  // Base tokens are practice-only for now, whatever network the app is set to.
+  const onBase = isBaseToken(address)
+  const isReal = !onBase && cluster.id === MAINNET_CLUSTER_ID
   const practice = usePracticeTrade()
   const swap = useRealSwap()
 
@@ -122,9 +124,11 @@ export function TradeScreen({ address, side }: { address: string; side: 'buy' | 
         <Stack.Screen options={{ title: `${verb} ${t?.symbol ?? ''}` }} />
 
         <View className="gap-2">
-          <Segmented onChange={switchMode} options={MODES} value={isReal ? 'real' : 'practice'} />
+          {onBase ? null : <Segmented onChange={switchMode} options={MODES} value={isReal ? 'real' : 'practice'} />}
           <Text className="px-2 font-body text-sm leading-5 text-muted">
-            {isReal
+            {onBase
+              ? 'Base tokens are practice-only for now: a paper trade at the live CoinGecko price, recorded on Solana devnet. Alioth pays the network fee. Real trades on Base are coming.'
+              : isReal
               ? `Solana mainnet. Uses the ${side === 'buy' ? 'USDC' : (t?.symbol ?? 'tokens')} in your wallet, and you approve every trade in your wallet.`
               : 'A paper trade on devnet at the live CoinGecko price. Alioth pays the network fee, so you need no SOL.'}
           </Text>

@@ -20,6 +20,7 @@ import { useTheme } from '@/features/shell/data-access/use-theme'
 import { ShellUiPage } from '@/features/shell/ui/shell-ui-page'
 
 const TRENDING = 'trending'
+const BASE = 'base'
 
 export function DiscoverScreen() {
   const router = useRouter()
@@ -28,8 +29,9 @@ export function DiscoverScreen() {
   const [query, setQuery] = useState('')
   const screeners = useScreeners()
   const trending = useTrending()
-  const screener = useScreener(tab === TRENDING ? null : tab)
-  const active = tab === TRENDING ? trending : screener
+  const baseTrending = useTrending(BASE)
+  const screener = useScreener(tab === TRENDING || tab === BASE ? null : tab)
+  const active = tab === TRENDING ? trending : tab === BASE ? baseTrending : screener
   const activeScreener = screeners.data?.screeners.find((s) => s.id === tab)
   const invalid = query.trim().length > 0 && !extractTokenAddress(query)
 
@@ -48,7 +50,7 @@ export function DiscoverScreen() {
       <SkyGlow />
       <PageTitle
         right={<IconButton icon="scan" label="Scan a QR code" onPress={() => router.push('/scan')} />}
-        subtitle="Tokens moving on Solana right now"
+        subtitle="Tokens moving on Solana and Base right now"
         title="Discover"
       />
 
@@ -70,7 +72,7 @@ export function DiscoverScreen() {
         </View>
         {invalid ? (
           <Text className="px-5 font-body text-xs text-danger">
-            That doesn&apos;t look like a Solana token address. Paste the address, or a link that contains it.
+            That doesn&apos;t look like a Solana or Base token address. Paste the address, or a link that contains it.
           </Text>
         ) : null}
       </View>
@@ -103,15 +105,22 @@ export function DiscoverScreen() {
         showsHorizontalScrollIndicator={false}
       >
         <Pill active={tab === TRENDING} label="Trending" onPress={() => setTab(TRENDING)} />
+        <Pill active={tab === BASE} label="Trending on Base" onPress={() => setTab(BASE)} />
         {screeners.data?.screeners.map((s) => (
           <Pill active={tab === s.id} key={s.id} label={s.title} onPress={() => setTab(s.id)} />
         ))}
       </ScrollView>
 
       <View className="gap-1">
-        <SectionTitle>{tab === TRENDING ? 'Trending on Solana' : (activeScreener?.title ?? 'Screener')}</SectionTitle>
+        <SectionTitle>
+          {tab === TRENDING ? 'Trending on Solana' : tab === BASE ? 'Trending on Base' : (activeScreener?.title ?? 'Screener')}
+        </SectionTitle>
         <Text className="font-body text-sm leading-5 text-muted">
-          {tab === TRENDING ? 'The most active tokens over the last 6 hours.' : activeScreener?.description}
+          {tab === TRENDING
+            ? 'The most active tokens over the last 6 hours.'
+            : tab === BASE
+              ? 'The most active tokens on Base over the last 6 hours. Check them and practise trading them; real trades on Base are coming.'
+              : activeScreener?.description}
         </Text>
       </View>
 

@@ -28,6 +28,8 @@ export function ProfileScreen() {
   const perks = usePerks(wallet.account?.address)
   const health = useServerHealth()
   const isSeeker = perks.data?.seekerGenesisToken === true
+  const standardLimit = (perks.data?.practiceDailyLimitStandard ?? 200).toLocaleString('en-US')
+  const seekerLimit = (perks.data?.practiceDailyLimitSeeker ?? 2_000).toLocaleString('en-US')
   const used = perks.data ? Math.min(1, perks.data.practiceUsedToday / Math.max(1, perks.data.practiceDailyLimit)) : 0
   const [widgetHint, setWidgetHint] = useState<string | null>(null)
 
@@ -74,8 +76,8 @@ export function ProfileScreen() {
           {wallet.account
             ? isSeeker
               ? 'This wallet holds a Seeker Genesis Token, checked on mainnet.'
-              : 'No Seeker Genesis Token in this wallet. Holders get 500 practice trades a day instead of 50, and a green tick in the weekly league.'
-            : 'Connect the wallet that holds your Seeker Genesis Token to get 500 practice trades a day instead of 50, and a green tick in the weekly league.'}
+              : `No Seeker Genesis Token in this wallet. Holders get ${seekerLimit} practice trades a day instead of ${standardLimit}, and a green tick in the weekly league.`
+            : `Connect the wallet that holds your Seeker Genesis Token to get ${seekerLimit} practice trades a day instead of ${standardLimit}, and a green tick in the weekly league.`}
         </Text>
         {perks.data ? (
           <View className="gap-1.5">
@@ -98,7 +100,13 @@ export function ProfileScreen() {
         <SectionTitle>Tools</SectionTitle>
         <View className="overflow-hidden rounded-3xl border border-border bg-surface">
           <NavRow detail="Practice money, real prices" icon="trophy-outline" label="Weekly league" onPress={() => router.push('/league')} />
-          <NavRow detail="Put your SOL to work, and see what it costs" icon="trending-up-outline" label="Earn on SOL" onPress={() => router.push('/earn')} />
+          <NavRow
+            detail="Strategies that trade practice money by fixed rules"
+            icon="navigate-circle-outline"
+            label="Autopilot"
+            onPress={() => router.push('/autopilot')}
+          />
+          <NavRow detail="Put idle SOL or USDC to work" icon="trending-up-outline" label="Earn" onPress={() => router.push('/earn')} />
           <NavRow detail="Hear when a price crosses your line" icon="notifications-outline" label="Price alerts" onPress={() => router.push('/alerts')} />
           <NavRow detail="League place, movers and themes" icon="calendar-outline" label="Your week" onPress={() => router.push('/digest')} />
           <NavRow detail="A spreadsheet of real or practice trades" icon="document-text-outline" label="Export trades" onPress={() => router.push('/export')} />
@@ -144,6 +152,14 @@ export function ProfileScreen() {
             See every fee
           </Text>
         </Card>
+        <View className="overflow-hidden rounded-3xl border border-border bg-surface">
+          <NavRow
+            detail="Your keys, your data, and how to check Alioth"
+            icon="shield-checkmark-outline"
+            label="Trust and privacy"
+            onPress={() => router.push('/trust')}
+          />
+        </View>
       </View>
 
       <View className="gap-3">

@@ -6,7 +6,7 @@ import { Linking, Pressable, Text, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 
 import type { ChartRange, CheckResult } from '@/features/alioth/api'
-import { changeTone, pct, price, shortAddress, usd } from '@/features/alioth/format'
+import { changeTone, isBaseToken, pct, price, shortAddress, tokenExplorer, usd } from '@/features/alioth/format'
 import { useChart, useCheck, useToken, useTokenStory } from '@/features/alioth/queries'
 import {
   CoinGeckoAttribution,
@@ -46,6 +46,8 @@ export function TokenScreen({ address }: { address: string }) {
   const [showAll, setShowAll] = useState(false)
 
   const t = token.data?.token
+  const onBase = isBaseToken(address)
+  const explorer = tokenExplorer(address)
   const trade = (side: 'buy' | 'sell') => router.push({ pathname: '/trade/[address]', params: { address, side } })
 
   if (token.isError) {
@@ -87,16 +89,23 @@ export function TokenScreen({ address }: { address: string }) {
             <Text className="font-display text-[28px] leading-8 text-foreground" numberOfLines={1}>
               {t?.name ?? ' '}
             </Text>
-            <Pressable
-              accessibilityHint="Opens the token on Solscan"
-              accessibilityRole="link"
-              className="flex-row items-center gap-1.5 self-start rounded-full border border-border bg-surface px-2.5 py-1"
-              onPress={() => void Linking.openURL(`https://solscan.io/token/${address}`)}
-            >
-              <Text className="font-body-medium text-xs text-foreground">{t?.symbol ?? ''}</Text>
-              <Text className="font-body text-xs text-muted">{shortAddress(address)}</Text>
-              <Ionicons color={mutedColor} name="open-outline" size={11} />
-            </Pressable>
+            <View className="flex-row flex-wrap items-center gap-2">
+              <Pressable
+                accessibilityHint={`Opens the token on ${explorer.name}`}
+                accessibilityRole="link"
+                className="flex-row items-center gap-1.5 self-start rounded-full border border-border bg-surface px-2.5 py-1"
+                onPress={() => void Linking.openURL(explorer.url)}
+              >
+                <Text className="font-body-medium text-xs text-foreground">{t?.symbol ?? ''}</Text>
+                <Text className="font-body text-xs text-muted">{shortAddress(address)}</Text>
+                <Ionicons color={mutedColor} name="open-outline" size={11} />
+              </Pressable>
+              {onBase ? (
+                <View className="rounded-full bg-surface-secondary px-2.5 py-1">
+                  <Text className="font-body-medium text-xs text-foreground">On Base</Text>
+                </View>
+              ) : null}
+            </View>
           </View>
         </View>
 
@@ -200,8 +209,14 @@ export function TokenScreen({ address }: { address: string }) {
         className="flex-row gap-3 border-t border-border bg-background px-5 pt-3"
         style={{ paddingBottom: Math.max(insets.bottom, 12) }}
       >
-        <Button className="flex-1" disabled={!t} label="Buy" onPress={() => trade('buy')} />
-        <Button className="flex-1" disabled={!t} label="Sell" onPress={() => trade('sell')} variant="secondary" />
+        <Button className="flex-1" disabled={!t} label={onBase ? 'Practice buy' : 'Buy'} onPress={() => trade('buy')} />
+        <Button
+          className="flex-1"
+          disabled={!t}
+          label={onBase ? 'Practice sell' : 'Sell'}
+          onPress={() => trade('sell')}
+          variant="secondary"
+        />
       </View>
     </View>
   )

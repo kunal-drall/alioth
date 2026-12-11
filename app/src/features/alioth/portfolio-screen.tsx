@@ -163,12 +163,15 @@ function PracticeView({ query }: { query: ReturnType<typeof usePracticePortfolio
   const open = d.positions.filter((p) => p.quantity > 1e-12)
   if (d.trades.length === 0) {
     return (
-      <EmptyState
-        action={<Button label="Find a token" onPress={() => router.navigate('/')} size="md" />}
-        detail="Pick any token on Discover and tap Buy. Practice trades use live CoinGecko prices on devnet, and Alioth pays the fee."
-        icon="school-outline"
-        title="No practice trades yet"
-      />
+      <View className="gap-4">
+        <EmptyState
+          action={<Button label="Find a token" onPress={() => router.navigate('/')} size="md" />}
+          detail="Pick any token on Discover and tap Buy. Practice trades use live CoinGecko prices on devnet, and Alioth pays the fee."
+          icon="school-outline"
+          title="No practice trades yet"
+        />
+        <AutopilotCard />
+      </View>
     )
   }
   return (
@@ -180,21 +183,34 @@ function PracticeView({ query }: { query: ReturnType<typeof usePracticePortfolio
         value={d.totals.valueUsd}
       />
       <LeagueCard />
+      <AutopilotCard />
       <View className="gap-3">
         <SectionTitle>Positions</SectionTitle>
         {open.length === 0 ? <Text className="font-body text-muted">All positions are closed.</Text> : null}
         <List>
-          {open.map((p) => (
-            <AssetRow
-              change={<Signed value={p.unrealizedUsd} />}
-              detail={`${amount(p.quantity)} at ${price(p.avgCostUsd)} average`}
-              image={p.image}
-              key={p.mint}
-              onPress={() => router.push({ pathname: '/token/[address]', params: { address: p.mint } })}
-              symbol={p.symbol}
-              value={usd(p.valueUsd)}
-            />
-          ))}
+          {open.map((p) =>
+            p.autopilot ? (
+              <AssetRow
+                change={<Signed value={p.unrealizedUsd} />}
+                detail={`Autopilot, ${usd(p.costUsd)} put in`}
+                image={null}
+                key={p.mint}
+                onPress={() => router.push({ pathname: '/autopilot/[id]', params: { id: p.autopilot!.id } })}
+                symbol={p.autopilot.name}
+                value={usd(p.valueUsd)}
+              />
+            ) : (
+              <AssetRow
+                change={<Signed value={p.unrealizedUsd} />}
+                detail={`${amount(p.quantity)} at ${price(p.avgCostUsd)} average`}
+                image={p.image}
+                key={p.mint}
+                onPress={() => router.push({ pathname: '/token/[address]', params: { address: p.mint } })}
+                symbol={p.symbol}
+                value={usd(p.valueUsd)}
+              />
+            ),
+          )}
         </List>
       </View>
       <View className="gap-3">
@@ -243,6 +259,26 @@ function LeagueCard() {
                 ? `${league.data.players} ${league.data.players === 1 ? 'player' : 'players'} · ${league.data.minTrades} trades to join`
                 : 'Practice money, real prices'}
           </Text>
+        </View>
+        <Ionicons color={colors.muted} name="chevron-forward" size={18} />
+      </Card>
+    </PressableScale>
+  )
+}
+
+/** Strategies that trade practice money by themselves: put some in, or try to beat them. */
+export function AutopilotCard() {
+  const router = useRouter()
+  const { colors } = useTheme()
+  return (
+    <PressableScale accessibilityRole="button" onPress={() => router.push('/autopilot')} pressedScale={0.985}>
+      <Card className="flex-row items-center gap-3" tone="surface">
+        <View className="h-11 w-11 items-center justify-center rounded-full bg-surface-secondary">
+          <Ionicons color={colors.foreground} name="navigate-circle-outline" size={22} />
+        </View>
+        <View className="flex-1 gap-0.5">
+          <Text className="font-body-medium text-base text-foreground">Autopilot</Text>
+          <Text className="font-body text-sm text-muted">Strategies that trade practice money by fixed rules</Text>
         </View>
         <Ionicons color={colors.muted} name="chevron-forward" size={18} />
       </Card>
