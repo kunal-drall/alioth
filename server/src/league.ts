@@ -1,6 +1,8 @@
 // Weekly practice league. Every practice trade is a devnet memo whose network fee Alioth's fee wallet paid, so that
 // wallet's transaction history is the full list of trades: the leaderboard is rebuilt from the chain, with no
 // database. Ranking is the return on the money each wallet put in this week, at CoinGecko's live prices.
+import { address, createSolanaRpc } from '@solana/kit'
+import { getPrimarySkrDomain } from '@solana-mobile/skr-domain'
 import { cached } from './cache.js'
 import { env } from './env.js'
 import { ATTRIBUTION, prices } from './market.js'
@@ -91,7 +93,15 @@ export interface LeagueEntry {
   investedUsd: number
   trades: number
   seeker: boolean
+  /** The wallet's primary .skr name, if it has one. */
+  name: string | null
 }
+
+/** Primary .skr name, cached for a day. */
+const skrName = (wallet: string) =>
+  cached(`skr:${wallet}`, 24 * 60 * 60_000, () => getPrimarySkrDomain(createSolanaRpc(env.solana.mainnetRpcUrl), address(wallet))).catch(
+    () => null,
+  )
 
 /** Return on this week's practice money: realized plus open P&L over everything bought this week. Exported for tests. */
 export function scoreWallet(trades: PracticeTrade[], livePrices: Record<string, { usd: number | null }>) {
@@ -125,8 +135,8 @@ export function league(wallet?: string) {
       return { ranked, players: byWallet.size }
     })
     const top = base.ranked.slice(0, 20)
-    const seekers = await Promise.all(top.map((x) => isSeeker(x.wallet)))
-    const toEntry = (x: (typeof base.ranked)[number], i: number, seeker: boolean): LeagueEntry => ({
+    const [seekers, names] = await Promise.all([Promise.all(top.map((x) => isSeeker(x.wallet))), Promise.all(top.map((x) => skrName(x.wallet)))])
+    const toEntry = (x: (typeof base.ranked)[number], i: number, seeker: boolean, name: string | null): LeagueEntry => ({
       rank: i + 1,
       wallet: x.wallet,
       returnPct: x.score.returnPct,
@@ -134,14 +144,15 @@ export function league(wallet?: string) {
       investedUsd: x.score.investedUsd,
       trades: x.score.trades,
       seeker,
+      name,
     })
     const mine = wallet ? base.ranked.findIndex((x) => x.wallet === wallet) : -1
     return {
       week: { start: week.start.toISOString(), end: week.end.toISOString() },
       players: base.players,
       minTrades: MIN_TRADES,
-      entries: top.map((x, i) => toEntry(x, i, seekers[i]!)),
-      you: mine >= 0 ? toEntry(base.ranked[mine]!, mine, await isSeeker(wallet!)) : null,
+      entries: top.map((x, i) => toEntry(x, i, seekers[i]!, names[i] ?? null)),
+      you: mine >= 0 ? toEntry(base.ranked[mine]!, mine, await isSeeker(wallet!), await skrName(wallet!)) : null,
       attribution: ATTRIBUTION,
     }
   })
