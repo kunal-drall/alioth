@@ -119,7 +119,7 @@ export function DiscoverScreen() {
           {tab === TRENDING
             ? 'The most active tokens over the last 6 hours.'
             : tab === BASE
-              ? 'The most active tokens on Base over the last 6 hours. Check them and practise trading them; real trades on Base are coming.'
+              ? 'The most active tokens on Base over the last 6 hours. Check them and practice trading them; real trades on Base are coming.'
               : activeScreener?.description}
         </Text>
       </View>

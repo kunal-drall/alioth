@@ -2,8 +2,10 @@
 
 export function usd(value: number | null | undefined, opts: { compact?: boolean; sign?: boolean } = {}): string {
   if (value === null || value === undefined || !Number.isFinite(value)) return '—'
-  const sign = opts.sign && value > 0 ? '+' : value < 0 ? '−' : ''
-  const v = Math.abs(value)
+  // A value that rounds to $0.00 gets no sign, so it never reads "−$0.00".
+  const shown = Math.abs(value) < 0.005 ? 0 : value
+  const sign = opts.sign && shown > 0 ? '+' : shown < 0 ? '−' : ''
+  const v = Math.abs(shown)
   if (opts.compact && v >= 1_000) {
     const units: [number, string][] = [
       [1e12, 'T'],
@@ -28,7 +30,8 @@ export function price(value: number | null | undefined): string {
 export function pct(value: number | null | undefined, opts: { sign?: boolean; digits?: number } = {}): string {
   if (value === null || value === undefined || !Number.isFinite(value)) return '—'
   const digits = opts.digits ?? (Math.abs(value) < 10 ? 2 : 1)
-  const sign = opts.sign !== false && value > 0 ? '+' : value < 0 ? '−' : ''
+  const shown = Math.abs(value) < 0.5 / 10 ** digits ? 0 : value
+  const sign = opts.sign !== false && shown > 0 ? '+' : shown < 0 ? '−' : ''
   return `${sign}${Math.abs(value).toFixed(digits)}%`
 }
 
