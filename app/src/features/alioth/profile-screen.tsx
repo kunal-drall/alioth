@@ -60,8 +60,8 @@ export function ProfileScreen() {
           {wallet.account
             ? isSeeker
               ? 'This wallet holds a Seeker Genesis Token, checked on mainnet.'
-              : 'No Seeker Genesis Token in this wallet. Holders get 500 practice trades a day instead of 50.'
-            : 'Connect the wallet that holds your Seeker Genesis Token to get 500 practice trades a day instead of 50.'}
+              : 'No Seeker Genesis Token in this wallet. Holders get 500 practice trades a day instead of 50, and a green tick in the weekly league.'
+            : 'Connect the wallet that holds your Seeker Genesis Token to get 500 practice trades a day instead of 50, and a green tick in the weekly league.'}
         </Text>
         {perks.data ? (
           <View className="gap-1.5">
@@ -79,6 +79,22 @@ export function ProfileScreen() {
       </Card>
 
       <SkrCard />
+
+      <View className="gap-3">
+        <SectionTitle>Tools</SectionTitle>
+        <View className="overflow-hidden rounded-3xl border border-border bg-surface">
+          <NavRow detail="Practice money, real prices" icon="trophy-outline" label="Weekly league" onPress={() => router.push('/league')} />
+          <NavRow detail="Your address and QR code" icon="arrow-down-circle-outline" label="Receive" onPress={() => router.push('/receive')} />
+          <NavRow detail="SOL, USDC or any token" icon="arrow-up-circle-outline" label="Send" onPress={() => router.push('/send')} />
+        </View>
+        <Card className="gap-1.5" tone="surface">
+          <Text className="font-body-medium text-[15px] text-foreground">Check a token from any app</Text>
+          <Text className="font-body text-sm leading-5 text-muted">
+            In Telegram, X or your browser, select a token address and tap Check with Alioth in the menu, or share a link to Alioth. The
+            check opens here.
+          </Text>
+        </Card>
+      </View>
 
       <View className="gap-3">
         <SectionTitle>How Alioth makes money</SectionTitle>
@@ -116,6 +132,30 @@ export function ProfileScreen() {
       </View>
       <CoinGeckoAttribution />
     </ShellUiPage>
+  )
+}
+
+function NavRow({
+  icon,
+  label,
+  detail,
+  onPress,
+}: {
+  icon: keyof typeof Ionicons.glyphMap
+  label: string
+  detail: string
+  onPress: () => void
+}) {
+  const { mutedColor } = useTheme()
+  return (
+    <PressableScale accessibilityRole="button" className="flex-row items-center gap-3 px-4 py-3.5" onPress={onPress} pressedScale={0.985}>
+      <Ionicons color={mutedColor} name={icon} size={20} />
+      <View className="flex-1 gap-0.5">
+        <Text className="font-body-medium text-foreground">{label}</Text>
+        <Text className="font-body text-xs text-muted">{detail}</Text>
+      </View>
+      <Ionicons color={mutedColor} name="chevron-forward" size={18} />
+    </PressableScale>
   )
 }
 

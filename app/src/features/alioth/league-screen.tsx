@@ -1,0 +1,128 @@
+import Ionicons from '@expo/vector-icons/Ionicons'
+import { Stack, useRouter } from 'expo-router'
+import { useMobileWallet } from '@wallet-ui/react-native-kit'
+import { Text, View } from 'react-native'
+
+import type { LeagueEntry } from '@/features/alioth/api'
+import { pct, shortAddress, usd } from '@/features/alioth/format'
+import { useLeague } from '@/features/alioth/queries'
+import { CoinGeckoAttribution, EmptyState, ErrorState, LoadingRows, SectionTitle } from '@/features/alioth/ui/common'
+import { Button, Card } from '@/features/alioth/ui/kit'
+import { useTheme } from '@/features/shell/data-access/use-theme'
+import { ShellUiPage } from '@/features/shell/ui/shell-ui-page'
+
+function endsIn(iso: string): string {
+  const ms = new Date(iso).getTime() - Date.now()
+  const days = Math.floor(ms / 86_400_000)
+  if (days >= 2) return `Ends in ${days} days`
+  const hours = Math.max(1, Math.round(ms / 3_600_000))
+  return `Ends in ${hours} hour${hours === 1 ? '' : 's'}`
+}
+
+function ReturnText({ value }: { value: number }) {
+  const { colors } = useTheme()
+  return (
+    <Text
+      className="font-body-semibold text-base"
+      style={{ color: value > 0 ? colors.up : value < 0 ? colors.down : colors.foreground, fontVariant: ['tabular-nums'] }}
+    >
+      {pct(value, { sign: true })}
+    </Text>
+  )
+}
+
+function Row({ e, you }: { e: LeagueEntry; you: boolean }) {
+  const { colors } = useTheme()
+  return (
+    <View className="flex-row items-center gap-3 py-3">
+      <Text className="w-7 font-body-semibold text-base text-muted" style={{ fontVariant: ['tabular-nums'] }}>
+        {e.rank}
+      </Text>
+      <View className="flex-1 gap-0.5">
+        <View className="flex-row items-center gap-1.5">
+          <Text className="shrink font-body-medium text-[15px] text-foreground" numberOfLines={1}>
+            {e.name ?? shortAddress(e.wallet)}
+            {you ? ' (you)' : ''}
+          </Text>
+          {e.seeker ? <Ionicons accessibilityLabel="Seeker verified" color={colors.up} name="checkmark-circle" size={14} /> : null}
+        </View>
+        <Text className="font-body text-xs text-muted">
+          {e.trades} trades · {usd(e.investedUsd, { compact: true })} put in
+        </Text>
+      </View>
+      <ReturnText value={e.returnPct} />
+    </View>
+  )
+}
+
+export function LeagueScreen() {
+  const router = useRouter()
+  const wallet = useMobileWallet()
+  const me = wallet.account?.address
+  const league = useLeague(me)
+
+  return (
+    <ShellUiPage>
+      <Stack.Screen options={{ title: 'Weekly league' }} />
+      {league.isPending ? (
+        <LoadingRows rows={6} />
+      ) : league.isError ? (
+        <ErrorState error={league.error} onRetry={() => void league.refetch()} />
+      ) : (
+        <>
+          <Card className="gap-2" tone="glow">
+            <Text className="font-body-medium text-sm text-muted">
+              {endsIn(league.data.week.end)} · {league.data.players} {league.data.players === 1 ? 'player' : 'players'} this week
+            </Text>
+            {league.data.you ? (
+              <>
+                <Text className="font-display text-5xl text-foreground" style={{ letterSpacing: -1 }}>
+                  #{league.data.you.rank}
+                </Text>
+                <Text className="font-body text-[15px] text-foreground">
+                  {pct(league.data.you.returnPct, { sign: true })} on {usd(league.data.you.investedUsd)} of practice money (
+                  {usd(league.data.you.pnlUsd, { sign: true })})
+                </Text>
+              </>
+            ) : (
+              <>
+                <Text className="font-body-semibold text-xl text-foreground">You’re not ranked yet</Text>
+                <Text className="font-body text-[15px] leading-6 text-muted">
+                  Make {league.data.minTrades} practice trades this week to join. It costs nothing: Alioth pays the fee and no real money moves.
+                </Text>
+                <Button className="mt-2 self-start" label="Find a token" onPress={() => router.navigate('/')} size="md" />
+              </>
+            )}
+          </Card>
+
+          <View className="gap-1">
+            <SectionTitle>This week</SectionTitle>
+            {league.data.entries.length === 0 ? (
+              <EmptyState
+                detail="No one has made two practice trades this week yet. The first to do it leads."
+                icon="trophy-outline"
+                title="The board is empty"
+              />
+            ) : (
+              <Card className="gap-0 py-1" tone="surface">
+                {league.data.entries.map((e) => (
+                  <Row e={e} key={e.wallet} you={e.wallet === me} />
+                ))}
+              </Card>
+            )}
+          </View>
+
+          <View className="gap-2">
+            <SectionTitle>How it works</SectionTitle>
+            <Text className="font-body text-sm leading-5 text-muted">
+              Ranked by the return on the practice money you put in since Monday 00:00 UTC, counting sales and what you still hold at
+              CoinGecko’s live prices. Every trade is recorded on Solana devnet, so anyone can check the board. A green tick means the
+              wallet holds a Seeker Genesis Token.
+            </Text>
+          </View>
+          <CoinGeckoAttribution />
+        </>
+      )}
+    </ShellUiPage>
+  )
+}

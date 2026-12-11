@@ -50,7 +50,8 @@
           "cameraPermission": "Alioth uses the camera to scan QR codes that contain token addresses.",
           "recordAudioAndroid": false
         }
-      ]
+      ],
+      "./plugins/with-check-from-anywhere"
     ],
     "scheme": "alioth",
     "slug": "alioth",

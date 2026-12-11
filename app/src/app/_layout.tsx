@@ -52,6 +52,11 @@ function RootStack() {
         options={{ title: 'Scan a token', presentation: 'fullScreenModal', headerShown: true }}
       />
       <Stack.Screen name="stock/[id]" options={{ title: '' }} />
+      <Stack.Screen name="theme/[id]" options={{ title: '' }} />
+      <Stack.Screen name="check" options={{ title: 'Check with Alioth' }} />
+      <Stack.Screen name="league" options={{ title: 'Weekly league' }} />
+      <Stack.Screen name="send" options={{ title: 'Send' }} />
+      <Stack.Screen name="receive" options={{ title: 'Receive' }} />
       <Stack.Screen name="cluster" options={{ title: 'Network' }} />
     </Stack>
   )

@@ -15,6 +15,7 @@ import {
   type Quote,
   type Receipt,
   type SwapTx,
+  type TransferPlan,
 } from '@/features/alioth/api'
 import { useAppCluster } from '@/features/cluster/data-access/cluster-provider'
 
@@ -100,5 +101,35 @@ export function useReceipt(signature: string | undefined, wallet: string | undef
     retry: (count) => count < 20,
     retryDelay: 2_000,
     staleTime: Infinity,
+  })
+}
+
+/**
+ * Send on mainnet: the server builds the transfer and explains it; after the user reviews it,
+ * the wallet signs and submits it. Alioth never holds the funds.
+ */
+export function useBuildTransfer() {
+  const wallet = useMobileWallet()
+  return useMutation({
+    mutationFn: (input: { to: string; mint: string; amount: string }) => {
+      if (!wallet.account) throw new Error('Connect a wallet first.')
+      return api<TransferPlan>('/v1/transfers', { method: 'POST', body: { wallet: wallet.account.address, ...input } })
+    },
+  })
+}
+
+export function useSendTransfer() {
+  const wallet = useMobileWallet()
+  const { client } = useAppCluster()
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: async (plan: TransferPlan) => {
+      const {
+        context: { slot },
+      } = await client.rpc.getLatestBlockhash({ commitment: 'confirmed' }).send()
+      const signatureBytes = await wallet.signAndSendTransactions(decodeTransaction(plan.transaction), slot)
+      return getBase58Decoder().decode(signatureBytes)
+    },
+    onSuccess: () => void queryClient.invalidateQueries({ queryKey: ['portfolio'] }),
   })
 }

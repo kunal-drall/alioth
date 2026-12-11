@@ -1,11 +1,12 @@
+import Ionicons from '@expo/vector-icons/Ionicons'
 import { useRouter } from 'expo-router'
 import { useMobileWallet } from '@wallet-ui/react-native-kit'
 import { cn } from 'heroui-native/utils'
 import { useState } from 'react'
 import { RefreshControl, Text, View } from 'react-native'
 
-import { amount, price, timeAgo, usd } from '@/features/alioth/format'
-import { usePracticePortfolio, useWalletPortfolio } from '@/features/alioth/queries'
+import { amount, pct, price, timeAgo, usd } from '@/features/alioth/format'
+import { useLeague, usePracticePortfolio, useWalletPortfolio } from '@/features/alioth/queries'
 import {
   ChangeText,
   CoinGeckoAttribution,
@@ -178,6 +179,7 @@ function PracticeView({ query }: { query: ReturnType<typeof usePracticePortfolio
         pnlLabel="total profit and loss"
         value={d.totals.valueUsd}
       />
+      <LeagueCard />
       <View className="gap-3">
         <SectionTitle>Positions</SectionTitle>
         {open.length === 0 ? <Text className="font-body text-muted">All positions are closed.</Text> : null}
@@ -217,6 +219,37 @@ function PracticeView({ query }: { query: ReturnType<typeof usePracticePortfolio
   )
 }
 
+/** Your place in this week's practice league, one tap from the full board. */
+function LeagueCard() {
+  const router = useRouter()
+  const wallet = useMobileWallet()
+  const league = useLeague(wallet.account?.address)
+  const you = league.data?.you
+  const { colors } = useTheme()
+  return (
+    <PressableScale accessibilityRole="button" onPress={() => router.push('/league')} pressedScale={0.985}>
+      <Card className="flex-row items-center gap-3" tone="surface">
+        <View className="h-11 w-11 items-center justify-center rounded-full bg-surface-secondary">
+          <Ionicons color={colors.caution} name="trophy" size={20} />
+        </View>
+        <View className="flex-1 gap-0.5">
+          <Text className="font-body-medium text-base text-foreground">
+            {you ? `#${you.rank} in this week’s league` : 'This week’s league'}
+          </Text>
+          <Text className="font-body text-sm text-muted">
+            {you
+              ? `${pct(you.returnPct, { sign: true })} on your practice money`
+              : league.data
+                ? `${league.data.players} ${league.data.players === 1 ? 'player' : 'players'} · ${league.data.minTrades} trades to join`
+                : 'Practice money, real prices'}
+          </Text>
+        </View>
+        <Ionicons color={colors.muted} name="chevron-forward" size={18} />
+      </Card>
+    </PressableScale>
+  )
+}
+
 function WalletView({ query }: { query: ReturnType<typeof useWalletPortfolio> }) {
   const router = useRouter()
   if (query.isPending) return <LoadingRows rows={5} />
@@ -226,6 +259,10 @@ function WalletView({ query }: { query: ReturnType<typeof useWalletPortfolio> })
   return (
     <View className="gap-6">
       <Total label="Wallet value on Solana" pnl={d.unrealizedPnlUsd} pnlLabel="unrealized" value={d.totalValueUsd} />
+      <View className="flex-row gap-3">
+        <Button className="flex-1" icon="arrow-down" label="Receive" onPress={() => router.push('/receive')} size="md" variant="secondary" />
+        <Button className="flex-1" icon="arrow-up" label="Send" onPress={() => router.push('/send')} size="md" variant="secondary" />
+      </View>
 
       {d.movers.length > 0 ? (
         <View className="gap-3">
