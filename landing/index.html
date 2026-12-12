@@ -275,6 +275,22 @@
             <p>Point your camera at a QR code with a token in it: a token address, a Solana Pay link or an explorer link. Alioth opens the check for that token, so you can look before you tap buy.</p>
           </div>
         </div>
+
+        <div class="ways">
+          <div class="way glass">
+            <h4>Share it to Alioth</h4>
+            <p>See an address in Telegram, on X or in your browser? Select it and tap Check with Alioth, or share it to Alioth. A token opens its check. A wallet shows what it holds.</p>
+          </div>
+          <div class="way glass">
+            <h4>Look it up on the web</h4>
+            <p>Add any token or wallet address to this site’s link, like <span class="addr-mono">alioth-sigma.vercel.app/&lt;address&gt;</span>, to see the price, the chart and the check.</p>
+            <form class="way-form" action="/lookup.html" method="get" role="search">
+              <label class="sr-only" for="way-q">Token or wallet address</label>
+              <input id="way-q" name="q" type="text" spellcheck="false" autocapitalize="off" autocomplete="off" placeholder="Paste a token or wallet address">
+              <button class="btn btn-primary btn-sm" type="submit">Look up</button>
+            </form>
+          </div>
+        </div>
       </div>
     </section>
 
