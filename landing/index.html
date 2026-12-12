@@ -30,7 +30,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&display=swap">
   <link rel="stylesheet" href="styles.css">
-  <script>document.documentElement.classList.add('js')</script>
+  <script>document.documentElement.classList.add('js');if(!matchMedia('(prefers-reduced-motion: reduce)').matches)document.documentElement.classList.add('motion')</script>
   <script src="main.js" defer></script>
 </head>
 <body>
@@ -49,21 +49,25 @@
     <symbol id="i-risk" viewBox="0 0 24 24"><path d="M7 7l10 10M17 7L7 17"/></symbol>
   </svg>
 
-  <header class="site-head">
+  <header class="site-head site-head--menu">
     <div class="head-inner glass">
       <a class="logo" href="#top" aria-label="Alioth, back to top">
         <svg aria-hidden="true"><use href="#mark"/></svg>
         <span>Alioth</span>
       </a>
-      <nav aria-label="Main">
+      <nav id="site-nav" aria-label="Main">
         <ul>
+          <li><a href="#why">Why Alioth</a></li>
           <li><a href="#how">How it works</a></li>
+          <li><a href="#signin">Sign in</a></li>
           <li><a href="#practice">Practice</a></li>
-          <li><a href="#autopilot">Autopilot</a></li>
           <li><a href="#next">Coming next</a></li>
         </ul>
       </nav>
-      <a class="btn btn-primary btn-sm" href="https://github.com/kunal-drall/alioth/releases/latest">Download the APK</a>
+      <div class="head-end">
+        <button class="menu-btn js-only" type="button" aria-expanded="false" aria-controls="site-nav"><span class="sr-only">Menu</span><i></i><i></i></button>
+        <a class="btn btn-primary btn-sm" href="https://github.com/kunal-drall/alioth/releases/latest"><span>Download<span class="hide-xs"> the APK</span></span></a>
+      </div>
     </div>
   </header>
 
@@ -77,7 +81,7 @@
 
       <div class="hero-copy">
         <p class="tag glass"><svg aria-hidden="true"><use href="#spark"/></svg>Made for Solana Seeker</p>
-        <h1 class="hero-title" id="hero-title">
+        <h1 class="hero-title" id="hero-title" data-split>
           <span class="ln">Check it.</span>
           <span class="ln">Practice it.</span>
           <span class="ln ln--dim">Then maybe buy&nbsp;it.</span>
@@ -122,7 +126,7 @@
         </svg>
 
         <div class="phone" aria-hidden="true">
-          <div class="screen">
+          <div class="screen" data-shot="portfolio">
             <div class="ph-status"><span>9:41</span><span><i></i><i></i></span></div>
             <p class="ph-h">Portfolio</p>
             <div class="ph-seg"><span class="on">Practice</span><span>Real</span></div>
@@ -175,6 +179,58 @@
     </section>
     <p class="stage-note">Sample screens. The numbers are made up, not live prices.</p>
 
+    <section class="why" id="why" aria-labelledby="why-title">
+      <div class="why-pin">
+        <div class="why-art" aria-hidden="true">
+          <svg class="why-stars" viewBox="0 0 1440 900" preserveAspectRatio="xMidYMid slice" focusable="false"><circle cx="663" cy="154" r="1.2" opacity="0.25"/><circle cx="148" cy="548" r="0.8" opacity="0.5"/><circle cx="1193" cy="59" r="1.5" opacity="0.35"/><circle cx="76" cy="88" r="1.2" opacity="0.7"/><circle cx="143" cy="246" r="0.8" opacity="0.7"/><circle cx="121" cy="579" r="0.8" opacity="0.35"/><circle cx="1291" cy="596" r="0.8" opacity="0.7"/><circle cx="101" cy="226" r="0.8" opacity="0.35"/><circle cx="593" cy="429" r="1" opacity="0.25"/><circle cx="1169" cy="315" r="1.5" opacity="0.35"/><circle cx="211" cy="595" r="1.5" opacity="0.35"/><circle cx="762" cy="99" r="1.5" opacity="0.25"/><circle cx="1155" cy="61" r="1.5" opacity="0.35"/><circle cx="1016" cy="544" r="1.2" opacity="0.5"/><circle cx="953" cy="599" r="1.2" opacity="0.5"/><circle cx="613" cy="254" r="1" opacity="0.35"/><circle cx="167" cy="588" r="1" opacity="0.7"/><circle cx="703" cy="459" r="1" opacity="0.25"/><circle cx="241" cy="524" r="1.2" opacity="0.35"/><circle cx="700" cy="155" r="1.2" opacity="0.7"/><circle cx="80" cy="79" r="1.5" opacity="0.5"/><circle cx="696" cy="358" r="1.5" opacity="0.7"/><circle cx="1187" cy="467" r="0.8" opacity="0.25"/><circle cx="552" cy="485" r="1.8" opacity="0.25"/><circle cx="124" cy="317" r="1.8" opacity="0.7"/><circle cx="582" cy="395" r="1.8" opacity="0.5"/><circle cx="46" cy="472" r="1" opacity="0.35"/><circle cx="1251" cy="119" r="1.2" opacity="0.25"/><circle cx="446" cy="294" r="1" opacity="0.35"/><circle cx="814" cy="400" r="1.2" opacity="0.25"/><circle cx="340" cy="459" r="1.2" opacity="0.5"/><circle cx="280" cy="440" r="1.5" opacity="0.5"/><circle cx="850" cy="367" r="1.8" opacity="0.7"/><circle cx="472" cy="154" r="0.8" opacity="0.35"/><circle cx="309" cy="237" r="1.8" opacity="0.35"/><circle cx="24" cy="496" r="1.5" opacity="0.35"/><circle cx="538" cy="288" r="0.8" opacity="0.35"/><circle cx="858" cy="547" r="1" opacity="0.5"/><circle cx="257" cy="527" r="1.5" opacity="0.25"/><circle cx="935" cy="572" r="1.2" opacity="0.7"/><circle cx="817" cy="403" r="0.8" opacity="0.7"/><circle cx="1299" cy="410" r="0.8" opacity="0.35"/><circle cx="137" cy="213" r="1.2" opacity="0.35"/><circle cx="225" cy="348" r="1.5" opacity="0.25"/><circle cx="209" cy="0" r="1.5" opacity="0.35"/><circle cx="1098" cy="103" r="1" opacity="0.25"/><circle cx="144" cy="212" r="1.5" opacity="0.7"/><circle cx="304" cy="258" r="1" opacity="0.5"/><circle cx="971" cy="125" r="0.8" opacity="0.7"/><circle cx="954" cy="491" r="1.2" opacity="0.5"/><circle cx="175" cy="147" r="0.8" opacity="0.5"/><circle cx="542" cy="490" r="1.8" opacity="0.35"/><circle cx="1057" cy="23" r="1" opacity="0.5"/><circle cx="300" cy="556" r="0.8" opacity="0.5"/><circle cx="1316" cy="93" r="1.8" opacity="0.5"/><circle cx="1061" cy="375" r="1" opacity="0.5"/><circle cx="456" cy="545" r="1.5" opacity="0.5"/><circle cx="1303" cy="228" r="1.5" opacity="0.35"/><circle cx="490" cy="410" r="1.8" opacity="0.35"/><circle cx="409" cy="530" r="1.2" opacity="0.5"/><circle cx="59" cy="28" r="1" opacity="0.7"/><circle cx="530" cy="198" r="1.8" opacity="0.5"/><circle cx="915" cy="357" r="1" opacity="0.25"/><circle cx="451" cy="104" r="1" opacity="0.7"/></svg>
+          <div class="why-glow"></div>
+          <svg class="why-star" focusable="false"><use href="#spark"/></svg>
+          <div class="why-horizon"></div>
+        </div>
+        <div class="wrap why-inner">
+          <h2 id="why-title" data-split>Why most people stay out.<br> <span class="dim">And what Alioth does about it.</span></h2>
+          <ol class="fears">
+          <li class="fear" style="--i:0">
+            <span class="fear-bar" aria-hidden="true"><i></i></span>
+            <h3 class="fear-k">Scams and rug pulls</h3>
+            <p class="fear-q">Tokens that can be frozen, printed without limit or drained a day after launch.</p>
+            <div class="fear-a glass">
+              <p class="fear-at"><svg aria-hidden="true"><use href="#i-ok"/></svg>The check</p>
+              <p>Before you buy, Alioth reads CoinGecko onchain data: mint and freeze powers, pool age, liquidity, honeypot flags and who holds the supply. Every finding is in plain words.</p>
+            </div>
+          </li>
+          <li class="fear" style="--i:1">
+            <span class="fear-bar" aria-hidden="true"><i></i></span>
+            <h3 class="fear-k">Hidden costs</h3>
+            <p class="fear-q">Spreads, price impact and fees you only notice afterwards.</p>
+            <div class="fear-a glass">
+              <p class="fear-at"><svg aria-hidden="true"><use href="#i-ok"/></svg>Every cost, first</p>
+              <p>The quote puts each cost on its own line before you sign: the trading cost against the CoinGecko price, the Alioth fee, the network fee and any deposit.</p>
+            </div>
+          </li>
+          <li class="fear" style="--i:2">
+            <span class="fear-bar" aria-hidden="true"><i></i></span>
+            <h3 class="fear-k">Losing money while learning</h3>
+            <p class="fear-q">The first trades tend to be the expensive lessons.</p>
+            <div class="fear-a glass">
+              <p class="fear-at"><svg aria-hidden="true"><use href="#i-ok"/></svg>Practice with live prices</p>
+              <p>Paper trade at the live price on Solana devnet. You sign like a real trade, Alioth pays the network fee, and no real money moves.</p>
+            </div>
+          </li>
+          <li class="fear" style="--i:3">
+            <span class="fear-bar" aria-hidden="true"><i></i></span>
+            <h3 class="fear-k">Not knowing what happened</h3>
+            <p class="fear-q">A balance changed. Why? Was it a good trade?</p>
+            <div class="fear-a glass">
+              <p class="fear-at"><svg aria-hidden="true"><use href="#i-ok"/></svg>Receipts and P&amp;L</p>
+              <p>Each trade gets a receipt priced with CoinGecko’s candle from that minute. Your portfolio shows profit and loss for practice and real money.</p>
+            </div>
+          </li>
+          </ol>
+        </div>
+      </div>
+    </section>
+
     <section class="sec" id="how" aria-labelledby="how-title">
       <div class="wrap">
         <div class="sec-head">
@@ -206,7 +262,7 @@
             <p>Alioth runs a check with CoinGecko onchain data. It looks at liquidity, how old the trading pools are, whether the creator can mint more or freeze your tokens, honeypot flags, how much the top wallets and the creator hold, launchpad status, recent buying and selling, and GT Score.</p>
             <p>For newer Base tokens it also says what it can’t check: whether the contract’s owner can mint more, pause trading or block wallets.</p>
             <p>You get one of three verdicts, and every finding is explained.</p>
-            <div class="seg glass" role="group" aria-label="Sample verdicts">
+            <div class="seg glass js-only" role="group" aria-label="Sample verdicts">
               <button type="button" data-verdict-btn="ok" aria-pressed="false" aria-controls="sample-check"><span class="dot dot--ok"></span>Looks standard</button>
               <button type="button" data-verdict-btn="warn" aria-pressed="false" aria-controls="sample-check"><span class="dot dot--warn"></span>Be careful</button>
               <button type="button" data-verdict-btn="risk" aria-pressed="true" aria-controls="sample-check"><span class="dot dot--risk"></span>High risk</button>
@@ -276,21 +332,187 @@
           </div>
         </div>
 
-        <div class="ways">
-          <div class="way glass">
-            <h4>Share it to Alioth</h4>
-            <p>See an address in Telegram, on X or in your browser? Select it and tap Check with Alioth, or share it to Alioth. A token opens its check. A wallet shows what it holds.</p>
-          </div>
-          <div class="way glass">
-            <h4>Look it up on the web</h4>
-            <p>Add any token or wallet address to this site’s link, like <span class="addr-mono">alioth.fun/&lt;address&gt;</span>, to see the price, the chart and the check.</p>
-            <form class="way-form" action="/lookup.html" method="get" role="search">
-              <label class="sr-only" for="way-q">Token or wallet address</label>
-              <input id="way-q" name="q" type="text" spellcheck="false" autocapitalize="off" autocomplete="off" placeholder="Paste a token or wallet address">
-              <button class="btn btn-primary btn-sm" type="submit">Look up</button>
-            </form>
-          </div>
+      </div>
+    </section>
+
+    <section class="sec anywhere" id="anywhere" aria-labelledby="anywhere-title">
+      <div class="wrap">
+        <div class="sec-head">
+          <p class="tag glass"><span class="dot dot--ok"></span>New in 0.5.0</p>
+          <h2 id="anywhere-title" data-split>Check from anywhere.<br> <span class="dim">Any token. Any wallet.</span></h2>
+          <p class="lede">Addresses turn up in group chats, on X and in your browser. Alioth now meets them there, and the answer is the same check you get in the app.</p>
         </div>
+
+        <div class="any-grid">
+          <article class="any any--share glass">
+            <div class="any-art" aria-hidden="true">
+              <div class="phone phone--sm">
+                <div class="screen" data-shot="share">
+                  <div class="ph-status"><span>9:41</span><span><i></i><i></i></span></div>
+                  <div class="chat">
+                    <p class="bubble">Is this one legit?</p>
+                    <p class="bubble bubble--addr"><span class="sel">ExmpLe7okenAddr3ssSharedInChat9xQ2vR</span></p>
+                  </div>
+                  <div class="sharebar">
+                    <span>Copy</span><span>Share</span><span class="sharebar-on"><svg><use href="#mark"/></svg>Check with Alioth</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+            <div class="any-copy">
+              <h3>Share it from any app</h3>
+              <p>Select an address in Telegram, X or Chrome and tap <strong>Check with Alioth</strong>, or share the link. A token opens its check. A wallet opens what it holds.</p>
+            </div>
+          </article>
+
+          <article class="any any--wallet glass">
+            <div class="any-art" aria-hidden="true">
+              <div class="wallet-card glass">
+                <div class="wc-head"><span class="wc-av"></span><span><strong>0x71C…976F</strong><small>Example wallet</small></span></div>
+                <p class="wc-total num">$48,210</p>
+                <ul class="wc-list">
+                  <li><span class="wc-chain" style="--c:#9945FF">S</span><span>Solana</span><span class="num">$21,480</span></li>
+                  <li><span class="wc-chain" style="--c:#3D5BFF">B</span><span>Base</span><span class="num">$14,060</span></li>
+                  <li><span class="wc-chain" style="--c:#8B9BFF">E</span><span>Ethereum</span><span class="num">$9,320</span></li>
+                  <li><span class="wc-chain" style="--c:#28A0F0">A</span><span>Arbitrum</span><span class="num">$3,350</span></li>
+                </ul>
+              </div>
+            </div>
+            <div class="any-copy">
+              <h3>See what any wallet holds</h3>
+              <p>Paste, scan or share a Solana or EVM wallet: Ethereum, Base, Arbitrum, BNB Chain or Robinhood Chain. Holdings are public onchain. Alioth shows their value and P&amp;L.</p>
+              <p class="any-note">Example wallet with made-up numbers.</p>
+            </div>
+          </article>
+
+          <article class="any any--web glass">
+            <div class="any-art" aria-hidden="true">
+              <div class="browser">
+                <div class="browser-bar"><i></i><i></i><i></i><span class="browser-url">alioth.fun/<b>&lt;address&gt;</b></span></div>
+                <div class="browser-body">
+                  <span class="bb-id"></span>
+                  <svg class="bb-chart" viewBox="0 0 200 60" preserveAspectRatio="none"><path pathLength="1" d="M0 48 L18 44 L34 47 L52 36 L70 39 L88 28 L104 31 L122 22 L140 25 L158 14 L176 18 L200 8"/></svg>
+                  <span class="bb-pill"><span class="dot dot--ok"></span>Looks standard</span>
+                </div>
+              </div>
+            </div>
+            <div class="any-copy">
+              <h3>Or on the web</h3>
+              <p>Put an address after <span class="addr-mono">alioth.fun/</span> to see a token’s price, chart and check, or a wallet’s holdings. No install needed.</p>
+              <form class="way-form" action="/lookup.html" method="get" role="search">
+                <label class="sr-only" for="way-q">Token or wallet address</label>
+                <input id="way-q" name="q" type="text" spellcheck="false" autocapitalize="off" autocomplete="off" placeholder="Paste a token or wallet address">
+                <button class="btn btn-primary btn-sm" type="submit">Look up</button>
+              </form>
+            </div>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <section class="sec signin" id="signin" aria-labelledby="signin-title">
+      <div class="wrap">
+        <div class="sec-head">
+          <h2 id="signin-title" data-split>Sign in with the wallet you have.<br> <span class="dim">No account, email or password.</span></h2>
+          <p class="lede">Alioth connects to your Solana wallet through Mobile Wallet Adapter, the standard that Seeker and Android wallets use. Your keys stay in the wallet app. Alioth sees your public address, and nothing is signed until you approve it in the wallet.</p>
+        </div>
+
+        <div class="flow">
+          <figure class="flow-fig">
+            <div class="phone flow-phone" aria-hidden="true">
+              <div class="screen">
+                <div class="flow-screen is-on" data-step-screen="0" data-shot="connect">
+                  <div class="ph-status"><span>9:41</span><span><i></i><i></i></span></div>
+                  <p class="ph-h">You</p>
+                  <div class="fs-card">
+                    <span class="fs-app"><svg><use href="#mark"/></svg></span>
+                    <p class="fs-t">Connect a wallet</p>
+                    <p class="fs-s">To practice, trade and see your portfolio.</p>
+                    <span class="fs-btn fs-btn--pulse">Connect wallet</span>
+                  </div>
+                  <p class="fs-note">Browsing and token checks work without a wallet.</p>
+                  <div class="ph-tabs">
+                    <span><svg viewBox="0 0 24 24"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/></svg></span>
+                    <span><svg viewBox="0 0 24 24"><path d="M3 17l6-6 4 4 8-8"/></svg></span>
+                    <span><svg viewBox="0 0 24 24"><path d="M21 12A9 9 0 1 1 12 3v9z"/></svg></span>
+                    <span class="on"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg>You</span>
+                  </div>
+                </div>
+
+                <div class="flow-screen" data-step-screen="1" data-shot="wallet-connect">
+                  <div class="ph-status"><span>9:41</span><span><i></i><i></i></span></div>
+                  <p class="ph-h fs-behind">You</p>
+                  <div class="fs-sheet">
+                    <span class="fs-grab"></span>
+                    <span class="fs-app"><svg><use href="#mark"/></svg></span>
+                    <p class="fs-t">Connect to Alioth?</p>
+                    <p class="fs-s">Alioth will see your wallet address and can ask you to approve transactions. It can’t move funds on its own.</p>
+                    <div class="fs-acct"><span class="fs-av"></span><span>Main wallet<small>7xKX…gAsU</small></span></div>
+                    <div class="fs-row"><span class="fs-btn fs-btn--ghost">Cancel</span><span class="fs-btn">Connect</span></div>
+                  </div>
+                </div>
+
+                <div class="flow-screen" data-step-screen="2" data-shot="wallet-sign">
+                  <div class="ph-status"><span>9:41</span><span><i></i><i></i></span></div>
+                  <p class="ph-h fs-behind">Practice buy</p>
+                  <div class="fs-sheet">
+                    <span class="fs-grab"></span>
+                    <p class="fs-t">Approve transaction</p>
+                    <dl class="fs-dl">
+                      <div><dt>App</dt><dd>Alioth</dd></div>
+                      <div><dt>Network</dt><dd>Solana devnet</dd></div>
+                      <div><dt>Your balance</dt><dd>No change</dd></div>
+                      <div><dt>Network fee</dt><dd>Paid by Alioth</dd></div>
+                    </dl>
+                    <p class="fs-s">A practice buy of 0.25 SOL, saved as a memo you sign.</p>
+                    <div class="fs-row"><span class="fs-btn fs-btn--ghost">Reject</span><span class="fs-btn">Approve</span></div>
+                  </div>
+                </div>
+
+                <div class="flow-screen" data-step-screen="3" data-shot="connected">
+                  <div class="ph-status"><span>9:41</span><span><i></i><i></i></span></div>
+                  <p class="ph-h">League</p>
+                  <p class="fs-s">This week, return on practice money</p>
+                  <div class="ph-card fs-league">
+                    <div class="ph-row"><span class="ph-av">1</span><span class="grow"><strong>yourname.skr <svg class="fs-tick"><use href="#i-ok"/></svg></strong><small>Seeker verified</small></span><span class="end"><strong class="up">+4.2%</strong></span></div>
+                    <div class="ph-row"><span class="ph-av">2</span><span class="grow"><strong>Trend picker</strong><small>Autopilot</small></span><span class="end"><strong class="up">+3.1%</strong></span></div>
+                    <div class="ph-row"><span class="ph-av">3</span><span class="grow"><strong>Steady mix</strong><small>Autopilot</small></span><span class="end"><strong class="up">+0.8%</strong></span></div>
+                  </div>
+                  <div class="fs-perk"><strong>2,000</strong> practice trades a day with your Seeker Genesis Token</div>
+                  <div class="ph-card fs-receipt">
+                    <div class="ph-row"><span class="ph-av">SO</span><span class="grow"><strong>Practice buy, 0.25 SOL</strong><small>Signed on devnet · fee paid by Alioth</small></span><span class="end"><strong>Receipt</strong></span></div>
+                  </div>
+                </div>
+              </div>
+            </div>
+            <figcaption class="caption">Sample screens with made-up numbers. Your wallet’s own screens will look different.</figcaption>
+          </figure>
+
+          <ol class="flow-steps">
+            <li class="flow-step is-on" data-step="0">
+              <span class="step-n">1</span>
+              <h3>Tap Connect wallet</h3>
+              <p>Your phone opens your Solana wallet: Seeker’s built-in wallet, Phantom, Solflare or another wallet that supports Mobile Wallet Adapter.</p>
+            </li>
+            <li class="flow-step" data-step="1">
+              <span class="step-n">2</span>
+              <h3>Approve the connection</h3>
+              <p>The wallet asks whether Alioth may see your address. That’s what it shares. Your keys never leave the wallet app.</p>
+            </li>
+            <li class="flow-step" data-step="2">
+              <span class="step-n">3</span>
+              <h3>Approve each trade in the wallet</h3>
+              <p>Practice trades, swaps and sends open your wallet with the details. Nothing is signed until you approve it there, and you can say no.</p>
+            </li>
+            <li class="flow-step" data-step="3">
+              <span class="step-n">4</span>
+              <h3>Start with practice</h3>
+              <p>Practice trades cost you nothing: Alioth pays the devnet fee. Hold a Seeker Genesis Token and you get 10x the practice trades and a tick next to your name in the league.</p>
+            </li>
+          </ol>
+        </div>
+
+        <p class="flow-next"><svg class="unlit" aria-hidden="true"><use href="#spark"/></svg><span><strong>Coming next:</strong> sign in with email, Google or Apple through Privy, and get a wallet whose keys you can export. For people who don’t have a wallet app yet.</span></p>
       </div>
     </section>
 
@@ -388,24 +610,24 @@
         </div>
 
         <figure class="auto-demo">
-          <article class="log-card glass" aria-label="The Trend picker’s first trades">
+          <article class="log-card glass" aria-label="Example: how the Trend picker logs a trade">
             <header class="cc-head">
               <span class="cc-av" aria-hidden="true">TP</span>
               <span class="cc-name"><strong>Trend picker</strong><span>Started with $10,000 of practice money</span></span>
             </header>
             <ol class="log">
               <li>
-                <span class="cc-av" aria-hidden="true">PU</span>
-                <div><strong>Bought $1,800 of Punch</strong><p>#1 on CoinGecko’s 24-hour trending list for Solana. Alioth’s check: looks standard, with $425K of liquidity.</p></div>
+                <span class="cc-av" aria-hidden="true">A</span>
+                <div><strong>Bought $1,800 of Token A</strong><p>#1 on CoinGecko’s 24-hour trending list for Solana. Alioth’s check: looks standard, with $425K of liquidity.</p></div>
               </li>
               <li>
-                <span class="cc-av" aria-hidden="true">CL</span>
-                <div><strong>Bought $1,800 of CLAUDIA</strong><p>#10 on CoinGecko’s 24-hour trending list for Solana. Alioth’s check: looks standard, with $473K of liquidity.</p></div>
+                <span class="cc-av" aria-hidden="true">B</span>
+                <div><strong>Bought $1,800 of Token B</strong><p>#10 on CoinGecko’s 24-hour trending list for Solana. Alioth’s check: looks standard, with $473K of liquidity.</p></div>
               </li>
             </ol>
             <p class="log-foot">$6,400 stayed in cash. It buys at most five tokens, and only ones that pass the check.</p>
           </article>
-          <figcaption class="caption">Its real first trades, on 11 December 2026. What it holds changes daily. These aren’t recommendations.</figcaption>
+          <figcaption class="caption">Example log with made-up tokens, in the format the app uses. Real picks change daily and aren’t recommendations.</figcaption>
         </figure>
       </div>
     </section>
@@ -413,8 +635,30 @@
     <section class="sec" id="more" aria-labelledby="more-title">
       <div class="wrap">
         <div class="sec-head">
-          <h2 id="more-title">Also in the app today</h2>
+          <h2 id="more-title" data-split>Also in the app today</h2>
         </div>
+        <ol class="pillars">
+          <li class="pillar">
+            <span class="pillar-n">01</span>
+            <h3>Insights you can act on</h3>
+            <p>Every token page says why it’s moving, from CoinGecko’s insights and news, next to the check. You get the reason and the risk on one screen.</p>
+          </li>
+          <li class="pillar">
+            <span class="pillar-n">02</span>
+            <h3>Screeners, ready-made</h3>
+            <p>Four Solana screeners do the first round of filtering: Safer movers, New but liquid, Widely held and Big dips.</p>
+          </li>
+          <li class="pillar">
+            <span class="pillar-n">03</span>
+            <h3>Feedback on how you trade</h3>
+            <p>A receipt for every trade, P&amp;L for practice and real money, and a weekly digest with your league place and what moved.</p>
+          </li>
+          <li class="pillar">
+            <span class="pillar-n">04</span>
+            <h3>Trades you sign once</h3>
+            <p>Real Solana trades route through Jupiter. Every cost is listed before you sign, and you approve one transaction in your wallet.</p>
+          </li>
+        </ol>
         <div class="bento">
           <article class="tile tile--a glass">
             <h3>Discover</h3>
@@ -465,24 +709,49 @@
     <section class="sec" id="next" aria-labelledby="next-title">
       <div class="wrap">
         <div class="sec-head">
-          <h2 id="next-title">Coming next.<br> <span class="dim">Not in the app yet.</span></h2>
+          <p class="tag glass"><svg class="tag-unlit" aria-hidden="true"><use href="#spark"/></svg>Planned, not shipped</p>
+          <h2 id="next-title" data-split>Coming next.<br> <span class="dim">Not in the app yet.</span></h2>
           <p class="lede">Stars we haven’t drawn yet. None of these are available today, and plans can change.</p>
         </div>
+        <div class="next-sky" aria-hidden="true">
+          <svg viewBox="0 0 1000 120" focusable="false"><path class="next-path" pathLength="1" d="M20 90 L190 40 L360 70 L520 24 L680 60 L840 30 L980 80"/><g class="next-dots"><circle cx="20" cy="90" r="4"/><circle cx="190" cy="40" r="4"/><circle cx="360" cy="70" r="4"/><circle cx="520" cy="24" r="4"/><circle cx="680" cy="60" r="4"/><circle cx="840" cy="30" r="4"/><circle cx="980" cy="80" r="4"/></g></svg>
+        </div>
         <ul class="next-list">
-          <li>
+          <li style="--i:0">
+            <span class="next-k">Sign-in</span>
+            <svg class="unlit" aria-hidden="true"><use href="#spark"/></svg>
+            <h3>Sign in with email, Google or Apple</h3>
+            <p>Through Privy, for people who don’t have a wallet app yet. You get a wallet with no seed phrase to write down, and you can export its keys.</p>
+          </li>
+          <li style="--i:1">
+            <span class="next-k">Payments</span>
+            <svg class="unlit" aria-hidden="true"><use href="#spark"/></svg>
+            <h3>Apple Pay, Google Pay and Samsung Pay</h3>
+            <p>Pay by phone through Coinbase’s and Stripe’s onramps. Each needs the partner’s approval and works only where they serve. A Coinbase card purchase is built today and is switched on once its keys are added.</p>
+          </li>
+          <li style="--i:2">
+            <span class="next-k">Trading</span>
             <svg class="unlit" aria-hidden="true"><use href="#spark"/></svg>
             <h3>Real trades on Base</h3>
-            <p>Buy Base tokens with USDC from your Solana wallet, and sell them back, with every cost shown first. Base is practice-only today.</p>
+            <p>USDC from your Solana wallet goes into a Base token in one order through Relay, and back, with Relay’s fees listed next to every other cost. Base is practice-only today.</p>
           </li>
-          <li>
+          <li style="--i:3">
+            <span class="next-k">Platforms</span>
+            <svg class="unlit" aria-hidden="true"><use href="#spark"/></svg>
+            <h3>iOS</h3>
+            <p>An iPhone app. It needs the email sign-in first, because Mobile Wallet Adapter is Android-only.</p>
+          </li>
+          <li style="--i:4">
+            <span class="next-k">Platforms</span>
+            <svg class="unlit" aria-hidden="true"><use href="#spark"/></svg>
+            <h3>The Solana dApp Store</h3>
+            <p>A listing on Seeker’s own app store, so you can install and update Alioth there instead of from GitHub. The publisher profile is started.</p>
+          </li>
+          <li style="--i:5">
+            <span class="next-k">Later</span>
             <svg class="unlit" aria-hidden="true"><use href="#spark"/></svg>
             <h3>Perps, with guardrails</h3>
-            <p>Perpetual futures on Hyperliquid with a leverage cap and a stop-loss on by default. Practice them first on Hyperliquid’s testnet.</p>
-          </li>
-          <li>
-            <svg class="unlit" aria-hidden="true"><use href="#spark"/></svg>
-            <h3>Sign in with email</h3>
-            <p>No wallet app yet? Sign in with email or Google and get a wallet whose keys you can export.</p>
+            <p>Later: Hyperliquid perpetual futures with a leverage cap, a stop-loss on by default and the liquidation price in plain words. Practice them first on Hyperliquid’s testnet.</p>
           </li>
         </ul>
       </div>
@@ -511,7 +780,7 @@
         <p>The Internet Invest App</p>
       </div>
       <ul class="foot-links">
-        <li><a href="https://www.coingecko.com/en/api">Market data by CoinGecko</a></li>
+        <li><a href="https://www.coingecko.com/en/api">Data provided by CoinGecko API</a></li>
         <li>Built on Solana</li>
         <li><a href="https://github.com/kunal-drall/alioth">Source code</a></li>
         <li><a href="privacy.html">Privacy</a></li>

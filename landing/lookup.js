@@ -123,7 +123,7 @@
 
   /** Open the address in the app (Android only); without the app, Chrome goes to the download instead. */
   function openInApp(address, network) {
-    var q = 'q=' + encodeURIComponent(address) + (network ? '&network=' + network : '');
+    var q = 'q=' + encodeURIComponent(address) + (network ? '&network=' + encodeURIComponent(network) : '');
     var href = 'intent://check?' + q + '#Intent;scheme=alioth;package=com.aliothinvest.app;S.browser_fallback_url=' +
       encodeURIComponent(APK) + ';end';
     return el('a', { class: 'btn btn-primary', href: href, text: 'Open in Alioth' });
@@ -376,10 +376,10 @@
       message('Look up a token or wallet', 'Paste an address below to see a token’s price and check, or what a wallet holds.');
       return;
     }
-    api('/v1/lookup/' + encodeURIComponent(address) + (hint ? '?network=' + hint : '')).then(function (r) {
+    api('/v1/lookup/' + encodeURIComponent(address) + (hint ? '?network=' + encodeURIComponent(hint) : '')).then(function (r) {
       if (r.kind === 'token') {
         // One link per token: /<chain>/<token>. A pool's link becomes its token's.
-        var canonical = '/' + r.network + '/' + r.address;
+        var canonical = '/' + encodeURIComponent(r.network) + '/' + encodeURIComponent(r.address);
         if (location.pathname !== canonical) history.replaceState(null, '', canonical);
         showToken(r.address, r.network);
       } else if (r.kind === 'wallet') {
