@@ -1,4 +1,4 @@
-// Address pages: alioth-sigma.vercel.app/<address> and /<chain>/<address>.
+// Address pages: alioth.fun/<address> and /<chain>/<address>.
 // Asks Alioth's server what the address is (a token, a pool or a wallet), then shows the token's price, chart and
 // check, or the wallet's holdings. Every value from the API goes in as text, never as HTML: token names and symbols
 // are written by whoever made the token.

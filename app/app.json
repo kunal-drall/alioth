@@ -23,6 +23,11 @@
           "data": [
             {
               "scheme": "https",
+              "host": "alioth.fun",
+              "pathPattern": "/.................................*"
+            },
+            {
+              "scheme": "https",
               "host": "alioth-sigma.vercel.app",
               "pathPattern": "/.................................*"
             }

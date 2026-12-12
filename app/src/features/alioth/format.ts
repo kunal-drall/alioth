@@ -89,8 +89,9 @@ const CHAIN_ALIASES: Record<string, ChainId> = { ethereum: 'eth', bnb: 'bsc', ar
 /** The chain a link names: GeckoTerminal, DEX Screener and Alioth's site put it in the path, Birdeye in ?chain=. */
 function chainInLink(text: string): ChainId | undefined {
   const named =
-    text.match(/(?:geckoterminal\.com|dexscreener\.com|alioth-sigma\.vercel\.app)\/([a-z_-]+)\/[0-9a-zA-Z]/i)?.[1] ??
-    text.match(/[?&]chain=([a-z_-]+)/i)?.[1]
+    text.match(
+      /(?:geckoterminal\.com|dexscreener\.com|alioth\.fun|alioth-sigma\.vercel\.app)\/([a-z_-]+)\/[0-9a-zA-Z]/i,
+    )?.[1] ?? text.match(/[?&]chain=([a-z_-]+)/i)?.[1]
   const id = named?.toLowerCase()
   if (id) {
     const chain = CHAIN_ALIASES[id] ?? id

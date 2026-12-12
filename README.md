@@ -2,7 +2,7 @@
 
 Alioth is a beginner-friendly investing app for Solana Seeker and Android. You can find a token, see plain-language facts about it before you buy, and practice with live prices before you trade for real. Every cost is shown on its own line.
 
-Website: [alioth-sigma.vercel.app](https://alioth-sigma.vercel.app). Download: [latest release](https://github.com/kunal-drall/alioth/releases/latest).
+Website: [alioth.fun](https://alioth.fun). Download: [latest release](https://github.com/kunal-drall/alioth/releases/latest).
 
 - **Discover.** Trending tokens on Solana, plus four screeners: Safer movers, New but liquid, Widely held, and Big dips.
 - **Browse by chain.** Solana, Base, Arbitrum, Robinhood Chain, Hyperliquid, Ethereum and BNB Chain, each with what's trending there and every coin in CoinGecko's category for it, largest first. Coins with under $50K in that chain's pools, where the check would call liquidity very thin, are left out, and stablecoins are hidden unless you ask. Any token on these chains gets the token page, chart and check. On EVM chains the check says it can't see the contract owner's powers; on Hyperliquid, where spot tokens trade on an order book, it judges a day's trading instead of pool liquidity. Alioth trades on Solana and practices on Base; on the other chains you can check tokens and follow prices. A pasted `0x` address opens on the chain it trades on.
@@ -17,7 +17,7 @@ Website: [alioth-sigma.vercel.app](https://alioth-sigma.vercel.app). Download: [
 - **Seeker perks.** Holders of the Seeker Genesis Token get 10x the daily practice trades (2,000 instead of 200). The server checks this on mainnet after the wallet signs. The app also shows your `.skr` name and an SKR price card.
 - **Check with Alioth, from any app.** Select an address in Telegram, X, Chrome or any other app, or share a link to Alioth, and tap *Check with Alioth*. Alioth asks its server what the address is. A token opens its check on the chain it trades on, a pool link (DEX Screener, GeckoTerminal) opens the pool's token, and a wallet opens what it holds. Links from Solscan, Basescan, Etherscan, Arbiscan, BscScan, GeckoTerminal, DEX Screener and Birdeye carry their chain. The same works for anything pasted into Discover or scanned.
 - **Any wallet.** Share, paste or scan a Solana or EVM wallet to see its holdings, value and unrealized P&L: Solana, or Ethereum, Base, Arbitrum, BNB Chain and Robinhood Chain together, with a filter per chain. On EVM chains, tokens with under $10K in their pools are left out, because wallets collect junk tokens with made-up prices. Tap a holding for its token page.
-- **Look it up on the web.** Add any address to the site's link, such as `alioth-sigma.vercel.app/<address>` or `alioth-sigma.vercel.app/base/<address>`, to get the token's price, 7-day chart and check, or a wallet's holdings, without the app. On Android, *Open in Alioth* opens the same address in the app, and links to these pages open the app directly when it's installed (Android App Links).
+- **Look it up on the web.** Add any address to the site's link, such as `alioth.fun/<address>` or `alioth.fun/base/<address>`, to get the token's price, 7-day chart and check, or a wallet's holdings, without the app. On Android, *Open in Alioth* opens the same address in the app, and links to these pages open the app directly when it's installed (Android App Links).
 - **Weekly practice league.** Ranked by the return on practice money since Monday 00:00 UTC, at CoinGecko's live prices. The board is rebuilt from the signed devnet memos, so anyone can audit it. When a week ends, its final standings are kept, valued at the prices of that moment.
 - **Price alerts and a weekly digest.** Alerts fire as notifications, also when the app is closed. The digest is a weekly notification that opens *Your week*: your league place, practice results, the week's risers and fallers, and the themes that moved.
 - **Home-screen widget.** *Rising today* shows the top movers on the home screen and opens the token on tap.
@@ -132,7 +132,7 @@ AUTOPILOT=
 WEB_ORIGINS=
 ```
 
-`WEB_ORIGINS` lists the websites allowed to call the API from a browser (the address pages), comma-separated. It defaults to `https://alioth-sigma.vercel.app`; add a custom domain here if the site moves. Off Railway, any `http://localhost` port is allowed too.
+`WEB_ORIGINS` lists the websites allowed to call the API from a browser (the address pages), comma-separated. It defaults to `https://alioth.fun`, `https://www.alioth.fun` and `https://alioth-sigma.vercel.app`; add another domain here if the site moves. Off Railway, any `http://localhost` port is allowed too.
 
 `AUTOPILOT` runs the autopilot strategies once a day. It's on by default on Railway and off elsewhere, so a local server that shares the sponsor key doesn't trade for them as well; set it to `on` or `off` to override.
 

@@ -41,10 +41,10 @@ export const env = {
   autopilot: process.env.AUTOPILOT ? process.env.AUTOPILOT === 'on' : Boolean(process.env.RAILWAY_ENVIRONMENT_ID),
   rateLimitPerMinute: num('RATE_LIMIT_PER_MINUTE', 240),
   /**
-   * Websites allowed to call the API from a browser: the Alioth site's address pages (alioth-sigma.vercel.app/<token>).
+   * Websites allowed to call the API from a browser: the Alioth site's address pages (alioth.fun/<token>).
    * Comma-separated, e.g. to add a custom domain. Off Railway, any http://localhost port is allowed too.
    */
-  webOrigins: (process.env.WEB_ORIGINS || 'https://alioth-sigma.vercel.app')
+  webOrigins: (process.env.WEB_ORIGINS || 'https://alioth.fun,https://www.alioth.fun,https://alioth-sigma.vercel.app')
     .split(',')
     .map((s) => s.trim().replace(/\/$/, ''))
     .filter(Boolean),
