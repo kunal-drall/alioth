@@ -126,12 +126,26 @@ export interface ChartData {
   attribution: Attribution
 }
 
+/** What a shared or typed address is. A pool comes back as the token it trades. */
+export type Lookup =
+  | { kind: 'token'; address: string; network: ChainId; via: 'token' | 'pool' | 'token-account' }
+  | { kind: 'wallet'; address: string; family: 'solana' | 'evm' }
+  | { kind: 'none'; address: string }
+
 export interface WalletPortfolio {
+  /** Absent from servers older than 0.5.0. */
+  address?: string
+  family?: 'solana' | 'evm'
   totalValueUsd: number | null
+  /** Value per chain, largest first: only chains where the wallet holds something. */
+  networks?: { network: string; valueUsd: number | null; holdings: number }[]
   realizedPnlUsd: number | null
   unrealizedPnlUsd: number | null
   holdings: {
     address: string
+    network?: string
+    /** The token page for this holding: a chain's own coin opens its wrapped version. Null when there is none. */
+    tokenAddress?: string | null
     symbol: string
     name: string
     image: string | null

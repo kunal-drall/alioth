@@ -1,4 +1,5 @@
 // Number formatting tuned for crypto: tiny prices keep their significant digits, big numbers get compact.
+import { type ChainId, isChainId } from '@/features/alioth/chains'
 
 export function usd(value: number | null | undefined, opts: { compact?: boolean; sign?: boolean } = {}): string {
   if (value === null || value === undefined || !Number.isFinite(value)) return '—'
@@ -71,19 +72,50 @@ const EVM_ADDRESS = /0x[0-9a-fA-F]{40}/
  */
 export const isBaseToken = (address: string) => /^0x[0-9a-fA-F]{40}$/.test(address)
 
+// Not followed by more hex, so the first 32 digits of an EVM address don't count.
+const HYPERCORE_TOKEN = /0x[0-9a-fA-F]{32}(?![0-9a-fA-F])/
+
+/** Sites whose links are about one chain. */
+const SITE_CHAINS: [RegExp, ChainId][] = [
+  [/\b(solscan\.io|solana\.fm|explorer\.solana\.com|pump\.fun|jup\.ag|raydium\.io)\//i, 'solana'],
+  [/\bbasescan\.org\//i, 'base'],
+  [/\barbiscan\.io\//i, 'arbitrum'],
+  [/\b(www\.)?etherscan\.io\//i, 'eth'],
+  [/\bbscscan\.com\//i, 'bsc'],
+]
+/** Chain names other sites use for chains Alioth covers, where they differ from Alioth's (CoinGecko's) ids. */
+const CHAIN_ALIASES: Record<string, ChainId> = { ethereum: 'eth', bnb: 'bsc', arbitrum_one: 'arbitrum' }
+
+/** The chain a link names: GeckoTerminal, DEX Screener and Alioth's site put it in the path, Birdeye in ?chain=. */
+function chainInLink(text: string): ChainId | undefined {
+  const named =
+    text.match(/(?:geckoterminal\.com|dexscreener\.com|alioth-sigma\.vercel\.app)\/([a-z_-]+)\/[0-9a-zA-Z]/i)?.[1] ??
+    text.match(/[?&]chain=([a-z_-]+)/i)?.[1]
+  const id = named?.toLowerCase()
+  if (id) {
+    const chain = CHAIN_ALIASES[id] ?? id
+    if (isChainId(chain)) return chain
+  }
+  return SITE_CHAINS.find(([site]) => site.test(text))?.[1]
+}
+
 /**
- * Pull a token address out of whatever was scanned or pasted: a bare Solana or Base address, a Solana Pay URL
- * (solana:<recipient>?spl-token=<mint>), or a link from an explorer or DEX that contains one.
+ * Pull an address out of whatever was shared, scanned or pasted: a bare Solana, EVM or Hyperliquid address, a Solana
+ * Pay URL (solana:<recipient>?spl-token=<mint>), or a link from an explorer or DEX that contains one, with the chain
+ * the link names. It may be a token, a pool or a wallet: the server's lookup tells which.
  */
-export function extractTokenAddress(input: string): string | null {
+export function extractAddress(input: string): { address: string; network?: ChainId } | null {
   const text = input.trim()
+  const network = chainInLink(text)
   const splToken = text.match(/[?&]spl-token=([1-9A-HJ-NP-Za-km-z]{32,44})/)
-  if (splToken?.[1]) return splToken[1]
+  if (splToken?.[1]) return { address: splToken[1], network: 'solana' }
   // Before Solana: hex digits other than 0 are valid base58, so part of a 0x address can look like a mint.
   const evm = text.match(new RegExp(EVM_ADDRESS.source, 'g'))
-  if (evm) return evm[evm.length - 1]!.toLowerCase()
+  if (evm) return { address: evm[evm.length - 1]!.toLowerCase(), network }
+  const hyper = text.match(new RegExp(HYPERCORE_TOKEN.source, 'g'))
+  if (hyper) return { address: hyper[hyper.length - 1]!.toLowerCase(), network: 'hyperliquid' }
   const all = text.match(new RegExp(SOLANA_ADDRESS.source, 'g'))
   if (!all) return null
   // In URLs the token is usually the last path segment (e.g. .../token/<mint>).
-  return all[all.length - 1] ?? null
+  return { address: all[all.length - 1]!, network: 'solana' }
 }

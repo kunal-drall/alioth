@@ -4,7 +4,7 @@ import * as Haptics from 'expo-haptics'
 import { useRef, useState } from 'react'
 import { Text, View } from 'react-native'
 
-import { extractTokenAddress } from '@/features/alioth/format'
+import { extractAddress } from '@/features/alioth/format'
 import { Button, Sparkle } from '@/features/alioth/ui/kit'
 import { PALETTE } from '@/features/shell/data-access/use-theme'
 
@@ -43,14 +43,14 @@ export function ScanScreen() {
         facing="back"
         onBarcodeScanned={({ data }) => {
           if (handled.current) return
-          const address = extractTokenAddress(data)
-          if (!address) {
-            setMessage('No Solana token address in that code. Try another one.')
+          if (!extractAddress(data)) {
+            setMessage('No token or wallet address in that code. Try another one.')
             return
           }
           handled.current = true
           void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium)
-          router.replace({ pathname: '/token/[address]', params: { address } })
+          // The check screen works out whether it's a token or a wallet.
+          router.replace({ pathname: '/check', params: { q: data } })
         }}
         style={{ flex: 1 }}
       />
@@ -68,7 +68,7 @@ export function ScanScreen() {
       >
         <Text className="text-center font-body-medium text-white">Point at a QR code with a token in it</Text>
         <Text className="text-center font-body text-sm" style={{ color: message ? '#F6C667' : PALETTE.ice }}>
-          {message ?? 'Works with token addresses, Solana Pay links and explorer links.'}
+          {message ?? 'Works with token and wallet addresses, Solana Pay links and explorer links.'}
         </Text>
       </View>
     </View>

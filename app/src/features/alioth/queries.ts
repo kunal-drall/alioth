@@ -23,6 +23,7 @@ import {
   type TokenDetail,
   type TokenList,
   type WalletPortfolio,
+  type Lookup,
   type League,
   type EarnOptions,
   type ServerHealth,
@@ -74,6 +75,16 @@ export const useTokenNetworks = (address: string, enabled: boolean) =>
     queryKey: ['token-networks', address],
     queryFn: () => api<{ networks: string[] }>(`/v1/tokens/${address}/networks`),
     staleTime: 10 * 60_000,
+  })
+
+/** Token, pool or wallet: what an address someone shared or pasted is. `network` is a hint from the link it came in. */
+export const useLookup = (address: string | undefined, network?: ChainId) =>
+  useQuery({
+    enabled: Boolean(address),
+    queryKey: ['lookup', address, network ?? null],
+    queryFn: () => api<Lookup>(`/v1/lookup/${address}${network ? `?network=${network}` : ''}`),
+    staleTime: 10 * 60_000,
+    retry: 1,
   })
 
 export const useToken = (address: string, network?: string) =>

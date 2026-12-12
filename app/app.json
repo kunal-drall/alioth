@@ -14,7 +14,21 @@
         "android.permission.RECORD_AUDIO"
       ],
       "package": "com.aliothinvest.app",
-      "predictiveBackGestureEnabled": false
+      "predictiveBackGestureEnabled": false,
+      "intentFilters": [
+        {
+          "action": "VIEW",
+          "autoVerify": true,
+          "category": ["BROWSABLE", "DEFAULT"],
+          "data": [
+            {
+              "scheme": "https",
+              "host": "alioth-sigma.vercel.app",
+              "pathPattern": "/.................................*"
+            }
+          ]
+        }
+      ]
     },
     "experiments": {
       "reactCompiler": true,

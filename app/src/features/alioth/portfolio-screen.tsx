@@ -70,7 +70,7 @@ export function PortfolioScreen() {
   )
 }
 
-function Total({
+export function Total({
   label,
   value,
   pnl,
@@ -101,7 +101,7 @@ function Total({
   )
 }
 
-function AssetRow({
+export function AssetRow({
   symbol,
   image,
   detail,
@@ -355,7 +355,7 @@ function WalletView({ query }: { query: ReturnType<typeof useWalletPortfolio> })
 }
 
 /** Rows in one card, split by hairlines. */
-function List({ children }: { children: React.ReactNode[] }) {
+export function List({ children }: { children: React.ReactNode[] }) {
   if (children.length === 0) return null
   return (
     <Card className="p-0 py-1" tone="surface">

@@ -3,7 +3,7 @@ import { useRouter } from 'expo-router'
 import { useState } from 'react'
 import { ScrollView, Text, TextInput, View } from 'react-native'
 
-import { extractTokenAddress } from '@/features/alioth/format'
+import { extractAddress } from '@/features/alioth/format'
 import { useChains, useMovers, useScreener, useScreeners, useThemes, useTrending } from '@/features/alioth/queries'
 import {
   CoinGeckoAttribution,
@@ -31,15 +31,16 @@ export function DiscoverScreen() {
   const screener = useScreener(tab === TRENDING ? null : tab)
   const active = tab === TRENDING ? trending : screener
   const activeScreener = screeners.data?.screeners.find((s) => s.id === tab)
-  const invalid = query.trim().length > 0 && !extractTokenAddress(query)
+  const invalid = query.trim().length > 0 && !extractAddress(query)
 
   const openToken = (address: string) => router.push({ pathname: '/token/[address]', params: { address } })
 
+  // The check screen asks the server whether it's a token, a pool or a wallet, and opens the right page.
   function submitQuery() {
-    const address = extractTokenAddress(query)
-    if (address) {
+    const text = query.trim()
+    if (extractAddress(text)) {
       setQuery('')
-      openToken(address)
+      router.push({ pathname: '/check', params: { q: text } })
     }
   }
 
@@ -56,13 +57,13 @@ export function DiscoverScreen() {
         <View className="h-[52px] flex-row items-center gap-2.5 rounded-full border border-border bg-surface px-5">
           <Ionicons color={mutedColor} name="search" size={18} />
           <TextInput
-            accessibilityLabel="Token address or link"
+            accessibilityLabel="Token or wallet address, or a link"
             autoCapitalize="none"
             autoCorrect={false}
             className="flex-1 font-body text-[15px] text-foreground"
             onChangeText={setQuery}
             onSubmitEditing={submitQuery}
-            placeholder="Paste a token address or link"
+            placeholder="Paste a token or wallet address"
             placeholderTextColor={mutedColor}
             returnKeyType="go"
             value={query}
@@ -70,7 +71,7 @@ export function DiscoverScreen() {
         </View>
         {invalid ? (
           <Text className="px-5 font-body text-xs text-danger">
-            That doesn&apos;t look like a token address. Paste a Solana or 0x address, or a link that contains one.
+            That doesn&apos;t look like an address. Paste a Solana or 0x address, or a link that contains one.
           </Text>
         ) : null}
       </View>
@@ -82,7 +83,7 @@ export function DiscoverScreen() {
         </Text>
         <Text className="font-body text-sm leading-5 text-muted">
           Paste an address or scan a QR code. Alioth checks liquidity, holders, mint and freeze rights, and the honeypot
-          test, then explains each finding in plain words.
+          test, then explains each finding in plain words. Paste a wallet to see what it holds.
         </Text>
         <Button
           className="mt-2 self-start"
