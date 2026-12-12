@@ -13,6 +13,7 @@ import { earnOptions } from './earn.js'
 import { createOnrampSession, ONRAMP_ASSETS, onrampConfigured, plainIp, type OnrampAsset } from './onramp.js'
 import { league } from './league.js'
 import { autopilotDetail, autopilotList, STRATEGY_IDS, startAutopilot } from './autopilot.js'
+import { CHAIN_IDS, CHAIN_MAX_PAGE, chainById, chainList, chainTokens, networksFor } from './chains.js'
 import { practiceTradesCsv, realTradesCsv } from './export.js'
 import * as v from './validate.js'
 
@@ -99,27 +100,63 @@ app.get('/v1/discover/trending', async (c) =>
   c.json(
     await market.trending(
       v.oneOf(c.req.query('duration'), ['5m', '1h', '6h', '24h'] as const, '24h'),
-      v.oneOf(c.req.query('network'), market.NETWORKS, 'solana'),
+      v.oneOf(c.req.query('network'), CHAIN_IDS, 'solana'),
     ),
   ),
 )
+
+// ---------- Chains (Solana trades, Base practices, the rest can be checked and followed) ----------
+app.get('/v1/chains', async (c) => c.json(await chainList()))
+app.get('/v1/chains/:id/trending', async (c) =>
+  c.json(
+    await market.trending(
+      v.oneOf(c.req.query('duration'), ['5m', '1h', '6h', '24h'] as const, '6h'),
+      v.oneOf(c.req.param('id'), CHAIN_IDS, 'solana'),
+    ),
+  ),
+)
+app.get('/v1/chains/:id/tokens', async (c) => {
+  const page = Number(c.req.query('page') ?? '1')
+  if (!Number.isInteger(page) || page < 1 || page > CHAIN_MAX_PAGE) throw new v.BadRequest(`page must be 1 to ${CHAIN_MAX_PAGE}`)
+  return c.json(await chainTokens(v.oneOf(c.req.param('id'), CHAIN_IDS, 'solana'), page, c.req.query('stablecoins') === 'include'))
+})
 app.get('/v1/screeners', (c) => c.json({ screeners: market.screenerList(), attribution: market.ATTRIBUTION }))
 app.get('/v1/screeners/:id', async (c) =>
   c.json(await market.screener(v.oneOf(c.req.param('id'), Object.keys(market.SCREENERS) as market.ScreenerId[], 'safer-movers'))),
 )
-// Token routes take a Solana mint or a Base (0x…) address.
-app.get('/v1/tokens/:address', async (c) => c.json(await market.token(v.tokenAddress(c.req.param('address')))))
-app.get('/v1/tokens/:address/check', async (c) => c.json(await market.preTradeCheck(v.tokenAddress(c.req.param('address')))))
-app.get('/v1/tokens/:address/chart', async (c) =>
-  c.json(await market.chart(v.tokenAddress(c.req.param('address')), v.oneOf(c.req.query('range'), market.CHART_RANGE_IDS, '7d'))),
-)
+/**
+ * Token routes take ?network= with any chain Discover covers. Without it, a 0x address means Base and anything else
+ * a Solana mint, which is how apps before 0.5.0 call them.
+ */
+function tokenOn(c: Context): [string, market.Network] {
+  const raw = c.req.param('address')
+  const network = c.req.query('network')
+  if (!network) {
+    const address = v.tokenAddress(raw)
+    return [address, market.networkOf(address)]
+  }
+  const chain = chainById(v.oneOf(network, CHAIN_IDS, 'solana'))
+  return [v.chainTokenAddress(raw, chain.addressKind, chain.name), chain.id]
+}
+app.get('/v1/tokens/:address', async (c) => c.json(await market.token(...tokenOn(c))))
+app.get('/v1/tokens/:address/check', async (c) => c.json(await market.preTradeCheck(...tokenOn(c))))
+app.get('/v1/tokens/:address/chart', async (c) => {
+  const [address, net] = tokenOn(c)
+  return c.json(await market.chart(address, v.oneOf(c.req.query('range'), market.CHART_RANGE_IDS, '7d'), net))
+})
+/** Which chains a pasted 0x address trades on, so the app can open the right one. */
+app.get('/v1/tokens/:address/networks', async (c) => {
+  const raw = c.req.param('address')
+  if (!/^0x[0-9a-fA-F]{40}$/.test(raw)) return c.json({ networks: [market.networkOf(v.tokenAddress(raw))] })
+  return c.json({ networks: await networksFor(raw.toLowerCase()) })
+})
 app.get('/v1/prices', async (c) => c.json(await market.prices(v.tokenAddresses(c.req.query('addresses'), 100))))
 app.get('/v1/wallets/:address/portfolio', async (c) => c.json(await market.walletPortfolio(v.solanaAddress(c.req.param('address')))))
 app.get('/v1/stocks', async (c) => c.json(await market.stocks()))
 app.get('/v1/discover/movers', async (c) => c.json(await discover.movers(v.oneOf(c.req.query('window'), ['24h', '7d'] as const, '24h'))))
 app.get('/v1/themes', async (c) => c.json(await discover.themes()))
 app.get('/v1/themes/:id', async (c) => c.json(await discover.theme(v.oneOf(c.req.param('id'), discover.THEME_IDS, discover.THEME_IDS[0]!))))
-app.get('/v1/tokens/:address/story', async (c) => c.json(await market.tokenStory(v.tokenAddress(c.req.param('address')))))
+app.get('/v1/tokens/:address/story', async (c) => c.json(await market.tokenStory(...tokenOn(c))))
 app.get('/v1/stocks/:id', async (c) => c.json(await market.stock(v.slug(c.req.param('id')))))
 
 // ---------- Trading (mainnet, Jupiter route, user signs in their wallet) ----------

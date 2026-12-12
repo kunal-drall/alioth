@@ -33,6 +33,15 @@ export function tokenAddress(value: string | undefined, name = 'address'): strin
   return value
 }
 
+const HYPERCORE_TOKEN = /^0x[0-9a-fA-F]{32}$/
+
+/** A token address in the form one chain uses: a Solana mint, an EVM contract or a Hyperliquid spot token id. */
+export function chainTokenAddress(value: string | undefined, kind: 'solana' | 'evm' | 'hypercore', chainName: string, name = 'address'): string {
+  const ok = kind === 'solana' ? SOLANA_ADDRESS : kind === 'evm' ? EVM_ADDRESS : HYPERCORE_TOKEN
+  if (!value || !ok.test(value)) throw new BadRequest(`${name} must be a token address on ${chainName}`)
+  return kind === 'solana' ? value : value.toLowerCase()
+}
+
 export function tokenAddresses(value: string | undefined, max: number, name = 'addresses'): string[] {
   const list = (value ?? '')
     .split(',')

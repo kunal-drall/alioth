@@ -29,8 +29,16 @@ export interface CheckInput {
   launchpad: { completed: boolean | null; graduationPct: number | null } | null
   /** Buy vs sell volume over the most recent trades CoinGecko returns, and the time span they cover. */
   recentFlow: { buysUsd: number; sellsUsd: number; window: string } | null
-  /** Solana unless given. Base tokens are EVM contracts, with no mint or freeze authority fields. */
-  network?: 'solana' | 'base'
+  /**
+   * CoinGecko network id, Solana unless given. Tokens elsewhere are EVM contracts (no mint or freeze authority
+   * fields) or, on Hyperliquid, spot tokens on an order book.
+   */
+  network?: string
+  /** The network's name, for findings that mention it. */
+  chainName?: string
+  /** Spot trading on an order book: there is no pool liquidity, so trading volume stands in for it. */
+  orderBook?: boolean
+  volume24hUsd?: number | null
   now?: Date
 }
 
@@ -84,8 +92,23 @@ export function runPreTradeCheck(input: CheckInput): CheckResult {
     })
   }
 
-  // 1. Liquidity: how much money sits in pools you would trade against.
-  if (input.liquidityUsd === null) {
+  const network = input.network ?? 'solana'
+  const chainName = input.chainName ?? (network === 'solana' ? 'Solana' : network)
+  // EVM tokens are contracts whose owners may keep powers CoinGecko doesn't report.
+  const evm = network !== 'solana' && !input.orderBook
+
+  // 1. Liquidity: how much money sits in pools you would trade against. On an order book there are no pools,
+  // so a day's trading shows how easy it is to buy and sell.
+  if (input.orderBook) {
+    const vol = input.volume24hUsd ?? null
+    if (vol === null) {
+      f.push({ id: 'liquidity', level: 'info', title: 'Trades on an order book', detail: `On ${chainName}, tokens trade on an order book, not in pools, so there is no pool liquidity to measure.` })
+    } else if (vol < 50_000) {
+      f.push({ id: 'liquidity', level: 'warn', title: `Little trading (${usd(vol)} in 24h)`, detail: `It trades on ${chainName}’s order book, where little changed hands today. Selling later may be hard.` })
+    } else {
+      f.push({ id: 'liquidity', level: 'ok', title: `${usd(vol)} traded in 24h`, detail: `It trades on ${chainName}’s order book, not in pools, so trading volume stands in for liquidity.` })
+    }
+  } else if (input.liquidityUsd === null) {
     f.push({ id: 'liquidity', level: 'warn', title: 'Liquidity unknown', detail: 'CoinGecko has no pool liquidity for this token, so prices may be unreliable.' })
   } else if (input.liquidityUsd < 50_000) {
     f.push({ id: 'liquidity', level: 'risk', title: `Very thin liquidity (${usd(input.liquidityUsd)})`, detail: 'Even small trades can move the price a lot, and selling later may be hard.' })
@@ -141,17 +164,17 @@ export function runPreTradeCheck(input: CheckInput): CheckResult {
   // 5. Honeypot (can you sell?).
   if (yes(input.isHoneypot)) {
     f.push({ id: 'honeypot', level: 'risk', title: 'Flagged as a honeypot', detail: 'Buyers may be unable to sell. Avoid.' })
-  } else if (input.network === 'base' && input.isHoneypot === false) {
+  } else if (evm && input.isHoneypot === false) {
     f.push({ id: 'honeypot', level: 'ok', title: 'Not flagged as a honeypot', detail: 'CoinGecko’s honeypot check did not find signs that buyers can’t sell.' })
   }
-  // On Base, a token is a contract whose owner may keep powers (minting, pausing, blocking wallets) that CoinGecko
-  // doesn't report, so say what wasn't checked rather than implying it was.
-  if (input.network === 'base' && !issued) {
+  // On EVM chains, a token is a contract whose owner may keep powers (minting, pausing, blocking wallets) that
+  // CoinGecko doesn't report, so say what wasn't checked rather than implying it was.
+  if (evm && !issued) {
     f.push({
       id: 'contract',
       level: 'info',
       title: 'Contract powers not checked',
-      detail: 'On Base, CoinGecko doesn’t report whether the contract’s owner can mint more, pause trading or block wallets.',
+      detail: `On ${chainName}, CoinGecko doesn’t report whether the contract’s owner can mint more, pause trading or block wallets.`,
     })
   }
 
@@ -166,6 +189,14 @@ export function runPreTradeCheck(input: CheckInput): CheckResult {
           ? 'For a widely held token, the biggest wallets are mostly exchanges, pools and treasuries.'
           : 'A few wallets hold a large share. If they sell, the price can drop fast. (Includes exchanges and pools.)'
     f.push({ id: 'holders', level, title: `Top 10 wallets hold ${pct.toFixed(0)}%`, detail })
+  }
+  if (input.top10HolderPct === null && input.holderCount === null) {
+    f.push({
+      id: 'holders',
+      level: 'info',
+      title: 'Holders not reported',
+      detail: `CoinGecko has no holder data for this token on ${chainName}, so who owns it wasn’t checked.`,
+    })
   }
   if (input.largestHolder && input.largestHolder.pct > 20) {
     const who = input.largestHolder.label ? ` (${input.largestHolder.label})` : ''

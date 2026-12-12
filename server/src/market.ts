@@ -9,20 +9,26 @@ import {
   type TopHolder,
   type TradeAttributes,
 } from './coingecko.js'
+import { chainById, type ChainId } from './chains.js'
 import { coinMints, coinStory, factLine } from './discover.js'
 import { runPreTradeCheck, type CheckResult } from './precheck.js'
 import { issuerPowers, referencePrice, SHAREHOLDER_RIGHTS_NOTE, usMarketStatus } from './stockcheck.js'
 
 export const NET = 'solana'
-/** Networks Alioth covers. Base is in practice mode only: its tokens get the check, charts and practice trades. */
-export type Network = 'solana' | 'base'
-export const NETWORKS = ['solana', 'base'] as const satisfies readonly Network[]
-/** Base is the only EVM network Alioth covers, so a 0x address means Base. */
-export const networkOf = (address: string): Network => (address.startsWith('0x') ? 'base' : 'solana')
+/** Any chain Discover covers (see chains.ts). Token pages, the check and charts work on all of them. */
+export type Network = ChainId
+/** Networks Alioth trades on: Solana for real and in practice, Base in practice only. */
+export type TradeNetwork = 'solana' | 'base'
+export const NETWORKS = ['solana', 'base'] as const satisfies readonly TradeNetwork[]
+/**
+ * The network of a token Alioth can trade: Base for a 0x address, Solana otherwise. Holdings, prices and practice
+ * trades only ever involve these two; tokens on other chains always travel with their network.
+ */
+export const networkOf = (address: string): TradeNetwork => (address.startsWith('0x') ? 'base' : 'solana')
 
 /** Splits a list of token addresses by network, keeping their order. */
-function byNetwork(addresses: string[]): [Network, string[]][] {
-  const groups = new Map<Network, string[]>()
+function byNetwork(addresses: string[]): [TradeNetwork, string[]][] {
+  const groups = new Map<TradeNetwork, string[]>()
   for (const a of addresses) groups.set(networkOf(a), [...(groups.get(networkOf(a)) ?? []), a])
   return [...groups]
 }
@@ -31,7 +37,7 @@ function byNetwork(addresses: string[]): [Network, string[]][] {
  * Runs one lookup per network. A failure on one network only costs that network's tokens; if every lookup fails,
  * the first error is thrown.
  */
-async function perNetwork<T>(addresses: string[], run: (net: Network, list: string[]) => Promise<T>): Promise<T[]> {
+async function perNetwork<T>(addresses: string[], run: (net: TradeNetwork, list: string[]) => Promise<T>): Promise<T[]> {
   const settled = await Promise.allSettled(byNetwork(addresses).map(([net, list]) => run(net, list)))
   const ok = settled.flatMap((r) => (r.status === 'fulfilled' ? [r.value] : []))
   const failed = settled.find((r): r is PromiseRejectedResult => r.status === 'rejected')
@@ -124,7 +130,10 @@ export async function trending(duration: '5m' | '1h' | '6h' | '24h', net: Networ
     { include: 'base_token,quote_token', duration },
     60_000,
   )
-  return { network: net, tokens: poolsToSummaries(res.data, res.included), attribution: ATTRIBUTION }
+  const tokens = poolsToSummaries(res.data, res.included)
+  // Order-book markets report a reserve of 0: there is no pool liquidity to show, not an empty pool.
+  if (chainById(net).orderBook) for (const t of tokens) t.liquidityUsd = null
+  return { network: net, tokens, attribution: ATTRIBUTION }
 }
 
 /** Screener presets built on CoinGecko's pool megafilter (Analyst plan and above). */
@@ -174,16 +183,16 @@ interface TokenDataResponse {
   included?: JsonApiItem<PoolAttributes>[]
 }
 
-function tokenData(address: string) {
-  return cg<TokenDataResponse>(`/onchain/networks/${networkOf(address)}/tokens/${address}`, { include: 'top_pools' }, 30_000)
+function tokenData(address: string, net: Network) {
+  return cg<TokenDataResponse>(`/onchain/networks/${net}/tokens/${address}`, { include: 'top_pools' }, 30_000)
 }
 
 /**
  * Candidate pools for the token page: CoinGecko's top 20 by volume and liquidity together, plus its top 20
  * by volume alone. The first list can lead with fake reserves, the second with meme pools; mainPools sorts it out.
  */
-async function tokenPools(address: string): Promise<JsonApiItem<PoolAttributes>[]> {
-  const path = `/onchain/networks/${networkOf(address)}/tokens/${address}/pools`
+async function tokenPools(address: string, net: Network): Promise<JsonApiItem<PoolAttributes>[]> {
+  const path = `/onchain/networks/${net}/tokens/${address}/pools`
   const lists = await Promise.all(
     (['h24_volume_usd_liquidity_desc', 'h24_volume_usd_desc'] as const).map((sort) =>
       cg<{ data: JsonApiItem<PoolAttributes>[] }>(path, { sort }, 60_000).then((r) => r.data, () => []),
@@ -233,23 +242,26 @@ const poolRow = (p: JsonApiItem<PoolAttributes>): PoolRow => ({
   sells24h: p.attributes.transactions?.h24?.sells ?? null,
 })
 
-function tokenInfo(address: string) {
-  return cg<{ data: JsonApiItem<TokenInfoAttributes> }>(`/onchain/networks/${networkOf(address)}/tokens/${address}/info`, {}, 10 * 60_000)
+function tokenInfo(address: string, net: Network) {
+  return cg<{ data: JsonApiItem<TokenInfoAttributes> }>(`/onchain/networks/${net}/tokens/${address}/info`, {}, 10 * 60_000)
 }
 
-export async function token(address: string) {
-  const [data, info, busiest, price] = await Promise.all([
-    tokenData(address),
-    tokenInfo(address).catch(() => null),
-    tokenPools(address),
-    prices([address]).catch(() => null),
+export async function token(address: string, net: Network = networkOf(address)) {
+  const orderBook = chainById(net).orderBook
+  const [data, info, busiest, change] = await Promise.all([
+    tokenData(address, net),
+    tokenInfo(address, net).catch(() => null),
+    orderBook ? Promise.resolve([]) : tokenPools(address, net),
+    pricesOn(net, [address]).then((p) => p[address]?.change24hPct ?? null, () => null),
   ])
   const t = data.data.attributes
   const i = info?.data.attributes
   const included = (data.included ?? []).filter((x) => x.type === 'pool')
   const pools = mainPools([...busiest, ...included].map(poolRow).filter((r, k, all) => all.findIndex((x) => x.address === r.address) === k))
   return {
-    network: networkOf(address),
+    network: net,
+    /** Spot trading on an order book: there is no pool liquidity, and liquidityUsd is null. */
+    orderBook,
     token: {
       address: t.address,
       symbol: t.symbol,
@@ -258,8 +270,8 @@ export async function token(address: string) {
       image: t.image_url && !t.image_url.includes('missing') ? t.image_url : null,
       priceUsd: n(t.price_usd),
       // The token's own 24h change across its pools, not whichever pool happens to be listed first.
-      change24hPct: price?.prices[address]?.change24hPct ?? null,
-      liquidityUsd: n(t.total_reserve_in_usd),
+      change24hPct: change,
+      liquidityUsd: orderBook ? null : n(t.total_reserve_in_usd),
       volume24hUsd: n(t.volume_usd?.h24),
       fdvUsd: n(t.fdv_usd),
       marketCapUsd: n(t.market_cap_usd),
@@ -283,8 +295,8 @@ export async function token(address: string) {
 }
 
 /** "Why it's moving" for a token page: CoinGecko's latest insight and news for the coin, or a line of facts. */
-export async function tokenStory(address: string) {
-  const [detail, mints] = await Promise.all([token(address), coinMints().catch(() => null)])
+export async function tokenStory(address: string, net: Network = networkOf(address)) {
+  const [detail, mints] = await Promise.all([token(address, net), coinMints().catch(() => null)])
   const t = detail.token
   // Wrapped SOL is how SOL trades in pools; its news and insights live under the `solana` coin.
   const coinId = address === WSOL_MINT ? 'solana' : (t.coingeckoId ?? mints?.coinOf.get(address) ?? null)
@@ -312,14 +324,18 @@ function describeWindow(firstIso: string, lastIso: string, count: number): strin
   return `the last ${count} trades (${span})`
 }
 
-export async function preTradeCheck(address: string): Promise<CheckResult & { network: Network; symbol: string; attribution: typeof ATTRIBUTION }> {
+export async function preTradeCheck(
+  address: string,
+  net: Network = networkOf(address),
+): Promise<CheckResult & { network: Network; symbol: string; attribution: typeof ATTRIBUTION }> {
+  const chain = chainById(net)
   const [data, info, holders, trades] = await Promise.all([
-    tokenData(address),
-    tokenInfo(address).catch(() => null),
-    cg<{ data: { attributes: { holders: TopHolder[] } } }>(`/onchain/networks/${networkOf(address)}/tokens/${address}/top_holders`, { holders: 10 }, 10 * 60_000).catch(
+    tokenData(address, net),
+    tokenInfo(address, net).catch(() => null),
+    cg<{ data: { attributes: { holders: TopHolder[] } } }>(`/onchain/networks/${net}/tokens/${address}/top_holders`, { holders: 10 }, 10 * 60_000).catch(
       () => null,
     ),
-    cg<{ data: JsonApiItem<TradeAttributes>[] }>(`/onchain/networks/${networkOf(address)}/tokens/${address}/trades`, { trading_period: '1d', per_page: 300 }, 60_000).catch(
+    cg<{ data: JsonApiItem<TradeAttributes>[] }>(`/onchain/networks/${net}/tokens/${address}/trades`, { trading_period: '1d', per_page: 300 }, 60_000).catch(
       () => null,
     ),
   ])
@@ -344,10 +360,13 @@ export async function preTradeCheck(address: string): Promise<CheckResult & { ne
     recentFlow = { buysUsd, sellsUsd, window: describeWindow(times[0]!, times[times.length - 1]!, list.length) }
   }
 
-  const top = holders?.data.attributes.holders?.[0]
+  // Some networks (Hyperliquid) answer the holders request with no attributes at all.
+  const top = holders?.data?.attributes?.holders?.[0]
   const result = runPreTradeCheck({
     symbol: t.symbol,
-    liquidityUsd: n(t.total_reserve_in_usd),
+    liquidityUsd: chain.orderBook ? null : n(t.total_reserve_in_usd),
+    orderBook: chain.orderBook,
+    volume24hUsd: n(t.volume_usd?.h24),
     oldestPoolCreatedAt: oldest,
     mintAuthority: i?.mint_authority ?? null,
     freezeAuthority: i?.freeze_authority ?? null,
@@ -364,9 +383,10 @@ export async function preTradeCheck(address: string): Promise<CheckResult & { ne
       ? { completed: (i?.launchpad_details ?? t.launchpad_details)?.completed ?? null, graduationPct: (i?.launchpad_details ?? t.launchpad_details)?.graduation_percentage ?? null }
       : null,
     recentFlow,
-    network: networkOf(address),
+    network: net,
+    chainName: chain.name,
   })
-  return { ...result, network: networkOf(address), symbol: t.symbol, attribution: ATTRIBUTION }
+  return { ...result, network: net, symbol: t.symbol, attribution: ATTRIBUTION }
 }
 
 // ---------- Charts ----------
@@ -380,10 +400,10 @@ const CHART_RANGES = {
 export type ChartRange = keyof typeof CHART_RANGES
 export const CHART_RANGE_IDS = Object.keys(CHART_RANGES) as ChartRange[]
 
-export async function chart(address: string, range: ChartRange) {
+export async function chart(address: string, range: ChartRange, net: Network = networkOf(address)) {
   const r = CHART_RANGES[range]
   const res = await cg<{ data: { attributes: { ohlcv_list: [number, number, number, number, number, number][] } } }>(
-    `/onchain/networks/${networkOf(address)}/tokens/${address}/ohlcv/${r.timeframe}`,
+    `/onchain/networks/${net}/tokens/${address}/ohlcv/${r.timeframe}`,
     { aggregate: r.aggregate, limit: r.limit, currency: 'usd' },
     range === '1d' ? 60_000 : 5 * 60_000,
   )
@@ -405,17 +425,22 @@ export async function priceAt(address: string, unixSeconds: number): Promise<num
 
 // ---------- Prices ----------
 
+/** USD price and 24h change for tokens on one network. */
+async function pricesOn(net: Network, list: string[]) {
+  const res = await cg<{
+    data: { attributes: { token_prices: Record<string, string | null>; h24_price_change_percentage?: Record<string, string | null> } }
+  }>(`/onchain/simple/networks/${net}/token_price/${list.join(',')}`, { include_24hr_price_change: true }, 20_000)
+  const out: Record<string, { usd: number | null; change24hPct: number | null }> = {}
+  for (const a of list) {
+    out[a] = { usd: n(res.data.attributes.token_prices[a]), change24hPct: n(res.data.attributes.h24_price_change_percentage?.[a]) }
+  }
+  return out
+}
+
 export async function prices(addresses: string[]) {
   const out: Record<string, { usd: number | null; change24hPct: number | null }> = {}
   for (const a of addresses) out[a] = { usd: null, change24hPct: null }
-  await perNetwork(addresses, async (net, list) => {
-    const res = await cg<{
-      data: { attributes: { token_prices: Record<string, string | null>; h24_price_change_percentage?: Record<string, string | null> } }
-    }>(`/onchain/simple/networks/${net}/token_price/${list.join(',')}`, { include_24hr_price_change: true }, 20_000)
-    for (const a of list) {
-      out[a] = { usd: n(res.data.attributes.token_prices[a]), change24hPct: n(res.data.attributes.h24_price_change_percentage?.[a]) }
-    }
-  })
+  await perNetwork(addresses, async (net, list) => Object.assign(out, await pricesOn(net, list)))
   return { prices: out, attribution: ATTRIBUTION }
 }
 

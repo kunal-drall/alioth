@@ -16,7 +16,7 @@ import { runPreTradeCheck, type CheckInput } from '../src/precheck.js'
 import { computeDeltas } from '../src/receipt.js'
 import { buildPracticeTransaction, cosign, memoReason, messageHash, parseMemo, positionsFrom } from '../src/practice.js'
 import { cashAfter, rebalance, START_USD } from '../src/autopilot.js'
-import { BadRequest, tokenAddress } from '../src/validate.js'
+import { BadRequest, chainTokenAddress, tokenAddress } from '../src/validate.js'
 
 const base: CheckInput = {
   symbol: 'TEST',
@@ -336,6 +336,46 @@ test('the check says what it could not see on Base', () => {
   assert.equal(r.verdict, 'looks-standard')
   // Solana tokens are unchanged.
   assert.ok(!runPreTradeCheck(base).findings.some((f) => f.id === 'contract'))
+})
+
+// ---------- Other chains (check and follow only) ----------
+
+test('the check names the chain it could not see contract powers on', () => {
+  const arb = { ...base, mintAuthority: null, freezeAuthority: null, isHoneypot: false, network: 'arbitrum', chainName: 'Arbitrum' }
+  const r = runPreTradeCheck(arb)
+  assert.match(r.findings.find((f) => f.id === 'contract')?.detail ?? '', /^On Arbitrum,/)
+  assert.equal(r.findings.find((f) => f.id === 'honeypot')?.level, 'ok')
+})
+
+test('an order-book token is judged on trading volume, with no pool or contract findings', () => {
+  const hl = {
+    ...base,
+    liquidityUsd: null,
+    mintAuthority: null,
+    freezeAuthority: null,
+    isHoneypot: 'unknown',
+    top10HolderPct: null,
+    holderCount: null,
+    largestHolder: null,
+    network: 'hyperliquid',
+    chainName: 'Hyperliquid',
+    orderBook: true,
+  }
+  const busy = runPreTradeCheck({ ...hl, volume24hUsd: 40_000_000 })
+  assert.equal(busy.findings.find((f) => f.id === 'liquidity')?.level, 'ok')
+  assert.ok(!busy.findings.some((f) => f.id === 'contract' || f.id === 'honeypot'))
+  // Missing holder data is said out loud, without changing the verdict.
+  assert.equal(busy.findings.find((f) => f.id === 'holders')?.title, 'Holders not reported')
+  assert.equal(busy.verdict, 'looks-standard')
+  assert.equal(runPreTradeCheck({ ...hl, volume24hUsd: 20_000 }).findings.find((f) => f.id === 'liquidity')?.level, 'warn')
+})
+
+test('token addresses are checked against the chain they are on', () => {
+  assert.equal(chainTokenAddress('0x912CE59144191C1204E64559FE8253A0E49E6548', 'evm', 'Arbitrum'), '0x912ce59144191c1204e64559fe8253a0e49e6548')
+  assert.equal(chainTokenAddress('0x0D01DC56DCAACA66AD901C959B4011EC', 'hypercore', 'Hyperliquid'), '0x0d01dc56dcaaca66ad901c959b4011ec')
+  assert.throws(() => chainTokenAddress('0x0d01dc56dcaaca66ad901c959b4011ec', 'evm', 'Arbitrum'), BadRequest)
+  assert.throws(() => chainTokenAddress('So11111111111111111111111111111111111111112', 'evm', 'Arbitrum'), BadRequest)
+  assert.equal(chainTokenAddress('So11111111111111111111111111111111111111112', 'solana', 'Solana'), 'So11111111111111111111111111111111111111112')
 })
 
 // ---------- Autopilot ----------
