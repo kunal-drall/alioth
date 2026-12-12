@@ -4,6 +4,8 @@ Alioth is a beginner-friendly investing app for Solana Seeker and Android. You c
 
 Website: [alioth.fun](https://alioth.fun). Download: [latest release](https://github.com/kunal-drall/alioth/releases/latest).
 
+Alioth is a new project, built for the CoinGecko Long Tail: Seeker Mobile Apps track. The repository's first commit is from 10 December 2026.
+
 - **Discover.** Trending tokens on Solana, plus four screeners: Safer movers, New but liquid, Widely held, and Big dips.
 - **Browse by chain.** Solana, Base, Arbitrum, Robinhood Chain, Hyperliquid, Ethereum and BNB Chain, each with what's trending there and every coin in CoinGecko's category for it, largest first. Coins with under $50K in that chain's pools, where the check would call liquidity very thin, are left out, and stablecoins are hidden unless you ask. Any token on these chains gets the token page, chart and check. On EVM chains the check says it can't see the contract owner's powers; on Hyperliquid, where spot tokens trade on an order book, it judges a day's trading instead of pool liquidity. Alioth trades on Solana and practices on Base; on the other chains you can check tokens and follow prices. A pasted `0x` address opens on the chain it trades on.
 - **Before you buy.** A pre-trade check built from CoinGecko onchain data. It covers liquidity, pool age, mint and freeze authority, honeypot flag, holder concentration, developer holdings, launchpad status, recent buy/sell flow, and GT Score. It gives a verdict of *Looks standard*, *Be careful*, or *High risk*, with every finding explained.
