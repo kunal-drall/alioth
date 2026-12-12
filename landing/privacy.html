@@ -40,7 +40,7 @@
     </div>
     <div class="wrap">
       <h1>Privacy policy</h1>
-      <p class="tag glass">Last updated 11 December 2026</p>
+      <p class="tag glass">Last updated 12 December 2026</p>
     </div>
   </header>
 
@@ -52,6 +52,7 @@
       <ul>
         <li><strong>Your wallet’s public address.</strong> The server uses it to fetch your holdings and profit and loss, rebuild your practice history, and check whether you hold a Seeker Genesis Token for the higher practice limit.</li>
         <li><strong>The addresses of tokens you open, check, scan or trade.</strong> The server uses them to fetch prices and charts and to run the check before you buy.</li>
+        <li><strong>Addresses you share to Alioth, paste or scan.</strong> The server asks CoinGecko, and for some Solana addresses a Solana RPC node, whether the address is a token or a wallet. For a wallet, including someone else’s, it fetches what that wallet holds. Only the address is sent, never the rest of the text you shared.</li>
         <li><strong>The trades you ask for.</strong> That is the token, the amount, and whether you are buying or selling. For a practice trade, it also includes the memo transaction your wallet signed. For a real trade, the server builds the swap from a quote, and your wallet signs and sends it.</li>
         <li><strong>The prices your alerts watch.</strong> Your price alerts are stored on your phone. To check them, the app asks the server for those tokens’ prices, without your wallet address.</li>
       </ul>
@@ -85,11 +86,11 @@
       </ul>
 
       <h2>Camera</h2>
-      <p>Alioth uses the camera only to scan QR codes. The image is read on your phone to find a token address. It is not saved and not sent anywhere. Only the token address it finds is used, to open the check for that token.</p>
+      <p>Alioth uses the camera only to scan QR codes. The image is read on your phone to find a token or wallet address. It is not saved and not sent anywhere. Only the address it finds is used, to open that token’s check or that wallet’s holdings.</p>
 
       <h2>No ads, no trackers</h2>
       <p>The app has no ads, no analytics and no third-party tracking.</p>
-      <p>This website has no analytics or trackers either. It is hosted on Vercel, which keeps request logs that include your IP address. It loads its fonts from Google Fonts, so Google also receives your IP address when you visit. The download link takes you to GitHub, which has its own privacy policy.</p>
+      <p>This website has no analytics or trackers either. It is hosted on Vercel, which keeps request logs that include your IP address. When you open an address page (this site’s link followed by a token or wallet address), your browser sends that address to the Alioth server, as the app does, and loads the token’s logo from CoinGecko’s image servers. It loads its fonts from Google Fonts, so Google also receives your IP address when you visit. The download link takes you to GitHub, which has its own privacy policy.</p>
 
       <h2>Changes</h2>
       <p>If any of this changes, we’ll update this page and the date at the top.</p>

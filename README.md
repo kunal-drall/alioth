@@ -7,7 +7,7 @@ Website: [alioth-sigma.vercel.app](https://alioth-sigma.vercel.app). Download: [
 - **Discover.** Trending tokens on Solana, plus four screeners: Safer movers, New but liquid, Widely held, and Big dips.
 - **Browse by chain.** Solana, Base, Arbitrum, Robinhood Chain, Hyperliquid, Ethereum and BNB Chain, each with what's trending there and every coin in CoinGecko's category for it, largest first. Coins with under $50K in that chain's pools, where the check would call liquidity very thin, are left out, and stablecoins are hidden unless you ask. Any token on these chains gets the token page, chart and check. On EVM chains the check says it can't see the contract owner's powers; on Hyperliquid, where spot tokens trade on an order book, it judges a day's trading instead of pool liquidity. Alioth trades on Solana and practices on Base; on the other chains you can check tokens and follow prices. A pasted `0x` address opens on the chain it trades on.
 - **Before you buy.** A pre-trade check built from CoinGecko onchain data. It covers liquidity, pool age, mint and freeze authority, honeypot flag, holder concentration, developer holdings, launchpad status, recent buy/sell flow, and GT Score. It gives a verdict of *Looks standard*, *Be careful*, or *High risk*, with every finding explained.
-- **Scan to check.** Point the camera at any QR code that contains a token, such as an address, a Solana Pay link, or an explorer link. Alioth opens the check for that token.
+- **Scan to check.** Point the camera at any QR code that contains a token or a wallet, such as an address, a Solana Pay link, or an explorer link. Alioth opens the check for that token, or what that wallet holds.
 - **Practice mode on devnet.** Paper trades at the live CoinGecko price, up to 200 a day. You sign each one with your wallet over Mobile Wallet Adapter, and Alioth pays the network fee. The trade is recorded onchain as a signed memo, and your practice portfolio is rebuilt from those memos.
 - **Base, in practice.** Paste or open any Base token (a `0x` address) to get the same check, chart and *why it moved* from CoinGecko's Base data, and practice-trade it. Real trades on Base are on the [roadmap](docs/ROADMAP.md). For newer Base tokens, the check also says what CoinGecko can't see: whether the contract's owner can mint, pause or block wallets.
 - **Autopilot.** Three rule-based strategies trade their own practice money: a *Trend picker* that buys tokens trending on Solana only if they pass Alioth's check, the same on Base, and a *Steady mix* of staked SOL, USDC lent on Jupiter Lend and the S&P 500 xStock. Every trade is a devnet memo that says why, from CoinGecko data. Put practice money into a strategy, or try to beat it in the weekly league.
@@ -15,7 +15,9 @@ Website: [alioth-sigma.vercel.app](https://alioth-sigma.vercel.app). Download: [
 - **Portfolio.** Your practice positions with P&L, and your real wallet holdings with unrealized and realized P&L. It also shows what moved your portfolio today.
 - **Tokenized stocks.** Prices are the average across tokenized versions, and each Solana version is compared on price and liquidity.
 - **Seeker perks.** Holders of the Seeker Genesis Token get 10x the daily practice trades (2,000 instead of 200). The server checks this on mainnet after the wallet signs. The app also shows your `.skr` name and an SKR price card.
-- **Check with Alioth, from any app.** Select a token address in Telegram, X, Chrome or any other app, or share a link to Alioth, and tap *Check with Alioth*. The check opens for that token.
+- **Check with Alioth, from any app.** Select an address in Telegram, X, Chrome or any other app, or share a link to Alioth, and tap *Check with Alioth*. Alioth asks its server what the address is. A token opens its check on the chain it trades on, a pool link (DEX Screener, GeckoTerminal) opens the pool's token, and a wallet opens what it holds. Links from Solscan, Basescan, Etherscan, Arbiscan, BscScan, GeckoTerminal, DEX Screener and Birdeye carry their chain. The same works for anything pasted into Discover or scanned.
+- **Any wallet.** Share, paste or scan a Solana or EVM wallet to see its holdings, value and unrealized P&L: Solana, or Ethereum, Base, Arbitrum, BNB Chain and Robinhood Chain together, with a filter per chain. On EVM chains, tokens with under $10K in their pools are left out, because wallets collect junk tokens with made-up prices. Tap a holding for its token page.
+- **Look it up on the web.** Add any address to the site's link, such as `alioth-sigma.vercel.app/<address>` or `alioth-sigma.vercel.app/base/<address>`, to get the token's price, 7-day chart and check, or a wallet's holdings, without the app. On Android, *Open in Alioth* opens the same address in the app, and links to these pages open the app directly when it's installed (Android App Links).
 - **Weekly practice league.** Ranked by the return on practice money since Monday 00:00 UTC, at CoinGecko's live prices. The board is rebuilt from the signed devnet memos, so anyone can audit it. When a week ends, its final standings are kept, valued at the prices of that moment.
 - **Price alerts and a weekly digest.** Alerts fire as notifications, also when the app is closed. The digest is a weekly notification that opens *Your week*: your league place, practice results, the week's risers and fallers, and the themes that moved.
 - **Home-screen widget.** *Rising today* shows the top movers on the home screen and opens the token on tap.
@@ -60,7 +62,8 @@ All market data in Alioth comes from the CoinGecko API, through the Alioth serve
 | Quote costs | `GET /onchain/networks/solana/tokens/multi/{addresses}`. Jupiter's route is compared with the CoinGecko price, which shows the true trading cost |
 | Trade receipt | `…/tokens/{address}/ohlcv/minute?before_timestamp=` gives the market price in the minute of the trade |
 | Practice trades and portfolio | `GET /onchain/simple/networks/solana/token_price/{addresses}` |
-| Wallet portfolio and P&L | `GET /onchain/wallets/{address}/balances`, `GET /onchain/wallets/{address}/pnl` |
+| Wallet portfolio and P&L | `GET /onchain/wallets/{address}/balances`, `GET /onchain/wallets/{address}/pnl`. A shared EVM wallet is read with `networks=eth,base,arbitrum,bsc,robinhood` and `reserve_in_usd_min=10000` |
+| What a shared address is | `GET /onchain/search/pools?query={address}`: a pool's address opens its base token, and a token opens on the chain with the most money in its pools (or the chain its link names). A Solana address in no pool is read with RPC `getAccountInfo`: a mint or token account is a token, a system-owned or empty account is a wallet |
 | Token logos | Image URLs from the endpoints above. The app loads them through the server's `/logo` route, because some CoinGecko image hosts refuse Android's HTTP client; the route fetches only from CoinGecko's own image hosts. |
 | Tokenized stocks | `GET /rwas/markets?asset_type=stock`, `GET /rwas/{id}?tokens=true&tokenized_market_data=true` |
 | Stock check | `GET /derivatives?rwa_ids={id}&contract_type=perpetual`: perpetual prices, compared with the tokenized versions |
@@ -86,7 +89,7 @@ The server caches responses briefly, between 20 seconds and 24 hours depending o
 - **Transfers.** The server builds a v0 transfer with the wallet as fee payer, a TransferChecked instruction for Token or Token-2022, and an idempotent account create. The wallet signs and sends it with MWA `signAndSendTransactions`. It refuses program, token-account and off-curve recipients, and tokens with a transfer hook or paused transfers.
 - **Weekly league from the chain.** The board is rebuilt from devnet: a trade counts only if the fee payer is Alioth's sponsor and the wallet's signature is on the transaction, so a memo can't be forged into the league. A green tick marks wallets that hold a Seeker Genesis Token.
 - **Autopilot wallets.** Each strategy signs its memos with its own devnet key, derived on the server from the sponsor's key, so no new secret exists and anyone can audit the strategies' trades on devnet. The strategies run once a day on the hosted server only.
-- **Native Android only.** There is no web shell. The app uses Android's text-selection menu and share sheet (*Check with Alioth*), a home-screen widget, notification channels and background tasks for alerts, the camera to scan QR codes, and haptics to confirm trades.
+- **Native Android only.** There is no web shell. The app uses Android's text-selection menu and share sheet (*Check with Alioth*), App Links for the website's address pages, a home-screen widget, notification channels and background tasks for alerts, the camera to scan QR codes, and haptics to confirm trades.
 
 ## Setup
 
@@ -126,7 +129,10 @@ CDP_ONRAMP_REDIRECT_URL=
 PORT=8790
 RATE_LIMIT_PER_MINUTE=240
 AUTOPILOT=
+WEB_ORIGINS=
 ```
+
+`WEB_ORIGINS` lists the websites allowed to call the API from a browser (the address pages), comma-separated. It defaults to `https://alioth-sigma.vercel.app`; add a custom domain here if the site moves. Off Railway, any `http://localhost` port is allowed too.
 
 `AUTOPILOT` runs the autopilot strategies once a day. It's on by default on Railway and off elsewhere, so a local server that shares the sponsor key doesn't trade for them as well; set it to `on` or `off` to override.
 
@@ -181,6 +187,7 @@ EXPO_PUBLIC_ALIOTH_API_URL=http://10.0.2.2:8790
 - The Coinbase key is a server secret like the others. Each Onramp link is single-use and tied to the requesting user's IP address, which the server takes from Railway's `X-Real-IP` header, not from a header the client can set.
 - The server builds real swaps only from a quote it issued less than 60 seconds earlier. The user's wallet signs and sends them, and Alioth never holds funds.
 - The pre-trade check states facts from CoinGecko data. It is not financial advice.
+- Browsers may call the API only from Alioth's own site (`WEB_ORIGINS`), and only with `GET`, so other sites can't spend Alioth's CoinGecko quota from their visitors' browsers. The address pages insert API data as text, never as HTML, because token names are written by whoever made the token.
 
 ## Data attribution
 
