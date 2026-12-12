@@ -96,7 +96,9 @@ export function ChainScreen({ id }: { id: ChainId }) {
         <>
           <Text className="font-body text-sm leading-5 text-muted">
             Coins CoinGecko lists on {chain.name}, largest market value first.
-            {chain.orderBook ? '' : ' Copies with almost nothing in their pools here are left out.'}
+            {chain.orderBook
+              ? ''
+              : ' Coins with under $50K in their pools here are left out: the check would call them very thin.'}
           </Text>
           <View className="flex-row gap-2">
             <Pill active={!withStablecoins} label="Without stablecoins" onPress={() => setWithStablecoins(false)} />

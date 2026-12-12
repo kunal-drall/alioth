@@ -48,6 +48,9 @@ export interface CheckResult {
   findings: Finding[]
 }
 
+/** Below this much pool liquidity (or a day's trading, on an order book) the check flags a token as very thin. */
+export const VERY_THIN_USD = 50_000
+
 const usd = (n: number) =>
   n >= 1_000_000 ? `$${(n / 1_000_000).toFixed(1)}M` : n >= 1_000 ? `$${(n / 1_000).toFixed(0)}K` : `$${n.toFixed(0)}`
 
@@ -103,14 +106,14 @@ export function runPreTradeCheck(input: CheckInput): CheckResult {
     const vol = input.volume24hUsd ?? null
     if (vol === null) {
       f.push({ id: 'liquidity', level: 'info', title: 'Trades on an order book', detail: `On ${chainName}, tokens trade on an order book, not in pools, so there is no pool liquidity to measure.` })
-    } else if (vol < 50_000) {
+    } else if (vol < VERY_THIN_USD) {
       f.push({ id: 'liquidity', level: 'warn', title: `Little trading (${usd(vol)} in 24h)`, detail: `It trades on ${chainName}’s order book, where little changed hands today. Selling later may be hard.` })
     } else {
       f.push({ id: 'liquidity', level: 'ok', title: `${usd(vol)} traded in 24h`, detail: `It trades on ${chainName}’s order book, not in pools, so trading volume stands in for liquidity.` })
     }
   } else if (input.liquidityUsd === null) {
     f.push({ id: 'liquidity', level: 'warn', title: 'Liquidity unknown', detail: 'CoinGecko has no pool liquidity for this token, so prices may be unreliable.' })
-  } else if (input.liquidityUsd < 50_000) {
+  } else if (input.liquidityUsd < VERY_THIN_USD) {
     f.push({ id: 'liquidity', level: 'risk', title: `Very thin liquidity (${usd(input.liquidityUsd)})`, detail: 'Even small trades can move the price a lot, and selling later may be hard.' })
   } else if (input.liquidityUsd < 250_000) {
     f.push({ id: 'liquidity', level: 'warn', title: `Thin liquidity (${usd(input.liquidityUsd)})`, detail: 'Large trades will move the price. Check the price impact on your quote.' })

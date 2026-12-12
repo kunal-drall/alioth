@@ -4,6 +4,7 @@
 import { cached } from './cache.js'
 import { cg, type JsonApiItem, type TokenAttributes } from './coingecko.js'
 import { ATTRIBUTION, n } from './market.js'
+import { VERY_THIN_USD } from './precheck.js'
 
 export type ChainId = 'solana' | 'base' | 'arbitrum' | 'robinhood' | 'hyperliquid' | 'eth' | 'bsc'
 /** trade: real trades and practice. practice: practice trades only. view: check and follow prices, no trading. */
@@ -202,10 +203,10 @@ interface CoinMarketRow {
 export const CHAIN_PAGE_SIZE = 50
 export const CHAIN_MAX_PAGE = 10
 /**
- * Below this much liquidity in the chain's own pools, a coin is left out: big coins are bridged to many chains, and
- * a copy with almost nothing in its pools there can't really be bought or sold.
+ * Below this much liquidity in the chain's own pools, a coin is left out. Big coins are bridged to many chains, and
+ * a thin copy would rank high on worldwide market value while the check calls it very thin and high risk.
  */
-export const CHAIN_MIN_LIQUIDITY_USD = 10_000
+export const CHAIN_MIN_LIQUIDITY_USD = VERY_THIN_USD
 
 /**
  * Every coin in the chain's CoinGecko category, largest market value first, that has a contract on the chain with
