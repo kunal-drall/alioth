@@ -4,7 +4,8 @@ Alioth is a beginner-friendly investing app for Solana Seeker and Android. You c
 
 Website: [alioth-sigma.vercel.app](https://alioth-sigma.vercel.app). Download: [latest release](https://github.com/kunal-drall/alioth/releases/latest).
 
-- **Discover.** Trending tokens on Solana and on Base, plus four screeners: Safer movers, New but liquid, Widely held, and Big dips.
+- **Discover.** Trending tokens on Solana, plus four screeners: Safer movers, New but liquid, Widely held, and Big dips.
+- **Browse by chain.** Solana, Base, Arbitrum, Robinhood Chain, Hyperliquid, Ethereum and BNB Chain, each with what's trending there and every coin in CoinGecko's category for it, largest first. Copies of big coins with under $10K in that chain's pools are left out, and stablecoins are hidden unless you ask. Any token on these chains gets the token page, chart and check. On EVM chains the check says it can't see the contract owner's powers; on Hyperliquid, where spot tokens trade on an order book, it judges a day's trading instead of pool liquidity. Alioth trades on Solana and practices on Base; on the other chains you can check tokens and follow prices. A pasted `0x` address opens on the chain it trades on.
 - **Before you buy.** A pre-trade check built from CoinGecko onchain data. It covers liquidity, pool age, mint and freeze authority, honeypot flag, holder concentration, developer holdings, launchpad status, recent buy/sell flow, and GT Score. It gives a verdict of *Looks standard*, *Be careful*, or *High risk*, with every finding explained.
 - **Scan to check.** Point the camera at any QR code that contains a token, such as an address, a Solana Pay link, or an explorer link. Alioth opens the check for that token.
 - **Practice mode on devnet.** Paper trades at the live CoinGecko price, up to 200 a day. You sign each one with your wallet over Mobile Wallet Adapter, and Alioth pays the network fee. The trade is recorded onchain as a signed memo, and your practice portfolio is rebuilt from those memos.
@@ -49,8 +50,9 @@ All market data in Alioth comes from the CoinGecko API, through the Alioth serve
 
 | Alioth feature | CoinGecko endpoint(s) |
 | --- | --- |
-| Trending | `GET /onchain/networks/{solana\|base}/trending_pools` |
-| Base tokens (practice) | The token page, check, chart, prices and *why it moved* rows below, with the `base` network for `0x` addresses |
+| Trending | `GET /onchain/networks/{network}/trending_pools` |
+| Browse by chain | `GET /coins/markets?category={category}` with each chain's ecosystem category, such as `arbitrum-ecosystem` (largest first; stablecoins from the `stablecoins`, `bridged-stablecoins` and `yield-bearing-stablecoins` categories are left out), mapped to each chain's contract address with `GET /coins/list?include_platform=true`, then `GET /onchain/networks/{network}/tokens/multi/{addresses}` for liquidity in that chain's pools. Chain logos from `GET /asset_platforms` |
+| Tokens on other chains | The token page, check, chart and *why it moved* rows below, with the token's network. A pasted `0x` address is found with `GET /onchain/search/pools?query={address}` |
 | Screeners | `GET /onchain/pools/megafilter` (presets that filter on GT Score, the honeypot check, liquidity, volume, pool age and price change) |
 | Token page | `GET /onchain/networks/solana/tokens/{address}?include=top_pools`, `…/tokens/{address}/info`, `…/tokens/{address}/pools` (main pools: pools whose reported reserve is over 100× their daily volume are dropped as fake), and the token's 24h change from `/onchain/simple/networks/solana/token_price` |
 | Price chart | `GET /onchain/networks/solana/tokens/{address}/ohlcv/{minute\|hour\|day}` |
