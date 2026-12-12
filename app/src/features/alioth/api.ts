@@ -16,26 +16,41 @@ export class ApiError extends Error {
   }
 }
 
+// Android's network client never gives up on a stalled request. Stop after this long and report it like a lost
+// connection (status 0), which callers already retry.
+const TIMEOUT_MS = 30_000
+
 export async function api<T>(
   path: string,
   init?: { method?: 'GET' | 'POST'; body?: unknown; signal?: AbortSignal },
 ): Promise<T> {
-  let res: Response
+  const controller = new AbortController()
+  const timer = setTimeout(() => controller.abort(), TIMEOUT_MS)
+  const outer = init?.signal
+  const onAbort = () => controller.abort()
+  if (outer?.aborted) controller.abort()
+  else outer?.addEventListener('abort', onAbort)
   try {
-    res = await fetch(API_URL + path, {
-      method: init?.method ?? 'GET',
-      headers: init?.body
-        ? { 'content-type': 'application/json', accept: 'application/json' }
-        : { accept: 'application/json' },
-      body: init?.body ? JSON.stringify(init.body) : undefined,
-      signal: init?.signal,
-    })
-  } catch {
-    throw new ApiError('Cannot reach Alioth right now. Check your connection.', 0)
+    let res: Response
+    try {
+      res = await fetch(API_URL + path, {
+        method: init?.method ?? 'GET',
+        headers: init?.body
+          ? { 'content-type': 'application/json', accept: 'application/json' }
+          : { accept: 'application/json' },
+        body: init?.body ? JSON.stringify(init.body) : undefined,
+        signal: controller.signal,
+      })
+    } catch {
+      throw new ApiError('Cannot reach Alioth right now. Check your connection.', 0)
+    }
+    const body = (await res.json().catch(() => null)) as (T & { error?: string }) | null
+    if (!res.ok) throw new ApiError(body?.error ?? `Request failed (${res.status})`, res.status)
+    return body as T
+  } finally {
+    clearTimeout(timer)
+    outer?.removeEventListener('abort', onAbort)
   }
-  const body = (await res.json().catch(() => null)) as (T & { error?: string }) | null
-  if (!res.ok) throw new ApiError(body?.error ?? `Request failed (${res.status})`, res.status)
-  return body as T
 }
 
 // ---------- Response types (mirror server/src) ----------

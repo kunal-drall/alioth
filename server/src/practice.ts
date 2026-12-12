@@ -19,17 +19,21 @@ import {
   getBase64Encoder,
   getSignatureFromTransaction,
   getTransactionDecoder,
+  isSolanaError,
   type KeyPairSigner,
   partiallySignTransaction,
   pipe,
   type Signature,
   setTransactionMessageFeePayer,
   setTransactionMessageLifetimeUsingBlockhash,
+  SOLANA_ERROR__TRANSACTION_ERROR__ALREADY_PROCESSED,
+  SOLANA_ERROR__TRANSACTION_ERROR__BLOCKHASH_NOT_FOUND,
+  SOLANA_ERROR__TRANSACTION_ERROR__INSUFFICIENT_FUNDS_FOR_FEE,
 } from '@solana/kit'
 import { getAddMemoInstruction } from '@solana-program/memo'
 import { hasSeekerGenesisToken } from '@solana-mobile/skr-genesis-token'
 import { strategyUnit, strategyWallets } from './autopilot.js'
-import { cached } from './cache.js'
+import { cached, forget } from './cache.js'
 import { UpstreamError } from './coingecko.js'
 import { env } from './env.js'
 import { ATTRIBUTION, logos, prices, tokensMeta } from './market.js'
@@ -42,6 +46,8 @@ const ORDER_TTL_MS = 2 * 60_000
 const DAILY_LIMIT_PER_WALLET = 200
 // Seeker perk: wallets holding a Seeker Genesis Token get 10x the daily practice trades.
 export const DAILY_LIMIT_SEEKER = 2_000
+// New wallets cost nothing to make, so the per-wallet limit alone can't protect the fee wallet: cap the whole server too.
+const DAILY_SPONSORED_TRADES = 20_000
 
 /** SGT ownership on mainnet, cached for an hour. The limit is only counted after the wallet signs, so the address is proven. */
 export function isSeeker(wallet: string): Promise<boolean> {
@@ -69,8 +75,12 @@ export async function waitForConfirmation(signature: Signature): Promise<'confir
   const rpc = devnet()
   for (let i = 0; i < 20; i++) {
     await new Promise((r) => setTimeout(r, 750))
-    const { value } = await rpc.getSignatureStatuses([signature]).send()
-    const s = value[0]
+    // A status read that fails (rate limit, network) says nothing about the trade, which is already sent: keep
+    // waiting, and at worst report it as submitted rather than as an error the user would answer by trading again.
+    const s = await rpc
+      .getSignatureStatuses([signature])
+      .send()
+      .then((r) => r.value[0], () => undefined)
     if (s?.err) throw new UpstreamError(`Practice transaction failed: ${JSON.stringify(s.err)}`, 502, 'solana')
     if (s?.confirmationStatus === 'confirmed' || s?.confirmationStatus === 'finalized') return 'confirmed'
   }
@@ -85,6 +95,25 @@ interface PendingOrder {
 }
 const pending = new Map<string, PendingOrder>()
 const dailyCount = new Map<string, { day: string; count: number }>()
+let sponsoredToday = { day: '', count: 0 }
+const utcDay = () => new Date().toISOString().slice(0, 10)
+
+function countTrade(wallet: string) {
+  const today = utcDay()
+  const used = dailyCount.get(wallet)
+  dailyCount.set(wallet, { day: today, count: used && used.day === today ? used.count + 1 : 1 })
+  sponsoredToday = { day: today, count: sponsoredToday.day === today ? sponsoredToday.count + 1 : 1 }
+}
+
+/** Devnet SOL left in the fee wallet, for /health. Null when unknown. */
+export function sponsorBalanceSol(): Promise<number | null> {
+  return cached('sponsor-balance', 60_000, async () => {
+    const { value } = await devnet()
+      .getBalance((await sponsor()).address)
+      .send()
+    return Number(value) / 1e9
+  }).catch(() => null)
+}
 
 type SubmitResult = Awaited<ReturnType<typeof sendOrder>>
 /**
@@ -133,8 +162,40 @@ export function parseMemo(memo: string | null | undefined): (Omit<PracticeTrade,
   return { side: m[1] as 'buy' | 'sell', mint: m[2]!, quantity, priceUsd, symbol: m[5]!, wallet: m[6] ?? null }
 }
 
-/** Up to the 3,000 most recent practice trades of a wallet, oldest first. */
-export async function history(wallet: string): Promise<PracticeTrade[]> {
+// signature -> the wallet that signed a practice trade Alioth's fee wallet paid for, or null when the fee wallet did
+// not pay. Transactions never change, so answers are kept for good.
+const tradeSigners = new Map<string, string | null>()
+
+/**
+ * getSignaturesForAddress lists every transaction that merely mentions a wallet, so anyone could post a memo that
+ * looks like a practice trade with a made-up price. A trade is genuine only when Alioth's fee wallet paid for it:
+ * then the server built it at CoinGecko's price and the wallet signed exactly that message (see cosign).
+ * Returns the signing wallet, null for a look-alike, or undefined when devnet couldn't say (try again later).
+ */
+export async function tradeSigner(signature: string): Promise<string | null | undefined> {
+  if (tradeSigners.has(signature)) return tradeSigners.get(signature)
+  const sponsorAddress = (await sponsor()).address
+  const tx = await rpcCall<{ transaction: { message: { accountKeys: { pubkey: string; signer: boolean }[] } } } | null>(
+    env.solana.devnetRpcUrl,
+    'getTransaction',
+    [signature, { encoding: 'jsonParsed', maxSupportedTransactionVersion: 0, commitment: 'confirmed' }],
+  ).catch(() => undefined)
+  if (!tx) return undefined // RPC failed, or not visible yet: not cached, ask again next time
+  const keys = tx.transaction.message.accountKeys
+  const genuine = keys[0]?.pubkey === sponsorAddress && keys[0]?.signer
+  const wallet = genuine ? (keys.find((k) => k.signer && k.pubkey !== sponsorAddress)?.pubkey ?? null) : null
+  tradeSigners.set(signature, wallet)
+  return wallet
+}
+
+const historyKey = (wallet: string) => `practice-history:${wallet}`
+
+/** Up to the 3,000 most recent practice trades of a wallet, oldest first. Cached briefly; a new trade clears it. */
+export function history(wallet: string): Promise<PracticeTrade[]> {
+  return cached(historyKey(wallet), 10_000, () => loadHistory(wallet))
+}
+
+async function loadHistory(wallet: string): Promise<PracticeTrade[]> {
   type Sig = { signature: string; memo: string | null; err: unknown; blockTime: number | null }
   const sigs: Sig[] = []
   let before: string | undefined
@@ -147,16 +208,27 @@ export async function history(wallet: string): Promise<PracticeTrade[]> {
     if (batch.length < 1000) break
     before = batch[batch.length - 1]!.signature
   }
-  const trades: PracticeTrade[] = []
-  for (const s of sigs) {
-    if (s.err) continue
-    const parsed = parseMemo(s.memo)
-    if (parsed) {
-      const { wallet: _w, ...trade } = parsed
-      const reason = memoReason(s.memo)
-      trades.push({ ...trade, signature: s.signature, blockTime: s.blockTime, ...(reason ? { reason } : {}) })
-    }
+  const candidates = sigs.flatMap((s) => {
+    const parsed = s.err ? null : parseMemo(s.memo)
+    return parsed && (!parsed.wallet || parsed.wallet === wallet) ? [{ s, parsed }] : []
+  })
+  // Keep only trades the fee wallet paid for and this wallet signed. A few at a time, for the public RPC's limits.
+  const signers: (string | null | undefined)[] = []
+  for (let i = 0; i < candidates.length; i += 4) {
+    signers.push(
+      ...(await Promise.all(
+        candidates.slice(i, i + 4).map(async ({ s }) => (await tradeSigner(s.signature)) ?? (await new Promise((r) => setTimeout(r, 500)).then(() => tradeSigner(s.signature)))),
+      )),
+    )
   }
+  if (signers.includes(undefined)) throw new UpstreamError('Devnet is busy, so practice trades could not be checked. Try again in a moment.', 503, 'solana')
+  const trades: PracticeTrade[] = []
+  candidates.forEach(({ s, parsed }, i) => {
+    if (signers[i] !== wallet) return
+    const { wallet: _w, ...trade } = parsed
+    const reason = memoReason(s.memo)
+    trades.push({ ...trade, signature: s.signature, blockTime: s.blockTime, ...(reason ? { reason } : {}) })
+  })
   return trades.reverse() // oldest first
 }
 
@@ -261,12 +333,19 @@ export async function cosign(signedBase64: string, order: { wallet: string; mess
 
 export async function buildOrder(input: { wallet: string; mint: string; side: 'buy' | 'sell'; usdAmount: number }) {
   sweep()
-  const today = new Date().toISOString().slice(0, 10)
+  const today = utcDay()
+  if (sponsoredToday.day === today && sponsoredToday.count >= DAILY_SPONSORED_TRADES) {
+    throw new UpstreamError('Practice mode is full for today. Try again tomorrow (UTC).', 503, 'solana')
+  }
   const used = dailyCount.get(input.wallet)
-  if (used && used.day === today && used.count >= DAILY_LIMIT_PER_WALLET) {
+  // Orders waiting for a signature count too, so a pile of unsigned orders can't go past the limit.
+  let waiting = 0
+  for (const o of pending.values()) if (o.wallet === input.wallet) waiting++
+  const count = (used && used.day === today ? used.count : 0) + waiting
+  if (count >= DAILY_LIMIT_PER_WALLET) {
     const seeker = await isSeeker(input.wallet)
     if (!seeker) throw new BadRequest(`Daily practice limit (${DAILY_LIMIT_PER_WALLET}) reached. Seeker Genesis Token holders get ${DAILY_LIMIT_SEEKER}. Try again tomorrow.`)
-    if (used.count >= DAILY_LIMIT_SEEKER) throw new BadRequest('Daily practice limit reached. Try again tomorrow.')
+    if (count >= DAILY_LIMIT_SEEKER) throw new BadRequest('Daily practice limit reached. Try again tomorrow.')
   }
 
   // An autopilot strategy's wallet in place of a token puts practice money into the strategy, at its unit price.
@@ -337,24 +416,52 @@ async function sendOrder(order: PendingOrder, signedBase64: string) {
   const signed = await cosign(signedBase64, order, payer)
   const signature = getSignatureFromTransaction(signed)
 
-  const rpc = devnet()
-  await rpc.sendTransaction(getBase64EncodedWireTransaction(signed), { encoding: 'base64', preflightCommitment: 'confirmed' }).send()
+  try {
+    await devnet().sendTransaction(getBase64EncodedWireTransaction(signed), { encoding: 'base64', preflightCommitment: 'confirmed' }).send()
+  } catch (err) {
+    // "Already processed" means an earlier attempt of this same transaction landed: report it like a success.
+    if (!errorCodes(err).includes(SOLANA_ERROR__TRANSACTION_ERROR__ALREADY_PROCESSED)) throw sendError(err)
+  }
+  countTrade(order.wallet)
 
   // Wait briefly for confirmation so the app can show a final state.
   const status = await waitForConfirmation(signature)
-
-  const today = new Date().toISOString().slice(0, 10)
-  const used = dailyCount.get(order.wallet)
-  dailyCount.set(order.wallet, { day: today, count: used && used.day === today ? used.count + 1 : 1 })
+  forget(historyKey(order.wallet))
 
   return { signature, status, cluster: 'devnet' as const, explorerUrl: `https://explorer.solana.com/tx/${signature}?cluster=devnet`, sponsoredBy: payer.address }
+}
+
+/** Solana error codes of an error and its causes. */
+function errorCodes(err: unknown): number[] {
+  const codes: number[] = []
+  let e: unknown = err
+  for (let i = 0; i < 4 && e; i++) {
+    if (isSolanaError(e)) codes.push(e.context.__code)
+    e = (e as { cause?: unknown }).cause
+  }
+  return codes
+}
+
+/** A plain answer for a practice trade devnet refused, instead of a generic server error. */
+function sendError(err: unknown): Error {
+  const codes = errorCodes(err)
+  if (codes.includes(SOLANA_ERROR__TRANSACTION_ERROR__BLOCKHASH_NOT_FOUND)) {
+    // A blockhash lasts about a minute; the wallet prompt was open longer than that.
+    return new BadRequest('This practice order expired while the wallet was open. Place it again.')
+  }
+  if (codes.includes(SOLANA_ERROR__TRANSACTION_ERROR__INSUFFICIENT_FUNDS_FOR_FEE)) {
+    console.error('[practice] the fee wallet is out of devnet SOL')
+    return new UpstreamError('Practice mode is paused while Alioth tops up its devnet fee wallet. Try again later.', 503, 'solana')
+  }
+  console.warn('[practice] send failed', codes, err instanceof Error ? err.message : err)
+  return new UpstreamError('Devnet did not take the practice trade. Try again in a moment.', 502, 'solana')
 }
 
 /** Seeker perks for a wallet, as enforced by this server. */
 export async function perks(wallet: string) {
   const seeker = await isSeeker(wallet)
   const used = dailyCount.get(wallet)
-  const today = new Date().toISOString().slice(0, 10)
+  const today = utcDay()
   return {
     seekerGenesisToken: seeker,
     practiceDailyLimit: seeker ? DAILY_LIMIT_SEEKER : DAILY_LIMIT_PER_WALLET,

@@ -202,7 +202,7 @@ export function TokenScreen({ address, network }: { address: string; network?: s
             <Stat label="Traded in 24h" value={usd(t?.volume24hUsd, { compact: true })} />
             <Stat
               label={t?.marketCapUsd ? 'Market cap' : 'Fully diluted value'}
-              value={usd(t?.marketCapUsd ?? t?.fdvUsd, { compact: true })}
+              value={usd(t?.marketCapUsd || t?.fdvUsd, { compact: true })}
             />
             <Stat
               label="Holders"

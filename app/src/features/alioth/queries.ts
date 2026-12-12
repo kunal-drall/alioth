@@ -2,6 +2,7 @@ import { useInfiniteQuery, useQuery } from '@tanstack/react-query'
 
 import {
   api,
+  ApiError,
   type ChainList,
   type ChainTokens,
   type Attribution,
@@ -92,6 +93,8 @@ export const useToken = (address: string, network?: string) =>
     queryKey: ['token', address, onChain(address, network)],
     queryFn: () => api<TokenDetail>(`/v1/tokens/${address}?network=${onChain(address, network)}`),
     staleTime: 30_000,
+    // "Not found" won't change on a retry, and the screen offers other chains as soon as it knows.
+    retry: (count, error) => !(error instanceof ApiError && error.status >= 400 && error.status < 500) && count < 3,
   })
 
 export const useCheck = (address: string, network?: string) =>

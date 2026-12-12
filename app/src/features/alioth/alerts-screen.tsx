@@ -79,6 +79,7 @@ export function AlertsScreen() {
       <Text className="font-body text-xs leading-4 text-muted">
         Alerts stay on this phone. Alioth’s server only sees which prices to fetch, never who is watching.
       </Text>
+      <CoinGeckoAttribution />
     </ShellUiPage>
   )
 }

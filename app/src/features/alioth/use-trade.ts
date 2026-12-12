@@ -56,9 +56,11 @@ export function usePracticeTrade() {
       }
       throw new Error('unreachable')
     },
-    onSuccess: () => {
+    onSuccess: ({ result }) => {
       // The trade counts toward today's practice limit (perks) and this week's league.
       for (const key of ['practice', 'perks', 'league']) void queryClient.invalidateQueries({ queryKey: [key] })
+      // Not confirmed yet: the portfolio is rebuilt from confirmed trades, so look again once it settles.
+      if (result.status === 'submitted') setTimeout(() => void queryClient.invalidateQueries({ queryKey: ['practice'] }), 5_000)
     },
   })
 }
@@ -110,10 +112,16 @@ export function useRealSwap() {
 
 /** Polls until the swap is confirmed and the receipt can be priced. */
 export function useReceipt(signature: string | undefined, wallet: string | undefined, quoteId: string | undefined) {
+  const queryClient = useQueryClient()
   return useQuery({
     enabled: Boolean(signature && wallet),
     queryKey: ['receipt', signature],
-    queryFn: () => api<Receipt>(`/v1/receipts/${signature}?wallet=${wallet}${quoteId ? `&quoteId=${quoteId}` : ''}`),
+    queryFn: async () => {
+      const receipt = await api<Receipt>(`/v1/receipts/${signature}?wallet=${wallet}${quoteId ? `&quoteId=${quoteId}` : ''}`)
+      // The receipt exists once the swap is confirmed: wallet balances have changed.
+      void queryClient.invalidateQueries({ queryKey: ['portfolio'] })
+      return receipt
+    },
     retry: (count) => count < 20,
     retryDelay: 2_000,
     staleTime: Infinity,
@@ -146,6 +154,9 @@ export function useSendTransfer() {
       const signatureBytes = await wallet.signAndSendTransactions(decodeTransaction(plan.transaction), slot)
       return getBase58Decoder().decode(signatureBytes)
     },
-    onSuccess: () => void queryClient.invalidateQueries({ queryKey: ['portfolio'] }),
+    onSuccess: () => {
+      // Balances change once the transfer confirms, usually within a few seconds.
+      for (const delay of [0, 6_000]) setTimeout(() => void queryClient.invalidateQueries({ queryKey: ['portfolio'] }), delay)
+    },
   })
 }

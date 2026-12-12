@@ -58,7 +58,7 @@ export function FeesScreen() {
         <Card className="gap-0" tone="surface">
           <LineItem hint="Alioth pays the devnet network fee. No real money moves." label="Cost to you" strong value="Free" />
           <Divider />
-          <LineItem hint="500 a day for wallets that hold a Seeker Genesis Token." label="Daily limit" value="50 trades" />
+          <LineItem hint="2,000 a day for wallets that hold a Seeker Genesis Token." label="Daily limit" value="200 trades" />
         </Card>
       </View>
 

@@ -36,3 +36,8 @@ export function cached<T>(key: string, ttlMs: number, load: () => Promise<T>): P
 export function clearCache(): void {
   store.clear()
 }
+
+/** Drop one entry, so the next read loads fresh data. */
+export function forget(key: string): void {
+  store.delete(key)
+}

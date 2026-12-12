@@ -2,7 +2,7 @@ import { CameraView, useCameraPermissions } from 'expo-camera'
 import { useRouter } from 'expo-router'
 import * as Haptics from 'expo-haptics'
 import { useRef, useState } from 'react'
-import { Text, View } from 'react-native'
+import { Linking, Text, View } from 'react-native'
 
 import { extractAddress } from '@/features/alioth/format'
 import { Button, Sparkle } from '@/features/alioth/ui/kit'
@@ -31,7 +31,12 @@ export function ScanScreen() {
         <Text className="text-center font-body leading-5 text-muted">
           Alioth uses the camera only to read QR codes. Nothing is recorded or uploaded.
         </Text>
-        <Button icon="camera-outline" label="Allow camera" onPress={() => void requestPermission()} />
+        <Button
+          icon="camera-outline"
+          label={permission.canAskAgain ? 'Allow camera' : 'Open settings to allow the camera'}
+          // Once the camera was denied for good, Android won't ask again: only Settings can turn it back on.
+          onPress={() => void (permission.canAskAgain ? requestPermission() : Linking.openSettings())}
+        />
       </View>
     )
   }

@@ -7,7 +7,7 @@ import { strategyWallets } from './autopilot.js'
 import { cached } from './cache.js'
 import { env } from './env.js'
 import { ATTRIBUTION, priceAt, prices } from './market.js'
-import { isSeeker, parseMemo, positionsFrom, sponsor, type PracticeTrade } from './practice.js'
+import { isSeeker, parseMemo, positionsFrom, sponsor, tradeSigner, type PracticeTrade } from './practice.js'
 import { rpcCall } from './solana-rpc.js'
 
 interface SigInfo {
@@ -23,29 +23,6 @@ export function leagueWeek(at = new Date()): { start: Date; end: Date } {
   const sinceMonday = (d.getUTCDay() + 6) % 7
   const start = new Date(d.getTime() - sinceMonday * 86_400_000)
   return { start, end: new Date(start.getTime() + 7 * 86_400_000) }
-}
-
-// signature -> the user's wallet, or null when the trade is not genuine. Transactions never change, so keep forever.
-const verified = new Map<string, string | null>()
-
-/**
- * getSignaturesForAddress also lists transactions that merely mention the fee wallet, so anyone could post a memo
- * that looks like a practice trade with a made-up price. Count a trade only when Alioth's fee wallet paid for it:
- * then the server built it at CoinGecko's price and the user signed exactly that message (see cosign in practice.ts).
- */
-async function verifiedWallet(signature: string, sponsorAddress: string): Promise<string | null | undefined> {
-  if (verified.has(signature)) return verified.get(signature)
-  const tx = await rpcCall<{ transaction: { message: { accountKeys: { pubkey: string; signer: boolean }[] } } } | null>(
-    env.solana.devnetRpcUrl,
-    'getTransaction',
-    [signature, { encoding: 'jsonParsed', maxSupportedTransactionVersion: 0, commitment: 'confirmed' }],
-  ).catch(() => undefined)
-  if (tx === undefined) return undefined // RPC failed: not cached, try again next time
-  const keys = tx?.transaction.message.accountKeys ?? []
-  const genuine = keys[0]?.pubkey === sponsorAddress && keys[0]?.signer
-  const wallet = genuine ? (keys.find((k) => k.signer && k.pubkey !== sponsorAddress)?.pubkey ?? null) : null
-  verified.set(signature, wallet)
-  return wallet
 }
 
 async function weekTrades(start: Date, end: Date): Promise<Map<string, PracticeTrade[]>> {
@@ -76,7 +53,7 @@ async function weekTrades(start: Date, end: Date): Promise<Map<string, PracticeT
       todo.slice(i, i + 8).map(async (s) => {
         const parsed = parseMemo(s.memo)
         if (!parsed || funds.has(parsed.mint)) return
-        const wallet = await verifiedWallet(s.signature, payer.address)
+        const wallet = await tradeSigner(s.signature)
         if (!wallet || (parsed.wallet && parsed.wallet !== wallet)) return
         const { wallet: _w, ...trade } = parsed
         const list = byWallet.get(wallet) ?? []

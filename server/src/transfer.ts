@@ -28,7 +28,7 @@ import { LAMPORTS_PER_SOL, rpcCall, TOKEN_ACCOUNT_RENT_LAMPORTS } from './solana
 import { BadRequest } from './validate.js'
 
 export const NATIVE_SOL = 'native'
-const TOKEN_2022 = 'TokenzQdBNbLqP5VEhdkAS6EH5yWzVY4DnbXd3Lo3sCZ8kV8' as Address
+const TOKEN_2022 = 'TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb' as Address
 const COMPUTE_BUDGET = 'ComputeBudget111111111111111111111111111111' as Address
 // A small priority fee helps a transfer land when the network is busy: 50,000 CU at 20,000 µlamports = 1,000 lamports.
 const CU_LIMIT = 50_000

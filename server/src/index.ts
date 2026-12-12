@@ -103,6 +103,7 @@ app.get('/health', async (c) => {
     coingeckoConfigured: Boolean(env.coingecko.apiKey),
     coingeckoPlan: env.coingecko.plan,
     practiceSponsor: sponsorAddress,
+    practiceSponsorSol: sponsorAddress ? await practice.sponsorBalanceSol() : null,
     aliothFeeBps: env.aliothFeeBps,
     onrampConfigured: onrampConfigured(),
     onrampSandbox: env.cdp.sandbox,

@@ -10,7 +10,7 @@ import type { TransferPlan, WalletPortfolio } from '@/features/alioth/api'
 import { MAINNET_CLUSTER_ID } from '@/features/alioth/config'
 import { amount as fmtAmount, shortAddress, usd } from '@/features/alioth/format'
 import { useWalletPortfolio } from '@/features/alioth/queries'
-import { EmptyState, ErrorState, FindingRow, LoadingRows, Pill, SectionTitle } from '@/features/alioth/ui/common'
+import { CoinGeckoAttribution, EmptyState, ErrorState, FindingRow, LoadingRows, Pill, SectionTitle } from '@/features/alioth/ui/common'
 import { Button, Card, Divider, LineItem } from '@/features/alioth/ui/kit'
 import { useBuildTransfer, useSendTransfer } from '@/features/alioth/use-trade'
 import { useAppCluster } from '@/features/cluster/data-access/cluster-provider'
@@ -27,6 +27,13 @@ const ADDRESS = /^[1-9A-HJ-NP-Za-km-z]{32,44}$/
 const SOL_RESERVE = 0.002
 
 const mintOf = (h: Holding) => (h.native ? NATIVE : h.address)
+
+/** Rounds down to 9 significant digits, so "Max" never asks for more than the wallet holds. */
+function floorDigits(x: number, digits = 9) {
+  if (!(x > 0)) return 0
+  const scale = 10 ** (digits - Math.ceil(Math.log10(x)))
+  return Math.floor(x * scale) / scale
+}
 
 /** A wallet address, or a .skr name resolved on mainnet. */
 async function resolveRecipient(input: string): Promise<{ address: string; name: string | null }> {
@@ -94,6 +101,7 @@ function Page({ children }: { children: React.ReactNode }) {
     <ShellUiPage>
       <Stack.Screen options={{ title: 'Send' }} />
       {children}
+      <CoinGeckoAttribution />
     </ShellUiPage>
   )
 }
@@ -143,6 +151,8 @@ function SendForm({ holdings, initialMint }: { holdings: Holding[]; initialMint?
       setSignature(sig)
     } catch (e) {
       setError(formatError(e))
+      // The reviewed transaction may have expired while the wallet was open: build a fresh one on the next try.
+      setPlan(null)
     }
   }
 
@@ -207,7 +217,7 @@ function SendForm({ holdings, initialMint }: { holdings: Holding[]; initialMint?
       <View className="gap-3">
         <SectionTitle
           right={
-            <Text className="font-body-medium text-sm text-muted" onPress={() => edit(() => setAmountText(String(Number(max.toPrecision(9)))))}>
+            <Text className="font-body-medium text-sm text-muted" onPress={() => edit(() => setAmountText(String(floorDigits(max))))}>
               Max {fmtAmount(max)}
             </Text>
           }

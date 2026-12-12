@@ -13,6 +13,10 @@ import { useTheme } from '@/features/shell/data-access/use-theme'
 
 void SplashScreen.preventAutoHideAsync().catch(() => undefined)
 
+// A link that starts the app (Check with Alioth, alioth.fun, the widget) opens its screen on top of the tabs,
+// so Back goes to Alioth's home instead of leaving the user on a lone screen.
+export const unstable_settings = { anchor: '(tabs)' }
+
 export default function Layout() {
   const [loaded, error] = useFonts({
     Geist_400Regular,
