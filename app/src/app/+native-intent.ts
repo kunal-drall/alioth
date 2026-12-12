@@ -1,5 +1,5 @@
 // Links to Alioth's site open in the app when it's installed (Android App Links: app.json intentFilters and
-// landing/.well-known/assetlinks.json). alioth.fun/<address> and /<chain>/<address> go to the check
+// landing/api/assetlinks.js, served at /.well-known/assetlinks.json). alioth.fun/<address> and /<chain>/<address> go to the check
 // screen, which works out whether the address is a token or a wallet. Every other link is left as it is.
 import { isChainId } from '@/features/alioth/chains'
 
