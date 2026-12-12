@@ -16,7 +16,8 @@ import { runPreTradeCheck, type CheckInput } from '../src/precheck.js'
 import { computeDeltas } from '../src/receipt.js'
 import { buildPracticeTransaction, cosign, memoReason, messageHash, parseMemo, positionsFrom } from '../src/practice.js'
 import { cashAfter, rebalance, START_USD } from '../src/autopilot.js'
-import { BadRequest, chainTokenAddress, tokenAddress } from '../src/validate.js'
+import { BadRequest, chainTokenAddress, tokenAddress, walletAddress } from '../src/validate.js'
+import { addressFamily, fromPoolSearch } from '../src/lookup.js'
 
 const base: CheckInput = {
   symbol: 'TEST',
@@ -432,4 +433,59 @@ test('the steady mix rebalances only past 5 points of drift, selling before it b
     ],
   )
   assert.match(orders[0]!.reason, /drifted to 50\.0% of the mix; its share is 40%/)
+})
+
+// ---------- Lookup: what a shared address is ----------
+
+const JUP = 'JUPyiwrYJFskUPiHa7hkeR8VUtAeFoSYbKedZNsDvCN'
+const WSOL = 'So11111111111111111111111111111111111111112'
+const pool = (network: string, addr: string, baseToken: string, quoteToken: string, reserve: number) => ({
+  id: `${network}_${addr}`,
+  type: 'pool',
+  attributes: { address: addr, reserve_in_usd: String(reserve) },
+  relationships: {
+    base_token: { data: { id: `${network}_${baseToken}`, type: 'token' } },
+    quote_token: { data: { id: `${network}_${quoteToken}`, type: 'token' } },
+  },
+})
+
+test('a pool address opens the token the pool is for', () => {
+  const pools = [pool('solana', 'PooL1111111111111111111111111111111111111', JUP, WSOL, 1_000_000)]
+  assert.deepEqual(fromPoolSearch('PooL1111111111111111111111111111111111111', 'solana', pools), {
+    kind: 'token',
+    address: JUP,
+    network: 'solana',
+    via: 'pool',
+  })
+})
+
+test('a token opens on the chain with the most money in its pools, unless a link names the chain', () => {
+  const usdc = '0xaf88d065e77c8cc2239327c5edb3a432268e5831'
+  const weth = '0x82af49447d8a07e3bd95bd0d56f35241523fbab1'
+  const pools = [
+    pool('arbitrum', '0x1111111111111111111111111111111111111111', weth, usdc, 5_000_000),
+    pool('base', '0x2222222222222222222222222222222222222222', usdc, weth, 40_000),
+    // A chain Alioth doesn't cover, whose id starts with a covered one's: ignored.
+    pool('arbitrum_nova', '0x3333333333333333333333333333333333333333', usdc, weth, 90_000_000),
+  ]
+  assert.equal(fromPoolSearch(usdc, 'evm', pools)?.network, 'arbitrum')
+  assert.equal(fromPoolSearch(usdc, 'evm', pools, 'base')?.network, 'base')
+  // A hint for a chain the token has no pools on is ignored.
+  assert.equal(fromPoolSearch(usdc, 'evm', pools, 'bsc')?.network, 'arbitrum')
+  // Mixed-case input matches the lowercase ids CoinGecko uses.
+  assert.equal(fromPoolSearch(usdc.toUpperCase().replace('0X', '0x'), 'evm', pools)?.via, 'token')
+})
+
+test('an address in no pool is not a token as far as the search can tell', () => {
+  assert.equal(fromPoolSearch('vines1vzrYbzLMRdu58ou5XTby4qAqVRLmqo36NKPTg', 'solana', []), null)
+})
+
+test('address families and wallet addresses', () => {
+  assert.equal(addressFamily(JUP), 'solana')
+  assert.equal(addressFamily('0x9642b23ed1e01df1092b92641051881a322f5d4e'), 'evm')
+  assert.equal(addressFamily('0x0d01dc56dcaaca66ad901c959b4011ec'), 'hypercore')
+  assert.throws(() => addressFamily('hello'), BadRequest)
+  assert.equal(walletAddress('0x9642B23ED1E01DF1092B92641051881A322F5D4E'), '0x9642b23ed1e01df1092b92641051881a322f5d4e')
+  assert.equal(walletAddress(JUP), JUP)
+  assert.throws(() => walletAddress('0x0d01dc56dcaaca66ad901c959b4011ec'), BadRequest)
 })

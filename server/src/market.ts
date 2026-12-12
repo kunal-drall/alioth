@@ -502,6 +502,7 @@ interface Balance {
 }
 
 interface PnlToken {
+  network: string
   address: string
   symbol: string
   realized_pnl_usd: string | null
@@ -511,36 +512,74 @@ interface PnlToken {
   total_sell_usd: string | null
 }
 
+/**
+ * The EVM chains Alioth covers that CoinGecko reports wallet holdings on (not Hyperliquid's spot market). One
+ * request may not mix Solana with EVM networks, so a wallet is read on one family or the other.
+ */
+const EVM_WALLET_NETWORKS: ChainId[] = ['eth', 'base', 'arbitrum', 'bsc', 'robinhood']
+
+/** Logos for tokens on any covered chain, keyed "<network>:<address>". */
+async function logosOn(items: { network: string; address: string }[]): Promise<Map<string, string>> {
+  const byNet = new Map<string, Set<string>>()
+  for (const i of items) byNet.set(i.network, (byNet.get(i.network) ?? new Set()).add(i.address))
+  const out = new Map<string, string>()
+  await Promise.all(
+    [...byNet].map(async ([net, set]) => {
+      const list = [...set].slice(0, 30)
+      const res = await cg<{ data: JsonApiItem<TokenAttributes>[] }>(`/onchain/networks/${net}/tokens/multi/${list.join(',')}`, {}, 24 * 60 * 60_000).catch(() => null)
+      for (const d of res?.data ?? []) {
+        const url = d.attributes.image_url
+        const a = d.attributes.address
+        // EVM addresses compare in lowercase; Solana addresses are case-sensitive.
+        if (url && !url.includes('missing')) out.set(`${net}:${a.startsWith('0x') ? a.toLowerCase() : a}`, url)
+      }
+    }),
+  )
+  return out
+}
+
+/** Holdings, value and profit for any Solana or EVM wallet. Holdings are public onchain; nothing here is private. */
 export async function walletPortfolio(address: string) {
+  const evm = address.startsWith('0x')
+  const networks = evm ? EVM_WALLET_NETWORKS.join(',') : NET
+  // EVM wallets collect airdropped junk with made-up prices: count only tokens that have real money in pools.
+  const filters = evm ? { reserve_in_usd_min: 10_000 } : {}
   const [balances, pnl] = await Promise.all([
-    cg<{ data: { attributes: { total_value_usd: string | null; balances: Balance[] } } }>(
+    cg<{ data: { attributes: { total_value_usd: string | null; networks?: { network: string; value_usd: string | null; holdings: number }[]; balances: Balance[] } } }>(
       `/onchain/wallets/${address}/balances`,
-      { networks: NET, per_page: 100 },
+      { networks, per_page: 100, ...filters },
       60_000,
     ),
     cg<{ data: { attributes: { total_realized_pnl_usd: string | null; total_unrealized_pnl_usd: string | null; token_stats: PnlToken[] } } }>(
       `/onchain/wallets/${address}/pnl`,
-      { networks: NET, per_page: 100, sort: 'unrealized_pnl_usd_desc' },
+      { networks, per_page: 100, sort: 'unrealized_pnl_usd_desc' },
       5 * 60_000,
     ).catch(() => null),
   ])
 
+  const key = (network: string, a: string) => `${network}:${evm ? a.toLowerCase() : a}`
   const pnlByToken = new Map<string, PnlToken>()
-  for (const s of pnl?.data.attributes.token_stats ?? []) pnlByToken.set(s.address, s)
+  for (const s of pnl?.data.attributes.token_stats ?? []) pnlByToken.set(key(s.network ?? NET, s.address), s)
 
-  // Logos for the 30 most valuable holdings; native SOL uses wrapped SOL's logo.
-  const mintOf = (b: Balance) => (b.token_type === 'native' ? WSOL_MINT : b.address)
+  // The token page for a holding. A chain's own coin (SOL, ETH, BNB) opens its wrapped version, the one with pools.
+  const tokenOf = (b: Balance): string | null =>
+    b.token_type !== 'native' ? b.address : b.network === NET ? WSOL_MINT : (chainById(b.network as ChainId)?.native?.address ?? null)
+
+  // Logos for the 30 most valuable holdings.
   const byValue = [...balances.data.attributes.balances].sort((a, b) => (n(b.value_usd) ?? 0) - (n(a.value_usd) ?? 0))
-  const logoByMint = await logos(byValue.slice(0, 30).map(mintOf))
+  const logoByToken = await logosOn(byValue.slice(0, 30).flatMap((b) => (tokenOf(b) ? [{ network: b.network, address: tokenOf(b)! }] : [])))
 
   const holdings = balances.data.attributes.balances.map((b) => {
     const amount = b.balance !== null ? Number(b.balance) : Number(b.balance_raw) / 10 ** b.decimals
-    const p = pnlByToken.get(b.address)
+    const p = pnlByToken.get(key(b.network, b.address))
+    const token = tokenOf(b)
     return {
       address: b.address,
+      network: b.network,
+      tokenAddress: token,
       symbol: b.symbol,
       name: b.name,
-      image: logoByMint.get(mintOf(b)) ?? null,
+      image: token ? (logoByToken.get(key(b.network, token)) ?? null) : null,
       native: b.token_type === 'native',
       amount,
       priceUsd: n(b.price_usd),
@@ -564,8 +603,17 @@ export async function walletPortfolio(address: string) {
     .sort((a, b) => Math.abs(b.changeUsd) - Math.abs(a.changeUsd))
     .slice(0, 3)
 
+  // Value per chain, largest first, for chains where the wallet holds something.
+  const byNetwork = (balances.data.attributes.networks ?? [])
+    .filter((x) => x.holdings > 0)
+    .map((x) => ({ network: x.network, valueUsd: n(x.value_usd), holdings: x.holdings }))
+    .sort((a, b) => (b.valueUsd ?? 0) - (a.valueUsd ?? 0))
+
   return {
+    address,
+    family: evm ? ('evm' as const) : ('solana' as const),
     totalValueUsd: n(balances.data.attributes.total_value_usd),
+    networks: byNetwork,
     realizedPnlUsd: n(pnl?.data.attributes.total_realized_pnl_usd),
     unrealizedPnlUsd: n(pnl?.data.attributes.total_unrealized_pnl_usd),
     holdings,

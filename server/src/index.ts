@@ -1,5 +1,6 @@
 import { serve } from '@hono/node-server'
 import { Hono, type Context } from 'hono'
+import { cors } from 'hono/cors'
 import { UpstreamError } from './coingecko.js'
 import { ConfigError, env } from './env.js'
 import { buildSwap, quote } from './jupiter.js'
@@ -14,6 +15,7 @@ import { createOnrampSession, ONRAMP_ASSETS, onrampConfigured, plainIp, type Onr
 import { league } from './league.js'
 import { autopilotDetail, autopilotList, STRATEGY_IDS, startAutopilot } from './autopilot.js'
 import { CHAIN_IDS, CHAIN_MAX_PAGE, chainById, chainList, chainTokens, networksFor } from './chains.js'
+import { lookup } from './lookup.js'
 import { practiceTradesCsv, realTradesCsv } from './export.js'
 import * as v from './validate.js'
 
@@ -40,6 +42,18 @@ function perMinute(limit: number) {
     await next()
   }
 }
+// The website's address pages read the API from the browser. Only GET, only Alioth's own site: the API is open,
+// but other sites shouldn't spend Alioth's CoinGecko quota from their visitors' browsers.
+const localOrigin = /^http:\/\/localhost(:\d+)?$/
+app.use(
+  '/v1/*',
+  cors({
+    origin: (origin) => (env.webOrigins.includes(origin) || (!process.env.RAILWAY_ENVIRONMENT_ID && localOrigin.test(origin)) ? origin : null),
+    allowMethods: ['GET'],
+    maxAge: 86400,
+  }),
+)
+
 // API calls protect the CoinGecko quota. Logos get their own, larger budget: one list shows 20 of them.
 app.use('/v1/*', perMinute(env.rateLimitPerMinute))
 app.use('/logo', perMinute(env.rateLimitPerMinute * 4))
@@ -151,7 +165,12 @@ app.get('/v1/tokens/:address/networks', async (c) => {
   return c.json({ networks: await networksFor(raw.toLowerCase()) })
 })
 app.get('/v1/prices', async (c) => c.json(await market.prices(v.tokenAddresses(c.req.query('addresses'), 100))))
-app.get('/v1/wallets/:address/portfolio', async (c) => c.json(await market.walletPortfolio(v.solanaAddress(c.req.param('address')))))
+app.get('/v1/wallets/:address/portfolio', async (c) => c.json(await market.walletPortfolio(v.walletAddress(c.req.param('address')))))
+/** What a shared or typed address is: a token (a pool opens its token) or a wallet. ?network= is a hint from a link. */
+app.get('/v1/lookup/:address', async (c) => {
+  const hint = c.req.query('network')
+  return c.json(await lookup(c.req.param('address'), hint ? v.oneOf(hint, CHAIN_IDS, CHAIN_IDS[0]!) : undefined))
+})
 app.get('/v1/stocks', async (c) => c.json(await market.stocks()))
 app.get('/v1/discover/movers', async (c) => c.json(await discover.movers(v.oneOf(c.req.query('window'), ['24h', '7d'] as const, '24h'))))
 app.get('/v1/themes', async (c) => c.json(await discover.themes()))

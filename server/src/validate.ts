@@ -35,6 +35,13 @@ export function tokenAddress(value: string | undefined, name = 'address'): strin
 
 const HYPERCORE_TOKEN = /^0x[0-9a-fA-F]{32}$/
 
+/** A wallet whose holdings CoinGecko can report: a Solana address, or an EVM one (lowercased). */
+export function walletAddress(value: string | undefined, name = 'address'): string {
+  if (value && EVM_ADDRESS.test(value)) return value.toLowerCase()
+  if (!value || !SOLANA_ADDRESS.test(value)) throw new BadRequest(`${name} must be a Solana or EVM wallet address`)
+  return value
+}
+
 /** A token address in the form one chain uses: a Solana mint, an EVM contract or a Hyperliquid spot token id. */
 export function chainTokenAddress(value: string | undefined, kind: 'solana' | 'evm' | 'hypercore', chainName: string, name = 'address'): string {
   const ok = kind === 'solana' ? SOLANA_ADDRESS : kind === 'evm' ? EVM_ADDRESS : HYPERCORE_TOKEN
