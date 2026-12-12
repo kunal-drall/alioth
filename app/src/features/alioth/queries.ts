@@ -1,7 +1,9 @@
-import { useQuery } from '@tanstack/react-query'
+import { useInfiniteQuery, useQuery } from '@tanstack/react-query'
 
 import {
   api,
+  type ChainList,
+  type ChainTokens,
   type Attribution,
   type AutopilotDetail,
   type AutopilotStrategy,
@@ -25,13 +27,34 @@ import {
   type EarnOptions,
   type ServerHealth,
 } from '@/features/alioth/api'
+import { chainOf, type ChainId } from '@/features/alioth/chains'
 
-export const useTrending = (network: 'solana' | 'base' = 'solana') =>
+export const useTrending = (network: ChainId = 'solana') =>
   useQuery({
     queryKey: ['trending', network],
     queryFn: () => api<TokenList>(`/v1/discover/trending?duration=6h&network=${network}`),
     staleTime: 60_000,
   })
+
+export const useChains = () =>
+  useQuery({ queryKey: ['chains'], queryFn: () => api<ChainList>('/v1/chains'), staleTime: 60 * 60_000 })
+
+/** Every coin on one chain, largest first, 50 at a time. Stablecoins are left out unless asked for. */
+export const useChainTokens = (id: ChainId, withStablecoins: boolean) =>
+  useInfiniteQuery({
+    queryKey: ['chain-tokens', id, withStablecoins],
+    queryFn: ({ pageParam }) =>
+      api<ChainTokens>(`/v1/chains/${id}/tokens?page=${pageParam}${withStablecoins ? '&stablecoins=include' : ''}`),
+    initialPageParam: 1,
+    getNextPageParam: (last) => (last.hasMore ? last.page + 1 : undefined),
+    staleTime: 5 * 60_000,
+  })
+
+/**
+ * Token routes always name the network, so one cache entry serves a token whether or not the link carried it.
+ * Without one, a 0x address is Base and anything else a Solana mint.
+ */
+const onChain = (address: string, network?: string) => chainOf(address, network).id
 
 export const useScreeners = () =>
   useQuery({ queryKey: ['screeners'], queryFn: () => api<ScreenerList>('/v1/screeners'), staleTime: Infinity })
@@ -44,24 +67,33 @@ export const useScreener = (id: string | null) =>
     staleTime: 2 * 60_000,
   })
 
-export const useToken = (address: string) =>
+/** The chains a 0x address trades on, Base first. Only asked when a link didn't say and Base doesn't know the token. */
+export const useTokenNetworks = (address: string, enabled: boolean) =>
   useQuery({
-    queryKey: ['token', address],
-    queryFn: () => api<TokenDetail>(`/v1/tokens/${address}`),
+    enabled,
+    queryKey: ['token-networks', address],
+    queryFn: () => api<{ networks: string[] }>(`/v1/tokens/${address}/networks`),
+    staleTime: 10 * 60_000,
+  })
+
+export const useToken = (address: string, network?: string) =>
+  useQuery({
+    queryKey: ['token', address, onChain(address, network)],
+    queryFn: () => api<TokenDetail>(`/v1/tokens/${address}?network=${onChain(address, network)}`),
     staleTime: 30_000,
   })
 
-export const useCheck = (address: string) =>
+export const useCheck = (address: string, network?: string) =>
   useQuery({
-    queryKey: ['check', address],
-    queryFn: () => api<CheckResult>(`/v1/tokens/${address}/check`),
+    queryKey: ['check', address, onChain(address, network)],
+    queryFn: () => api<CheckResult>(`/v1/tokens/${address}/check?network=${onChain(address, network)}`),
     staleTime: 60_000,
   })
 
-export const useChart = (address: string, range: ChartRange) =>
+export const useChart = (address: string, range: ChartRange, network?: string) =>
   useQuery({
-    queryKey: ['chart', address, range],
-    queryFn: () => api<ChartData>(`/v1/tokens/${address}/chart?range=${range}`),
+    queryKey: ['chart', address, range, onChain(address, network)],
+    queryFn: () => api<ChartData>(`/v1/tokens/${address}/chart?range=${range}&network=${onChain(address, network)}`),
     staleTime: 60_000,
   })
 
@@ -108,10 +140,10 @@ export const useThemes = () =>
 export const useThemeDetail = (id: string) =>
   useQuery({ queryKey: ['theme', id], queryFn: () => api<ThemeDetail>(`/v1/themes/${id}`), staleTime: 5 * 60_000 })
 
-export const useTokenStory = (address: string) =>
+export const useTokenStory = (address: string, network?: string) =>
   useQuery({
-    queryKey: ['story', address],
-    queryFn: () => api<TokenStory>(`/v1/tokens/${address}/story`),
+    queryKey: ['story', address, onChain(address, network)],
+    queryFn: () => api<TokenStory>(`/v1/tokens/${address}/story?network=${onChain(address, network)}`),
     staleTime: 10 * 60_000,
   })
 

@@ -1,4 +1,5 @@
 // Typed client for the Alioth server. Every market number in the app comes through here from CoinGecko.
+import type { ChainId, ChainMode } from '@/features/alioth/chains'
 import { API_URL } from '@/features/alioth/config'
 
 export interface Attribution {
@@ -72,8 +73,10 @@ export interface ScreenerResult extends TokenList {
 }
 
 export interface TokenDetail {
-  /** Added in 0.4.0 servers; derive it from the address otherwise. */
-  network?: 'solana' | 'base'
+  /** A CoinGecko network id (see chains.ts). Added in 0.4.0 servers; derive it from the address otherwise. */
+  network?: string
+  /** True on order-book markets (Hyperliquid), where liquidityUsd is null. Added in 0.5.0 servers. */
+  orderBook?: boolean
   token: {
     address: string
     symbol: string
@@ -290,6 +293,43 @@ export interface Movers {
   window: '24h' | '7d'
   gainers: DiscoverToken[]
   losers: DiscoverToken[]
+  attribution: Attribution
+}
+
+export interface ChainSummary {
+  id: ChainId
+  name: string
+  blurb: string
+  mode: ChainMode
+  orderBook: boolean
+  image: string | null
+}
+
+export interface ChainList {
+  chains: ChainSummary[]
+  attribution: Attribution
+}
+
+/** A coin on one chain, from CoinGecko's category for that chain. Liquidity is in that chain's pools only. */
+export interface ChainToken {
+  address: string
+  coinId: string
+  symbol: string
+  name: string
+  image: string | null
+  priceUsd: number | null
+  change24hPct: number | null
+  marketCapUsd: number | null
+  volume24hUsd: number | null
+  liquidityUsd: number | null
+}
+
+export interface ChainTokens {
+  chain: ChainSummary
+  page: number
+  hasMore: boolean
+  withStablecoins: boolean
+  tokens: ChainToken[]
   attribution: Attribution
 }
 

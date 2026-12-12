@@ -65,13 +65,11 @@ export function changeTone(value: number | null | undefined): 'up' | 'down' | 'f
 const SOLANA_ADDRESS = /[1-9A-HJ-NP-Za-km-z]{32,44}/
 const EVM_ADDRESS = /0x[0-9a-fA-F]{40}/
 
-/** Base is the only EVM network Alioth covers, so a 0x address is a Base token. Base is practice-only for now. */
+/**
+ * Base is the only EVM network Alioth trades on (practice only for now), so a 0x token in a trade or a holding is a
+ * Base token. Tokens on other chains travel with their network: see chains.ts.
+ */
 export const isBaseToken = (address: string) => /^0x[0-9a-fA-F]{40}$/.test(address)
-
-export const tokenExplorer = (address: string) =>
-  isBaseToken(address)
-    ? { name: 'Basescan', url: `https://basescan.org/token/${address}` }
-    : { name: 'Solscan', url: `https://solscan.io/token/${address}` }
 
 /**
  * Pull a token address out of whatever was scanned or pasted: a bare Solana or Base address, a Solana Pay URL

@@ -4,7 +4,7 @@ import { useState } from 'react'
 import { ScrollView, Text, TextInput, View } from 'react-native'
 
 import { extractTokenAddress } from '@/features/alioth/format'
-import { useMovers, useScreener, useScreeners, useThemes, useTrending } from '@/features/alioth/queries'
+import { useChains, useMovers, useScreener, useScreeners, useThemes, useTrending } from '@/features/alioth/queries'
 import {
   CoinGeckoAttribution,
   EmptyState,
@@ -13,14 +13,13 @@ import {
   Pill,
   SectionTitle,
 } from '@/features/alioth/ui/common'
-import { MoverRow, ThemeCard } from '@/features/alioth/ui/discover'
+import { ChainCard, MoverRow, ThemeCard } from '@/features/alioth/ui/discover'
 import { Button, Card, Divider, IconButton, PageTitle, Segmented, SkyGlow, Sparkle } from '@/features/alioth/ui/kit'
 import { TokenRow } from '@/features/alioth/ui/token-row'
 import { useTheme } from '@/features/shell/data-access/use-theme'
 import { ShellUiPage } from '@/features/shell/ui/shell-ui-page'
 
 const TRENDING = 'trending'
-const BASE = 'base'
 
 export function DiscoverScreen() {
   const router = useRouter()
@@ -29,9 +28,8 @@ export function DiscoverScreen() {
   const [query, setQuery] = useState('')
   const screeners = useScreeners()
   const trending = useTrending()
-  const baseTrending = useTrending(BASE)
-  const screener = useScreener(tab === TRENDING || tab === BASE ? null : tab)
-  const active = tab === TRENDING ? trending : tab === BASE ? baseTrending : screener
+  const screener = useScreener(tab === TRENDING ? null : tab)
+  const active = tab === TRENDING ? trending : screener
   const activeScreener = screeners.data?.screeners.find((s) => s.id === tab)
   const invalid = query.trim().length > 0 && !extractTokenAddress(query)
 
@@ -50,7 +48,7 @@ export function DiscoverScreen() {
       <SkyGlow />
       <PageTitle
         right={<IconButton icon="scan" label="Scan a QR code" onPress={() => router.push('/scan')} />}
-        subtitle="Tokens moving on Solana and Base right now"
+        subtitle="Tokens moving on Solana, Base and five more chains"
         title="Discover"
       />
 
@@ -72,7 +70,7 @@ export function DiscoverScreen() {
         </View>
         {invalid ? (
           <Text className="px-5 font-body text-xs text-danger">
-            That doesn&apos;t look like a Solana or Base token address. Paste the address, or a link that contains it.
+            That doesn&apos;t look like a token address. Paste a Solana or 0x address, or a link that contains one.
           </Text>
         ) : null}
       </View>
@@ -97,6 +95,7 @@ export function DiscoverScreen() {
 
       <TopMovers onOpen={openToken} />
       <Themes />
+      <Chains />
 
       <ScrollView
         className="-mx-5"
@@ -105,22 +104,15 @@ export function DiscoverScreen() {
         showsHorizontalScrollIndicator={false}
       >
         <Pill active={tab === TRENDING} label="Trending" onPress={() => setTab(TRENDING)} />
-        <Pill active={tab === BASE} label="Trending on Base" onPress={() => setTab(BASE)} />
         {screeners.data?.screeners.map((s) => (
           <Pill active={tab === s.id} key={s.id} label={s.title} onPress={() => setTab(s.id)} />
         ))}
       </ScrollView>
 
       <View className="gap-1">
-        <SectionTitle>
-          {tab === TRENDING ? 'Trending on Solana' : tab === BASE ? 'Trending on Base' : (activeScreener?.title ?? 'Screener')}
-        </SectionTitle>
+        <SectionTitle>{tab === TRENDING ? 'Trending on Solana' : (activeScreener?.title ?? 'Screener')}</SectionTitle>
         <Text className="font-body text-sm leading-5 text-muted">
-          {tab === TRENDING
-            ? 'The most active tokens over the last 6 hours.'
-            : tab === BASE
-              ? 'The most active tokens on Base over the last 6 hours. Check them and practice trading them; real trades on Base are coming.'
-              : activeScreener?.description}
+          {tab === TRENDING ? 'The most active tokens over the last 6 hours.' : activeScreener?.description}
         </Text>
       </View>
 
@@ -208,9 +200,53 @@ function Themes() {
       {themes.isPending ? (
         <LoadingRows rows={1} />
       ) : (
-        <ScrollView className="-mx-5" contentContainerClassName="gap-3 px-5" horizontal showsHorizontalScrollIndicator={false}>
+        <ScrollView
+          className="-mx-5"
+          contentContainerClassName="gap-3 px-5"
+          horizontal
+          showsHorizontalScrollIndicator={false}
+        >
           {themes.data.themes.map((t) => (
-            <ThemeCard key={t.id} onPress={() => router.push({ pathname: '/theme/[id]', params: { id: t.id } })} theme={t} />
+            <ThemeCard
+              key={t.id}
+              onPress={() => router.push({ pathname: '/theme/[id]', params: { id: t.id } })}
+              theme={t}
+            />
+          ))}
+        </ScrollView>
+      )}
+    </View>
+  )
+}
+
+function Chains() {
+  const router = useRouter()
+  const chains = useChains()
+  if (chains.isError || (chains.data && chains.data.chains.length === 0)) return null
+  return (
+    <View className="gap-3">
+      <View className="gap-1">
+        <SectionTitle>Browse by chain</SectionTitle>
+        <Text className="font-body text-sm leading-5 text-muted">
+          What&apos;s trending on each chain, and every coin CoinGecko lists there. Alioth trades on Solana, practices
+          on Base, and checks tokens everywhere.
+        </Text>
+      </View>
+      {chains.isPending ? (
+        <LoadingRows rows={1} />
+      ) : (
+        <ScrollView
+          className="-mx-5"
+          contentContainerClassName="gap-3 px-5"
+          horizontal
+          showsHorizontalScrollIndicator={false}
+        >
+          {chains.data.chains.map((c) => (
+            <ChainCard
+              chain={c}
+              key={c.id}
+              onPress={() => router.push({ pathname: '/chain/[id]', params: { id: c.id } })}
+            />
           ))}
         </ScrollView>
       )}

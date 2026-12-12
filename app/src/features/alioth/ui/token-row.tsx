@@ -5,8 +5,19 @@ import { price, usd } from '@/features/alioth/format'
 import { ChangeText, TokenAvatar } from '@/features/alioth/ui/common'
 import { PressableScale } from '@/features/alioth/ui/kit'
 
-/** One line of a token list. Lists sit inside a single card, separated by hairlines. */
-export function TokenRow({ token, onPress }: { token: TokenSummary; onPress: () => void }) {
+/**
+ * One line of a token list. Lists sit inside a single card, separated by hairlines. On an order-book market
+ * (Hyperliquid) there is no pool liquidity, so only trading volume shows.
+ */
+export function TokenRow({
+  token,
+  onPress,
+  orderBook = false,
+}: {
+  token: TokenSummary
+  onPress: () => void
+  orderBook?: boolean
+}) {
   return (
     <PressableScale
       accessibilityLabel={`${token.symbol}, ${price(token.priceUsd)}`}
@@ -21,7 +32,9 @@ export function TokenRow({ token, onPress }: { token: TokenSummary; onPress: () 
           {token.symbol}
         </Text>
         <Text className="font-body text-xs text-muted" numberOfLines={1}>
-          {usd(token.liquidityUsd, { compact: true })} liquidity, {usd(token.volume24hUsd, { compact: true })} traded
+          {orderBook
+            ? `${usd(token.volume24hUsd, { compact: true })} traded today`
+            : `${usd(token.liquidityUsd, { compact: true })} liquidity, ${usd(token.volume24hUsd, { compact: true })} traded`}
         </Text>
       </View>
       <View className="items-end gap-1">

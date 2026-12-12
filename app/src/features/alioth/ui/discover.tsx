@@ -1,7 +1,7 @@
 import { Text, View } from 'react-native'
 
-import type { DiscoverToken, ThemeSummary, Why } from '@/features/alioth/api'
-import { pct, price } from '@/features/alioth/format'
+import type { ChainSummary, ChainToken, DiscoverToken, ThemeSummary, Why } from '@/features/alioth/api'
+import { pct, price, usd } from '@/features/alioth/format'
 import { ChangeText, TokenAvatar } from '@/features/alioth/ui/common'
 import { PressableScale } from '@/features/alioth/ui/kit'
 
@@ -19,7 +19,15 @@ export function whySource(why: Why): string {
 }
 
 /** A token that is moving, with one line on why. */
-export function MoverRow({ token, onPress, window = '24h' }: { token: DiscoverToken; onPress: () => void; window?: '24h' | '7d' }) {
+export function MoverRow({
+  token,
+  onPress,
+  window = '24h',
+}: {
+  token: DiscoverToken
+  onPress: () => void
+  window?: '24h' | '7d'
+}) {
   const change = window === '7d' ? token.change7dPct : token.change24hPct
   return (
     <PressableScale
@@ -78,6 +86,77 @@ export function ThemeCard({ theme, onPress }: { theme: ThemeSummary; onPress: ()
       <View className="flex-row items-center gap-1.5">
         <ChangeText className="text-xs" value={theme.change24hPct} />
         <Text className="font-body text-xs text-muted">today</Text>
+      </View>
+    </PressableScale>
+  )
+}
+
+/** What Alioth can do on a chain, in a few words. */
+export const CHAIN_MODE_LABEL = {
+  trade: 'Buy and sell',
+  practice: 'Practice trading',
+  view: 'Check and follow',
+} as const
+
+/** A chain as a compact card for a horizontal row. */
+export function ChainCard({ chain, onPress }: { chain: ChainSummary; onPress: () => void }) {
+  return (
+    <PressableScale
+      accessibilityHint={chain.blurb}
+      accessibilityLabel={`${chain.name}: ${CHAIN_MODE_LABEL[chain.mode]}`}
+      accessibilityRole="button"
+      className="w-[136px] gap-2.5 rounded-3xl border border-border bg-surface p-4"
+      onPress={onPress}
+      pressedScale={0.97}
+    >
+      <TokenAvatar size={32} symbol={chain.name} uri={chain.image} />
+      <View className="gap-0.5">
+        <Text className="font-body-semibold text-base text-foreground" numberOfLines={1}>
+          {chain.name}
+        </Text>
+        <Text className="font-body text-xs text-muted" numberOfLines={1}>
+          {CHAIN_MODE_LABEL[chain.mode]}
+        </Text>
+      </View>
+    </PressableScale>
+  )
+}
+
+/** One coin in a chain's full list: its market value, and how much sits in that chain's pools. */
+export function ChainTokenRow({
+  token,
+  orderBook,
+  onPress,
+}: {
+  token: ChainToken
+  orderBook: boolean
+  onPress: () => void
+}) {
+  const detail = orderBook
+    ? `${usd(token.marketCapUsd, { compact: true })} market value`
+    : `${usd(token.marketCapUsd, { compact: true })} market value, ${usd(token.liquidityUsd, { compact: true })} in pools here`
+  return (
+    <PressableScale
+      accessibilityLabel={`${token.symbol}, ${price(token.priceUsd)}`}
+      accessibilityRole="button"
+      className="flex-row items-center gap-3.5 px-4 py-3.5"
+      onPress={onPress}
+      pressedScale={0.985}
+    >
+      <TokenAvatar symbol={token.symbol} uri={token.image} />
+      <View className="flex-1 gap-1">
+        <Text className="font-body-medium text-base text-foreground" numberOfLines={1}>
+          {token.symbol}
+        </Text>
+        <Text className="font-body text-xs text-muted" numberOfLines={1}>
+          {detail}
+        </Text>
+      </View>
+      <View className="items-end gap-1">
+        <Text className="font-body-medium text-base text-foreground" style={{ fontVariant: ['tabular-nums'] }}>
+          {price(token.priceUsd)}
+        </Text>
+        <ChangeText className="text-xs" value={token.change24hPct} />
       </View>
     </PressableScale>
   )

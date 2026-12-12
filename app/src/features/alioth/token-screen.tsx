@@ -1,16 +1,18 @@
 import Ionicons from '@expo/vector-icons/Ionicons'
 import { Stack, useRouter } from 'expo-router'
 import { Skeleton } from 'heroui-native/skeleton'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Linking, Pressable, Text, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 
-import type { ChartRange, CheckResult } from '@/features/alioth/api'
-import { changeTone, isBaseToken, pct, price, shortAddress, tokenExplorer, usd } from '@/features/alioth/format'
-import { useChart, useCheck, useToken, useTokenStory } from '@/features/alioth/queries'
+import { ApiError, type ChartRange, type CheckResult } from '@/features/alioth/api'
+import { chainOf } from '@/features/alioth/chains'
+import { changeTone, pct, price, shortAddress, usd } from '@/features/alioth/format'
+import { useChart, useCheck, useToken, useTokenNetworks, useTokenStory } from '@/features/alioth/queries'
 import {
   CoinGeckoAttribution,
   ErrorState,
+  LoadingRows,
   FindingRow,
   SectionTitle,
   Stat,
@@ -35,25 +37,40 @@ const VERDICT: Record<CheckResult['verdict'], { label: string; tone: 'up' | 'cau
   'high-risk': { label: 'High risk', tone: 'down' },
 }
 
-export function TokenScreen({ address }: { address: string }) {
+/** One token on any chain Discover covers. `network` comes from the link; without it, 0x means Base. */
+export function TokenScreen({ address, network }: { address: string; network?: string }) {
   const router = useRouter()
   const insets = useSafeAreaInsets()
   const { colors, mutedColor } = useTheme()
   const [range, setRange] = useState<ChartRange>('7d')
-  const token = useToken(address)
-  const check = useCheck(address)
-  const chart = useChart(address, range)
+  const chain = chainOf(address, network)
+  const token = useToken(address, chain.id)
+  const check = useCheck(address, chain.id)
+  const chart = useChart(address, range, chain.id)
   const [showAll, setShowAll] = useState(false)
 
+  // A pasted, scanned or shared 0x address carries no chain and is tried on Base first. If Base doesn't know it,
+  // find the chain it trades on and reopen the page there.
+  const notOnBase = !network && chain.id === 'base' && token.error instanceof ApiError && token.error.status === 404
+  const elsewhere = useTokenNetworks(address, notOnBase)
+  const found = elsewhere.data?.networks.find((n) => n !== 'base')
+  useEffect(() => {
+    if (found) router.setParams({ network: found })
+  }, [found, router])
+
   const t = token.data?.token
-  const onBase = isBaseToken(address)
-  const explorer = tokenExplorer(address)
+  const onBase = chain.id === 'base'
+  const explorer = { name: chain.explorer.name, url: chain.explorer.url(address) }
   const trade = (side: 'buy' | 'sell') => router.push({ pathname: '/trade/[address]', params: { address, side } })
 
   if (token.isError) {
     return (
       <ShellUiPage>
-        <ErrorState error={token.error} onRetry={() => void token.refetch()} />
+        {notOnBase && (elsewhere.isPending || found) ? (
+          <LoadingRows rows={4} />
+        ) : (
+          <ErrorState error={token.error} onRetry={() => void token.refetch()} />
+        )}
       </ShellUiPage>
     )
   }
@@ -69,13 +86,15 @@ export function TokenScreen({ address }: { address: string }) {
         <Stack.Screen
           options={{
             title: t?.symbol ?? '',
-            headerRight: () => (
-              <IconButton
-                icon="notifications-outline"
-                label="Set a price alert"
-                onPress={() => router.push({ pathname: '/alerts/new', params: { mint: address } })}
-              />
-            ),
+            // Price alerts follow tokens on the chains Alioth trades on.
+            headerRight: () =>
+              chain.mode === 'view' ? null : (
+                <IconButton
+                  icon="notifications-outline"
+                  label="Set a price alert"
+                  onPress={() => router.push({ pathname: '/alerts/new', params: { mint: address } })}
+                />
+              ),
           }}
         />
 
@@ -100,9 +119,9 @@ export function TokenScreen({ address }: { address: string }) {
                 <Text className="font-body text-xs text-muted">{shortAddress(address)}</Text>
                 <Ionicons color={mutedColor} name="open-outline" size={11} />
               </Pressable>
-              {onBase ? (
+              {chain.id !== 'solana' ? (
                 <View className="rounded-full bg-surface-secondary px-2.5 py-1">
-                  <Text className="font-body-medium text-xs text-foreground">On Base</Text>
+                  <Text className="font-body-medium text-xs text-foreground">On {chain.name}</Text>
                 </View>
               ) : null}
             </View>
@@ -170,12 +189,16 @@ export function TokenScreen({ address }: { address: string }) {
           </Card>
         ) : null}
 
-        <WhyMoving address={address} />
+        <WhyMoving address={address} network={chain.id} />
 
         <View className="gap-3">
           <SectionTitle>Market</SectionTitle>
           <View className="flex-row flex-wrap gap-2.5">
-            <Stat label="Liquidity" value={usd(t?.liquidityUsd, { compact: true })} />
+            {chain.orderBook ? (
+              <Stat label="Trades on" value="Order book" />
+            ) : (
+              <Stat label="Liquidity" value={usd(t?.liquidityUsd, { compact: true })} />
+            )}
             <Stat label="Traded in 24h" value={usd(t?.volume24hUsd, { compact: true })} />
             <Stat
               label={t?.marketCapUsd ? 'Market cap' : 'Fully diluted value'}
@@ -205,25 +228,42 @@ export function TokenScreen({ address }: { address: string }) {
         <CoinGeckoAttribution />
       </ShellUiPage>
 
-      <View
-        className="flex-row gap-3 border-t border-border bg-background px-5 pt-3"
-        style={{ paddingBottom: Math.max(insets.bottom, 12) }}
-      >
-        <Button className="flex-1" disabled={!t} label={onBase ? 'Practice buy' : 'Buy'} onPress={() => trade('buy')} />
-        <Button
-          className="flex-1"
-          disabled={!t}
-          label={onBase ? 'Practice sell' : 'Sell'}
-          onPress={() => trade('sell')}
-          variant="secondary"
-        />
-      </View>
+      {chain.mode === 'view' ? (
+        <View
+          className="flex-row items-center gap-3 border-t border-border bg-background px-5 pt-3"
+          style={{ paddingBottom: Math.max(insets.bottom, 12) }}
+        >
+          <Ionicons color={mutedColor} name="eye-outline" size={18} />
+          <Text className="flex-1 font-body text-sm leading-5 text-muted">
+            Alioth doesn&apos;t trade on {chain.name} yet. Check tokens here and follow their prices.
+          </Text>
+        </View>
+      ) : (
+        <View
+          className="flex-row gap-3 border-t border-border bg-background px-5 pt-3"
+          style={{ paddingBottom: Math.max(insets.bottom, 12) }}
+        >
+          <Button
+            className="flex-1"
+            disabled={!t}
+            label={onBase ? 'Practice buy' : 'Buy'}
+            onPress={() => trade('buy')}
+          />
+          <Button
+            className="flex-1"
+            disabled={!t}
+            label={onBase ? 'Practice sell' : 'Sell'}
+            onPress={() => trade('sell')}
+            variant="secondary"
+          />
+        </View>
+      )}
     </View>
   )
 }
 
-function WhyMoving({ address }: { address: string }) {
-  const story = useTokenStory(address)
+function WhyMoving({ address, network }: { address: string; network: string }) {
+  const story = useTokenStory(address, network)
   const { mutedColor } = useTheme()
   if (!story.data) return null
   const { why, news } = story.data

@@ -57,6 +57,7 @@ function RootStack() {
       />
       <Stack.Screen name="stock/[id]" options={{ title: '' }} />
       <Stack.Screen name="theme/[id]" options={{ title: '' }} />
+      <Stack.Screen name="chain/[id]" options={{ title: '' }} />
       <Stack.Screen name="check" options={{ title: 'Check with Alioth' }} />
       <Stack.Screen name="league" options={{ title: 'Weekly league' }} />
       <Stack.Screen name="earn" options={{ title: 'Earn' }} />
