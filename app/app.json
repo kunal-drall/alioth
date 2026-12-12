@@ -78,7 +78,7 @@
     "scheme": "alioth",
     "slug": "alioth",
     "userInterfaceStyle": "dark",
-    "version": "0.4.0",
+    "version": "0.5.0",
     "web": {
       "favicon": "./assets/images/favicon.png",
       "output": "static"
