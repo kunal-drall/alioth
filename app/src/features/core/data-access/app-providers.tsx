@@ -10,8 +10,9 @@ import { ClusterProvider, useAppCluster } from '@/features/cluster/data-access/c
 import { createClusterProps } from '@/features/cluster/data-access/create-cluster-props'
 import { ShellUiThemeStatusBar } from '@/features/shell/ui/shell-ui-theme-status-bar'
 
-// Swap uri for the team's own https domain (with an icon path) once it exists; wallets show it at connect.
-const identity: AppIdentity = { name: 'Alioth', uri: 'alioth://app' }
+// Wallets show this at connect. alioth.fun's assetlinks.json names this app's signing certificate, so a wallet
+// can verify the request really comes from Alioth. The icon path is relative to the uri.
+const identity: AppIdentity = { name: 'Alioth', uri: 'https://alioth.fun', icon: 'assets/apple-touch-icon.png' }
 const queryClient = new QueryClient()
 const clusterConfig = createClusterProps()
 
