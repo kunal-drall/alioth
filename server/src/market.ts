@@ -136,17 +136,20 @@ export async function trending(duration: '5m' | '1h' | '6h' | '24h', net: Networ
   return { network: net, tokens, attribution: ATTRIBUTION }
 }
 
-/** Screener presets built on CoinGecko's pool megafilter (Analyst plan and above). */
+/**
+ * Screener presets built on CoinGecko's pool megafilter (Analyst plan and above). The megafilter's `no_honeypot`
+ * check is not supported for Solana and removes every Solana pool, so these presets don't use it.
+ */
 export const SCREENERS = {
   'safer-movers': {
     title: 'Safer movers',
-    description: 'Up the most today, with real liquidity, a good GT Score and no honeypot flag.',
-    params: { checks: 'no_honeypot,good_gt_score', reserve_in_usd_min: 250_000, h24_volume_usd_min: 100_000, sort: 'h24_price_change_percentage_desc' },
+    description: 'Up the most today, with real liquidity and a good GT Score.',
+    params: { checks: 'good_gt_score', reserve_in_usd_min: 250_000, h24_volume_usd_min: 100_000, sort: 'h24_price_change_percentage_desc' },
   },
   'new-and-liquid': {
     title: 'New but liquid',
-    description: 'Pools under 3 days old that already hold $100K+ and pass the honeypot check.',
-    params: { checks: 'no_honeypot', pool_created_hour_max: 72, reserve_in_usd_min: 100_000, sort: 'h24_volume_usd_desc' },
+    description: 'Pools under 3 days old that already hold $100K+ and have a good GT Score.',
+    params: { checks: 'good_gt_score', pool_created_hour_max: 72, reserve_in_usd_min: 100_000, sort: 'h24_volume_usd_desc' },
   },
   'spread-out': {
     title: 'Widely held',
@@ -156,7 +159,8 @@ export const SCREENERS = {
   'big-dips': {
     title: 'Big dips',
     description: 'Down 10%+ today with $500K+ liquidity and a good GT Score. Falling prices can keep falling.',
-    params: { checks: 'good_gt_score', price_change_percentage_max: -10, reserve_in_usd_min: 500_000, sort: 'h24_price_change_percentage_asc' },
+    // Without a minimum, CoinGecko assumes 0 and rejects a negative maximum.
+    params: { checks: 'good_gt_score', price_change_percentage_min: -100, price_change_percentage_max: -10, reserve_in_usd_min: 500_000, sort: 'h24_price_change_percentage_asc' },
   },
 } as const
 
