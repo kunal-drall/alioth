@@ -10,6 +10,7 @@ import { ShellUiPage } from '@/features/shell/ui/shell-ui-page'
 const REPO_URL = 'https://github.com/kunal-drall/alioth'
 const PRIVACY_URL = `${REPO_URL}/blob/main/docs/PRIVACY.md`
 const RELEASES_URL = `${REPO_URL}/releases`
+const TERMS_URL = 'https://alioth.fun/terms.html'
 /** The EAS-held release key. Every release's notes repeat it; an update signed by any other key won't install. */
 const SIGNING_CERT_SHA256 =
   '44:01:60:22:B7:92:07:4B:C9:9D:8B:FA:65:95:BF:94:80:D3:21:46:1B:DA:50:70:98:2C:75:DB:C2:A3:B5:D9'
@@ -73,6 +74,7 @@ export function TrustScreen() {
         </Card>
         <Text className="font-body text-sm leading-5 text-muted">Alioth doesn’t sell your data.</Text>
         <Button icon="document-text-outline" label="Read the privacy policy" onPress={() => void Linking.openURL(PRIVACY_URL)} size="md" variant="secondary" />
+        <Button icon="reader-outline" label="Read the terms of use" onPress={() => void Linking.openURL(TERMS_URL)} size="md" variant="secondary" />
       </View>
 
       <View className="gap-3">

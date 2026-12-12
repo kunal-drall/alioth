@@ -1,10 +1,10 @@
 # Alioth roadmap
 
-Status of every release stage, R0 to R3. Updated 11 December 2026, for app 0.4.0.
+Status of every release stage, R0 to R3. Updated 12 December 2026, for app 0.5.0.
 
 Alioth's goal: understand what you're buying, see the full cost before you buy, and know what happened to your money afterwards. Each stage moves on only when its gate is met.
 
-Status: **Done** · **After the deadline** (after 15 Dec 2026) · **Not started** · **Won't build**
+Status: **Done** · **In progress** · **After the deadline** (after 15 Dec 2026) · **Not started** · **Won't build**
 
 ## R0: closed alpha
 
@@ -15,7 +15,7 @@ Android and Seeker, 20–50 testers in the launch market.
 | Wallet connection through Mobile Wallet Adapter | Done | Seeker's built-in wallet, Phantom, Solflare |
 | Privy wallets (sign in with email, Google or Apple) | After the deadline | Comes with real Base trading in R1 |
 | Receive and send | Done | Addresses and `.skr` names |
-| Card purchases (Coinbase) | Built, switched off | Turns on when the Coinbase API keys are added to the server |
+| Card purchases (Coinbase) | Built, switched off | Turns on when the Coinbase API keys are added to the server. Coinbase's hosted checkout now asks buyers to sign in to Coinbase |
 | Earn on SOL | Done | JitoSOL; yield measured from CoinGecko price history |
 | Earn on USDC | Done | Jupiter Lend (jlUSDC); Jupiter Lend's current rate, labeled as theirs |
 | Automatic sweep of idle USDC into Earn | Not started | Earn is a manual, opt-in swap for now |
@@ -25,7 +25,7 @@ Android and Seeker, 20–50 testers in the launch market.
 | Tokenized stocks | Done | xStocks, traded on Solana |
 | Receipts, P&L and CSV export | Done | Receipts priced with CoinGecko's 1-minute candle |
 | Practice trades | Done | 200 a day, 2,000 with a Seeker Genesis Token |
-| Solana dApp Store listing | Not started | Needs the publisher wallet, which the developer creates, and about 0.2 SOL |
+| Solana dApp Store listing | In progress | Publisher profile started 12 Dec. The portal uploads the APK and signs with a browser wallet used only for publishing. Icon and banner in [dapp-store](dapp-store/); terms of use at alioth.fun/terms.html |
 | Tester round | Not started | |
 
 **Gate:** most testers fund and trade unaided; a meaningful share come back in week 2 for the digest; no fee or receipt mismatches.
@@ -35,6 +35,8 @@ Android and Seeker, 20–50 testers in the launch market.
 | Feature | Status | Notes |
 |---|---|---|
 | One EVM chain: Base, in practice | Done (0.4.0) | Trending on Base, and the check, charts, *why it moved* and practice trades for any Base token, from CoinGecko's Base data |
+| Google Pay | After the deadline | Only through Coinbase's Headless Onramp, which serves US users with US phone numbers and needs approval from Coinbase and Google |
+| Samsung Pay | After the deadline | Through Stripe's Crypto Onramp, which needs Stripe's approval; which countries it serves is not confirmed |
 | One EVM chain: Base, real trades | After the deadline | Privy EVM wallet plus Relay: Solana USDC in, the Base token out, and back |
 | Price alerts | Done | Stored on the phone; work while the app is closed |
 | Home-screen widget | Done | Today's risers |
@@ -81,7 +83,9 @@ Android and Seeker, 20–50 testers in the launch market.
 |---|---|---|
 | Weekly practice league | Done | Ranked by return on practice money, rebuilt from signed devnet memos |
 | Seeker Genesis Token perk | Done | 10x practice trades and a green tick in the league |
-| Check with Alioth from any app | Done | Select a token address in any app, or share a link |
+| Check with Alioth from any app | Done | Select a token or wallet address in any app, or share a link |
+| Any wallet's holdings | Done (0.5.0) | Paste, scan or share a Solana or EVM wallet to see what it holds |
+| Address pages | Done (0.5.0) | alioth.fun/<address> shows a token's price, chart and check, or a wallet's holdings |
 | Autopilot strategies in practice | Done (0.4.0) | Trend picker (Solana), Base trend picker and Steady mix trade their own practice money and explain every trade from CoinGecko data. The trend pickers only buy tokens that pass Alioth's check. You can put practice money in, and they play in the league |
 | Risk labels on the widget and movers | Not started | They list today's biggest risers, some of which Alioth's check rates high risk |
 
